@@ -258,6 +258,7 @@ namespace LogiEdge.CustomerService.Services
                 Abbreviation = customer.Abbreviation,
                 CanonicalName = customer.CanonicalName,
                 ShortName = customer.ShortName,
+                VatId = customer.VatId,
                 BillingAddress = customer.BillingAddress == null ? null : AddressToDto(customer.BillingAddress),
                 DeliveryAddresses = customer.DeliveryAddresses.Select(AddressToDto).ToList(),
             };
