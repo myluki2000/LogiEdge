@@ -68,6 +68,25 @@
         return new string(name.Select(c => invalidCharacters.Contains(c) ? '_' : c).ToArray());
     }
 
+    private async Task BtnDeleteTemplateOnClick(DocumentGenerationTemplateDto template)
+    {
+        bool confirmed = await MessageBox.ConfirmAsync(
+            "Delete Template",
+            $"Delete '{template.Name}'? This cannot be undone.");
+        if (!confirmed)
+            return;
+
+        try
+        {
+            await DocumentGenerationService.DeleteTemplate(template.Id);
+            _documentTemplates = (await DocumentGenerationService.GetTemplates()).ToList();
+        }
+        catch (Exception exception)
+        {
+            await MessageBox.ShowAsync("Delete Template", $"Failed to delete template: {exception.Message}");
+        }
+    }
+
     private static IEnumerable<Type> GetAllInputTypesOfDocumentGeneratorComponent()
     {
         return AppDomain.CurrentDomain.GetAssemblies()
@@ -115,7 +134,8 @@
                               Color="ThemeColor.Primary"
                               Size="ButtonSize.Small"
                               OnClick="@(() => NavigationManager.NavigateTo(RouteTo<TemplatePage>("TemplateId", template.Id)))"/>
-                    <HxButton Icon="BootstrapIcon.Trash" Outline="true" Color="ThemeColor.Danger" Size="ButtonSize.Small" />
+                    <HxButton Icon="BootstrapIcon.Trash" Outline="true" Color="ThemeColor.Danger" Size="ButtonSize.Small"
+                              OnClick="@(() => BtnDeleteTemplateOnClick(template))"/>
                 </td>
             </tr>
         }
