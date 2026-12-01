@@ -1,0 +1,84 @@
+using LogiEdge.Service.Invoicing.Data;
+
+namespace LogiEdge.Service.Invoicing.Dto;
+
+public class InvoiceDto
+{
+    public Guid Id { get; set; }
+    public InvoiceKind Kind { get; set; }
+    public InvoiceStatus Status { get; set; }
+    public string? Number { get; set; }
+    public DateTime? IssuedAtUtc { get; set; }
+    public string? OrderReference { get; set; }
+    public string? OriginalInvoiceNumber { get; set; }
+    public string Currency { get; set; } = "EUR";
+
+    public Guid? CustomerId { get; set; }
+    public required string BuyerName { get; set; }
+    public required string BuyerStreet { get; set; }
+    public string? BuyerHouseNumber { get; set; }
+    public required string BuyerZipCode { get; set; }
+    public required string BuyerCity { get; set; }
+    public required string BuyerCountryCode { get; set; }
+    public string? BuyerVatId { get; set; }
+
+    public required string SellerName { get; set; }
+    public required string SellerStreet { get; set; }
+    public string? SellerHouseNumber { get; set; }
+    public required string SellerZipCode { get; set; }
+    public required string SellerCity { get; set; }
+    public required string SellerCountryCode { get; set; }
+    public string? SellerVatId { get; set; }
+    public string? SellerTaxNumber { get; set; }
+    public string? SellerIban { get; set; }
+    public string? SellerBic { get; set; }
+
+    public string? Notes { get; set; }
+    public string? PaymentTermsText { get; set; }
+    public string? PaymentMeansCode { get; set; }
+    public decimal PrepaidAmount { get; set; }
+
+    public decimal? LineTotalAmount { get; set; }
+    public decimal? AllowanceTotalAmount { get; set; }
+    public decimal? ChargeTotalAmount { get; set; }
+    public decimal? TaxBasisTotalAmount { get; set; }
+    public decimal? TaxTotalAmount { get; set; }
+    public decimal? GrandTotalAmount { get; set; }
+    public decimal? DuePayableAmount { get; set; }
+
+    public Guid? PdfAttachmentId { get; set; }
+    public Guid? XmlAttachmentId { get; set; }
+
+    public DateTime CreatedAtUtc { get; set; }
+    public DateTime UpdatedAtUtc { get; set; }
+
+    public List<InvoiceLineDto> Lines { get; set; } = [];
+    /// <summary>All adjustments (line- and document-level); LineId is null for document-level.</summary>
+    public List<InvoiceAdjustmentDto> Adjustments { get; set; } = [];
+}
+
+public class InvoiceLineDto
+{
+    public Guid Id { get; set; }
+    public int Position { get; set; }
+    public required string Description { get; set; }
+    public string? Detail { get; set; }
+    public decimal Quantity { get; set; }
+    public string UnitCode { get; set; } = "H87";
+    public decimal NetUnitPrice { get; set; }
+    public decimal VatRate { get; set; }
+    public VatCategory VatCategory { get; set; }
+    public Guid? BuildingBlockPositionId { get; set; }
+}
+
+public class InvoiceAdjustmentDto
+{
+    public Guid Id { get; set; }
+    /// <summary>Target line; null for document-level adjustments.</summary>
+    public Guid? LineId { get; set; }
+    public AdjustmentType Type { get; set; }
+    public decimal? Amount { get; set; }
+    public decimal? Percent { get; set; }
+    public required string Reason { get; set; }
+    public decimal? VatRate { get; set; }
+}

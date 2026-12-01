@@ -1,9 +1,12 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Reflection;
-using System.Text;
+using LogiEdge.Service.DocumentGenerator;
+using LogiEdge.Service.DocumentGenerator.Services;
+using LogiEdge.Service.Invoicing.Persistence;
+using LogiEdge.Service.Invoicing.Services;
 using LogiEdge.Shared;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using System.Reflection;
 
 namespace LogiEdge.Service.Invoicing
 {
@@ -11,12 +14,43 @@ namespace LogiEdge.Service.Invoicing
     {
         public void RegisterServices(WebApplicationBuilder builder)
         {
-            
+            builder.Services.AddDbContextFactory<InvoicingDbContext>();
+            builder.Services.AddSingleton<InvoiceSettingsService>();
+            builder.Services.AddSingleton<BuildingBlockService>();
+            builder.Services.AddSingleton<InvoiceService>();
+            builder.Services.AddSingleton<InvoiceIssuingService>();
         }
 
         public void OnAppBuilt(WebApplication app)
         {
-            
+            using InvoicingDbContext dbContext =
+                app.Services.GetService<IDbContextFactory<InvoicingDbContext>>()!.CreateDbContext();
+            dbContext.Database.Migrate();
+
+            SeedDefaultInvoiceTemplate(app);
+        }
+
+        /// <summary>
+        /// Idempotent: creates the "ZUGFeRD Rechnung (Standard)" HTML template for the
+        /// InvoicePrintModel input type when no template for that input type exists yet.
+        /// Runs after Migrate and after the DocumentGenerator module's own migration (module
+        /// order in Program.cs).
+        /// </summary>
+        private static void SeedDefaultInvoiceTemplate(WebApplication app)
+        {
+            DocumentGenerationService documentGeneration = app.Services.GetRequiredService<DocumentGenerationService>();
+            string inputTypeName = typeof(InvoicePrintModel).FullName!;
+
+            bool exists = documentGeneration.GetTemplates().GetAwaiter().GetResult()
+                .Any(template => template.InputTypeName == inputTypeName);
+            if (exists)
+                return;
+
+            // ImportTemplate inserts a fully populated HtmlDocumentGenerationTemplate (CreateTemplateForType
+            // would leave the required Html property null and fail on insert).
+            byte[] templateZip = TemplateZip.CreateZip(DefaultInvoiceTemplate.Html, null, null, null);
+            documentGeneration.ImportTemplate("ZUGFeRD Rechnung (Standard)", typeof(InvoicePrintModel), templateZip)
+                .GetAwaiter().GetResult();
         }
 
         public Assembly Assembly => typeof(InvoicingServiceModuleConfiguration).Assembly;

@@ -1,0 +1,105 @@
+@page "/invoices"
+
+@using LogiEdge.Service.Invoicing.Data
+@using LogiEdge.Service.Invoicing.Dto
+@using LogiEdge.Service.Invoicing.Services
+@using LogiEdge.WebUI.Invoicing.Components
+
+@inject InvoiceService InvoiceService
+@inject NavigationManager NavigationManager
+
+@code {
+    private List<InvoiceListEntryDto>? _invoices;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        _invoices = await InvoiceService.ListAsync();
+    }
+
+    private void GoToCreatePage(InvoiceKind kind)
+    {
+        NavigationManager.NavigateTo(kind == InvoiceKind.Invoice
+            ? RouteTo<CreatePage>()
+            : $"{RouteTo<CreatePage>()}?kind=CreditNote");
+    }
+
+    private string CreatedDate(DateTime utc) => utc.ToLocalTime().ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+}
+
+<div class="invoices-index-page">
+    <div class="d-flex align-items-center flex-wrap gap-3 mb-4">
+        <h3 class="mb-0">Invoices</h3>
+        @if (_invoices is not null)
+        {
+            <span class="badge text-bg-secondary" title="Total number of invoices">@_invoices.Count</span>
+        }
+        <div class="ms-auto d-flex align-items-center gap-2 flex-wrap">
+            <HxButton Color="ThemeColor.Secondary" OnClick="@(() => NavigationManager.NavigateToRoute<SettingsPage>())">
+                <span class="material-symbols-rounded" style="font-size: 18px;">settings</span>Settings
+            </HxButton>
+            <HxButton Color="ThemeColor.Primary" Outline="true" OnClick="@(() => GoToCreatePage(InvoiceKind.CreditNote))">
+                <span class="material-symbols-rounded" style="font-size: 18px;">receipt_long</span>New credit note
+            </HxButton>
+            <HxButton Color="ThemeColor.Primary" OnClick="@(() => GoToCreatePage(InvoiceKind.Invoice))">
+                <span class="material-symbols-rounded" style="font-size: 18px;">add</span>New invoice
+            </HxButton>
+        </div>
+    </div>
+
+    @if (_invoices is null)
+    {
+        <HxSpinner />
+    }
+    else if (_invoices.Count == 0)
+    {
+        <div class="card">
+            <div class="card-body text-center">
+                <span class="material-symbols-rounded d-block mb-2" style="font-size: 40px; color: #adb5bd;">receipt_long</span>
+                <h5>No invoices yet</h5>
+                <p class="text-muted mb-3">Create your first invoice or credit note.</p>
+                <HxButton Color="ThemeColor.Primary" OnClick="@(() => GoToCreatePage(InvoiceKind.Invoice))">
+                    <span class="material-symbols-rounded" style="font-size: 18px;">add</span>New invoice
+                </HxButton>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="card">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Number</th>
+                            <th>Kind</th>
+                            <th>Status</th>
+                            <th>Buyer</th>
+                            <th class="text-end">Grand total</th>
+                            <th>Created</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (InvoiceListEntryDto invoice in _invoices)
+                        {
+                            <tr>
+                                <td>
+                                    <a href="@(RouteTo<InvoicePage>("Id", invoice.Id))" class="font-monospace">
+                                        @(invoice.Number ?? "—")
+                                    </a>
+                                </td>
+                                <td>@InvoiceUiHelpers.KindLabel(invoice.Kind)</td>
+                                <td><span class="badge @InvoiceUiHelpers.StatusBadgeClass(invoice.Status)">@invoice.Status</span></td>
+                                <td>@invoice.BuyerName</td>
+                                <td class="text-end">@(invoice.GrandTotalAmount is { } total
+                                    ? InvoiceUiHelpers.FormatAmount(total, invoice.Currency)
+                                    : "—")</td>
+                                <td>@CreatedDate(invoice.CreatedAtUtc)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>

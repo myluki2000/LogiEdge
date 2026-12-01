@@ -1,0 +1,730 @@
+@using LogiEdge.Service.Invoicing.Calculation
+@using LogiEdge.Service.Invoicing.Data
+@using LogiEdge.Service.Invoicing.Dto
+@using LogiEdge.Service.Invoicing.Services
+
+@inject InvoiceService InvoiceService
+@inject InvoiceIssuingService InvoiceIssuingService
+@inject BuildingBlockService BuildingBlockService
+@inject IHxMessageBoxService MessageBox
+
+<div class="invoice-editor">
+    @if (_feedbackError is not null)
+    {
+        <HxAlert Color="ThemeColor.Danger">@_feedbackError</HxAlert>
+    }
+    @if (_feedbackSuccess is not null)
+    {
+        <HxAlert Color="ThemeColor.Success">@_feedbackSuccess</HxAlert>
+    }
+
+    <!-- Buyer -->
+    <div class="card mb-4">
+        <div class="card-header">Buyer</div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Name</label>
+                    <InputText @bind-Value="_buyerName" class="form-control" Placeholder="Buyer name (required)" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Street</label>
+                    <InputText @bind-Value="_buyerStreet" class="form-control" Placeholder="Street (required)" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">House number</label>
+                    <InputText @bind-Value="_buyerHouseNumber" class="form-control" Placeholder="e.g. 12" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Zip code</label>
+                    <InputText @bind-Value="_buyerZipCode" class="form-control" Placeholder="Zip (required)" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">City</label>
+                    <InputText @bind-Value="_buyerCity" class="form-control" Placeholder="City (required)" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Country (ISO code)</label>
+                    <InputSelect @bind-Value="_buyerCountryCode" class="form-select">
+                        @foreach ((string isoCode, string name) in InvoiceUiHelpers.CountryOptionsIncluding(_buyerCountryCode))
+                        {
+                            <option value="@isoCode">@name (@isoCode)</option>
+                        }
+                    </InputSelect>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">VAT ID</label>
+                    <InputText @bind-Value="_buyerVatId" class="form-control" Placeholder="e.g. DE123456789" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Terms & notes -->
+    <div class="card mb-4">
+        <div class="card-header">Terms &amp; notes</div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Order reference</label>
+                    <InputText @bind-Value="_orderReference" class="form-control" Placeholder="Buyer order reference (BT-92)" />
+                </div>
+                @if (Invoice.Kind == InvoiceKind.CreditNote)
+                {
+                    <div class="col-md-4">
+                        <label class="form-label">Original invoice number</label>
+                        <InputText @bind-Value="_originalInvoiceNumber" class="form-control" Placeholder="Number of the original invoice (BT-25)" />
+                    </div>
+                }
+                <div class="col-md-2">
+                    <label class="form-label">Payment means</label>
+                    <InputText @bind-Value="_paymentMeansCode" class="form-control" Placeholder="e.g. 58" />
+                    <div class="form-text">UN/ECE 51 code: 58 = credit transfer, 30 = cash.</div>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Prepaid (@Invoice.Currency)</label>
+                    <InputNumber @bind-Value="PrepaidAmount" Step="0.01" class="form-control" />
+                </div>
+                <div class="col-md-12">
+                    <label class="form-label">Payment terms</label>
+                    <InputText @bind-Value="_paymentTermsText" class="form-control" Placeholder='e.g. "Payable within 30 days net"' />
+                </div>
+                <div class="col-md-12">
+                    <label class="form-label">Notes</label>
+                    <InputTextArea @bind-Value="_notes" rows="2" class="form-control" Placeholder="Free-text notes (BT-22)" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lines -->
+    <div class="card mb-4">
+        <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <span>Lines</span>
+            <div class="d-flex gap-2">
+                <HxButton Color="ThemeColor.Secondary" Text="+ Add line" OnClick="AddLine" />
+                <HxButton Color="ThemeColor.Primary" Text="Add from building blocks…" OnClick="OpenPositionBlocksAsync" />
+            </div>
+        </div>
+        <div class="card-body">
+            @if (_lines.Count == 0)
+            {
+                <p class="text-muted mb-0">No lines yet. Add a line or insert one from a building block.</p>
+            }
+            @foreach (InvoiceLineEditModel line in _lines)
+            {
+                int position = _lines.IndexOf(line) + 1;
+                <div class="border rounded p-3 mb-3 invoice-line-block">
+                    <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
+                        <span class="badge text-bg-secondary">Pos @position</span>
+                        @if (line.BuildingBlockPositionId is not null)
+                        {
+                            <span class="badge text-bg-light" title="Inserted from a building block">from block</span>
+                        }
+                        @if (!_savedLineKeys.Contains(line.Key))
+                        {
+                            <span class="badge text-bg-warning" title="New line — save the invoice to persist it">unsaved</span>
+                        }
+                        <button type="button" class="btn btn-sm btn-outline-danger ms-auto" @onclick="@(() => RemoveLine(line))">Remove line</button>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-md-5">
+                            <label class="form-label small mb-0">Description</label>
+                            <InputText @bind-Value="line.Description" class="form-control form-control-sm" Placeholder="Item name (required for issue)" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small mb-0">Detail</label>
+                            <InputText @bind-Value="line.Detail" class="form-control form-control-sm" Placeholder="Optional detail text" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small mb-0">Quantity</label>
+                            <InputNumber @bind-Value="line.Quantity" Step="0.001" class="form-control form-control-sm" />
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small mb-0">Unit</label>
+                            <InputText @bind-Value="line.UnitCode" class="form-control form-control-sm" Placeholder="H87" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small mb-0">Net unit price (@Invoice.Currency)</label>
+                            <InputNumber @bind-Value="line.NetUnitPrice" Step="0.01" class="form-control form-control-sm" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small mb-0">VAT rate %</label>
+                            <div class="d-flex align-items-center gap-1">
+                                <button type="button" class="btn btn-sm @VatQuickPickClass(19m, line.VatRate)" @onclick="@(() => SetLineVatRate(line, 19m))">19</button>
+                                <button type="button" class="btn btn-sm @VatQuickPickClass(7m, line.VatRate)" @onclick="@(() => SetLineVatRate(line, 7m))">7</button>
+                                <button type="button" class="btn btn-sm @VatQuickPickClass(0m, line.VatRate)" @onclick="@(() => SetLineVatRate(line, 0m))">0</button>
+                                <InputNumber @bind-Value="line.VatRate" Step="1" class="form-control form-control-sm ms-1 invoice-vat-rate-input" />
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small mb-0">Category</label>
+                            <InputSelect @bind-Value="line.VatCategory" class="form-select form-select-sm">
+                                <option value="@VatCategory.Standard">Standard (S)</option>
+                                <option value="@VatCategory.Zero">Zero-rated (Z)</option>
+                                <option value="@VatCategory.Exempt">Exempt (E)</option>
+                                <option value="@VatCategory.ReverseCharge">Reverse charge (AE)</option>
+                                <option value="@VatCategory.Export">Export (G)</option>
+                                <option value="@VatCategory.IntraCommunity">Intra-community (K)</option>
+                                <option value="@VatCategory.Other">Other (O)</option>
+                            </InputSelect>
+                        </div>
+                    </div>
+                    <details class="mt-2 invoice-line-adjustments">
+                        <summary class="text-muted small">Adjustments (@line.Adjustments.Count)</summary>
+                        <AdjustmentEditorSection Adjustments="line.Adjustments"
+                                                 OnChanged="@(_ => RecomputeTotals())"
+                                                 OnInsertFromBlockClick="@(() => OpenAdjustmentBlocksAsync(line))" />
+                    </details>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Document-level adjustments -->
+    <div class="card mb-4">
+        <div class="card-header">Document-level adjustments</div>
+        <div class="card-body">
+            <AdjustmentEditorSection Adjustments="_documentAdjustments"
+                                     ShowVatRateField="true"
+                                     OnChanged="@(_ => RecomputeTotals())"
+                                     OnInsertFromBlockClick="() => OpenAdjustmentBlocksAsync(null)" />
+        </div>
+    </div>
+
+    <!-- Live totals -->
+    <InvoiceTotalsPanel Result="@_calculationResult" Error="@_calculationError" Currency="@Invoice.Currency" />
+
+    <!-- Actions -->
+    <div class="d-flex gap-2 flex-wrap mt-4">
+        <HxButton Color="ThemeColor.Primary" Text="Save" OnClick="SaveAsync" />
+        <HxButton Color="ThemeColor.Success" Text="Generate & issue" Enabled="@(!_issuing)" OnClick="IssueAsync" />
+    </div>
+    @if (_issueError is not null)
+    {
+        <HxAlert Color="ThemeColor.Danger" CssClass="mt-3">Issuing failed: @_issueError</HxAlert>
+    }
+
+    <!-- Building block position modal -->
+    <HxModal @ref="_positionBlocksModal" Title="Add position from building blocks">
+        <BodyTemplate>
+            @if (_loadingPositionBlocks)
+            {
+                <HxSpinner />
+            }
+            else if (_positionBlocks.Count == 0)
+            {
+                <p class="text-muted mb-0">No building block positions available (global or for this customer).</p>
+            }
+            else
+            {
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr><th>Name</th><th>Qty</th><th>Net price</th><th>VAT</th><th>Scope</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (BuildingBlockPositionDto block in _positionBlocks)
+                        {
+                            <tr>
+                                <td>@block.Name</td>
+                                <td>@block.Quantity.ToString(System.Globalization.CultureInfo.InvariantCulture)</td>
+                                <td>@block.NetUnitPrice.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)</td>
+                                <td>@block.VatRate.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) % (@block.VatCategory.ToCode())</td>
+                                <td><span class="badge @(block.CustomerId is null ? "text-bg-light" : "text-bg-primary")">@(block.CustomerId is null ? "Global" : "Customer")</span></td>
+                                <td class="text-end">
+                                    <HxButton Color="ThemeColor.Primary" Text="Insert" Size="ButtonSize.Small" OnClick="@(() => InsertPositionFromBlockAsync(block.Id))" />
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </BodyTemplate>
+        <FooterTemplate>
+            <HxButton Text="Close" Color="ThemeColor.Secondary" OnClick="@(() => _positionBlocksModal.HideAsync())" />
+        </FooterTemplate>
+    </HxModal>
+
+    <!-- Building block adjustment modal -->
+    <HxModal @ref="_adjustmentBlocksModal" Title="@AdjustmentBlocksModalTitle">
+        <BodyTemplate>
+            @if (_loadingAdjustmentBlocks)
+            {
+                <HxSpinner />
+            }
+            else if (_adjustmentBlocks.Count == 0)
+            {
+                <p class="text-muted mb-0">No standalone building block adjustments available (global or for this customer).</p>
+            }
+            else
+            {
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr><th>Name</th><th>Type</th><th>Value</th><th>Reason</th><th>Scope</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (BuildingBlockAdjustmentDto block in _adjustmentBlocks)
+                        {
+                            <tr>
+                                <td>@block.Name</td>
+                                <td>@block.Type</td>
+                                <td class="font-monospace small">@(block.Amount is { } amount ? $"{amount.ToString(System.Globalization.CultureInfo.InvariantCulture)} (abs.)" : $"{block.Percent!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)} %")</td>
+                                <td class="small">@block.Reason</td>
+                                <td><span class="badge @(block.CustomerId is null ? "text-bg-light" : "text-bg-primary")">@(block.CustomerId is null ? "Global" : "Customer")</span></td>
+                                <td class="text-end">
+                                    <HxButton Color="ThemeColor.Primary" Text="Insert" Size="ButtonSize.Small" OnClick="@(() => InsertAdjustmentFromBlockAsync(block.Id))" />
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </BodyTemplate>
+        <FooterTemplate>
+            <HxButton Text="Close" Color="ThemeColor.Secondary" OnClick="@(() => _adjustmentBlocksModal.HideAsync())" />
+        </FooterTemplate>
+    </HxModal>
+</div>
+
+@code {
+    [Parameter] public InvoiceDto Invoice { get; set; } = null!;
+
+    /// <summary>Raised after the editor persisted a new invoice state (page keeps its copy in sync).</summary>
+    [Parameter] public EventCallback<InvoiceDto> OnEdited { get; set; }
+
+    /// <summary>Raised after a successful issue (the page switches to the read-only view with artifacts).</summary>
+    [Parameter] public EventCallback<InvoiceIssueResult> OnIssued { get; set; }
+
+    private InvoiceDto? _initializedFrom;
+    private HashSet<Guid> _savedLineKeys = [];
+
+    // Buyer snapshot.
+    private string _buyerName = string.Empty;
+    private string _buyerStreet = string.Empty;
+    private string? _buyerHouseNumber;
+    private string _buyerZipCode = string.Empty;
+    private string _buyerCity = string.Empty;
+    private string _buyerCountryCode = "DE";
+    private string? _buyerVatId;
+
+    // Terms & notes.
+    private string? _orderReference;
+    private string? _originalInvoiceNumber;
+    private string? _notes;
+    private string? _paymentTermsText;
+    private string? _paymentMeansCode;
+
+    private decimal _prepaidAmount;
+
+    private decimal PrepaidAmount
+    {
+        get => _prepaidAmount;
+        set
+        {
+            if (_prepaidAmount != value)
+            {
+                _prepaidAmount = value;
+                RecomputeTotals();
+            }
+        }
+    }
+
+    // Lines & adjustments (local edit state).
+    private List<InvoiceLineEditModel> _lines = [];
+    private List<InvoiceAdjustmentEditModel> _documentAdjustments = [];
+
+    // Live totals.
+    private InvoiceCalculationResult? _calculationResult;
+    private string? _calculationError;
+
+    // Feedback & issue state.
+    private string? _feedbackError;
+    private string? _feedbackSuccess;
+    private bool _issuing;
+    private string? _issueError;
+
+    // Building block modals.
+    private HxModal _positionBlocksModal = null!;
+    private HxModal _adjustmentBlocksModal = null!;
+    private List<BuildingBlockPositionDto> _positionBlocks = [];
+    private List<BuildingBlockAdjustmentDto> _adjustmentBlocks = [];
+    private bool _loadingPositionBlocks;
+    private bool _loadingAdjustmentBlocks;
+    private InvoiceLineEditModel? _adjustmentInsertLine;
+
+    protected override void OnParametersSet()
+    {
+        if (!ReferenceEquals(_initializedFrom, Invoice))
+            InitializeFrom(Invoice);
+    }
+
+    private void InitializeFrom(InvoiceDto dto)
+    {
+        _buyerName = dto.BuyerName;
+        _buyerStreet = dto.BuyerStreet;
+        _buyerHouseNumber = dto.BuyerHouseNumber;
+        _buyerZipCode = dto.BuyerZipCode;
+        _buyerCity = dto.BuyerCity;
+        _buyerCountryCode = dto.BuyerCountryCode;
+        _buyerVatId = dto.BuyerVatId;
+
+        _orderReference = dto.OrderReference;
+        _originalInvoiceNumber = dto.OriginalInvoiceNumber;
+        _notes = dto.Notes;
+        _paymentTermsText = dto.PaymentTermsText;
+        _paymentMeansCode = dto.PaymentMeansCode;
+        _prepaidAmount = dto.PrepaidAmount;
+
+        _lines = dto.Lines
+            .Select(line =>
+            {
+                InvoiceLineEditModel model = new()
+                {
+                    Key = line.Id,
+                    Description = line.Description,
+                    Detail = line.Detail,
+                    Quantity = line.Quantity,
+                    UnitCode = line.UnitCode,
+                    NetUnitPrice = line.NetUnitPrice,
+                    VatRate = line.VatRate,
+                    VatCategory = line.VatCategory,
+                    BuildingBlockPositionId = line.BuildingBlockPositionId,
+                    Adjustments = dto.Adjustments
+                        .Where(adjustment => adjustment.LineId == line.Id)
+                        .Select(ToAdjustmentEditModel)
+                        .ToList(),
+                };
+                model.Changed = RecomputeTotals;
+                return model;
+            })
+            .ToList();
+
+        _documentAdjustments = dto.Adjustments
+            .Where(adjustment => adjustment.LineId is null)
+            .Select(ToAdjustmentEditModel)
+            .ToList();
+
+        _savedLineKeys = [.. dto.Lines.Select(line => line.Id)];
+        _initializedFrom = dto;
+        RecomputeTotals();
+    }
+
+    private static InvoiceAdjustmentEditModel ToAdjustmentEditModel(InvoiceAdjustmentDto adjustment) => new()
+    {
+        Key = adjustment.Id,
+        Type = adjustment.Type,
+        Amount = adjustment.Amount,
+        Percent = adjustment.Percent,
+        Reason = adjustment.Reason,
+        VatRate = adjustment.VatRate,
+    };
+
+    // --- Live totals -----------------------------------------------------------
+
+    /// <summary>
+    /// Runs the pure calculation engine over the current edit state (via the shared entity
+    /// mapper). Errors are surfaced inline in the totals panel instead of crashing.
+    /// </summary>
+    private void RecomputeTotals()
+    {
+        if (_lines.Count == 0)
+        {
+            // The engine requires at least one line; show the panel's empty state instead of an error.
+            _calculationResult = null;
+            _calculationError = null;
+            return;
+        }
+
+        try
+        {
+            _calculationResult = InvoiceCalculator.Calculate(InvoiceCalculationMapper.ToCalculationInput(BuildEntityForCalculation()));
+            _calculationError = null;
+        }
+        catch (InvoiceCalculationException ex)
+        {
+            _calculationResult = null;
+            _calculationError = ex.Message;
+        }
+    }
+
+    private LogiEdge.Service.Invoicing.Data.Invoice BuildEntityForCalculation()
+    {
+        LogiEdge.Service.Invoicing.Data.Invoice entity = new()
+        {
+            Id = Guid.NewGuid(), // arbitrary: the mapper never persists it
+            Kind = Invoice.Kind,
+            Currency = Invoice.Currency,
+            PrepaidAmount = _prepaidAmount,
+            BuyerName = string.IsNullOrWhiteSpace(_buyerName) ? " " : _buyerName,
+            BuyerStreet = string.IsNullOrWhiteSpace(_buyerStreet) ? " " : _buyerStreet,
+            BuyerZipCode = string.IsNullOrWhiteSpace(_buyerZipCode) ? " " : _buyerZipCode,
+            BuyerCity = string.IsNullOrWhiteSpace(_buyerCity) ? " " : _buyerCity,
+            BuyerCountryCode = string.IsNullOrWhiteSpace(_buyerCountryCode) ? " " : _buyerCountryCode,
+            SellerName = " ",
+            SellerStreet = " ",
+            SellerZipCode = " ",
+            SellerCity = " ",
+            SellerCountryCode = " ",
+        };
+
+        entity.Lines = _lines
+            .Select((line, index) => new InvoiceLine
+            {
+                Id = line.Key,
+                Position = index + 1,
+                Description = line.Description,
+                Detail = line.Detail,
+                Quantity = line.Quantity,
+                UnitCode = line.UnitCode,
+                NetUnitPrice = line.NetUnitPrice,
+                VatRate = line.VatRate,
+                VatCategory = line.VatCategory,
+                Adjustments = line.Adjustments
+                    .Select(adjustment => new InvoiceAdjustment
+                    {
+                        Type = adjustment.Type,
+                        Amount = adjustment.Amount,
+                        Percent = adjustment.Percent,
+                        Reason = adjustment.Reason,
+                    })
+                    .ToList(),
+            })
+            .ToList();
+
+        entity.Adjustments = _documentAdjustments
+            .Select(adjustment => new InvoiceAdjustment
+            {
+                Type = adjustment.Type,
+                Amount = adjustment.Amount,
+                Percent = adjustment.Percent,
+                Reason = adjustment.Reason,
+                VatRate = adjustment.VatRate,
+            })
+            .ToList();
+
+        return entity;
+    }
+
+    // --- Lines -----------------------------------------------------------------
+
+    private void AddLine()
+    {
+        InvoiceLineEditModel line = new() { Changed = RecomputeTotals };
+        _lines.Add(line);
+        RecomputeTotals();
+    }
+
+    private void RemoveLine(InvoiceLineEditModel line)
+    {
+        _lines.Remove(line);
+        RecomputeTotals();
+    }
+
+    private void SetLineVatRate(InvoiceLineEditModel line, decimal rate)
+    {
+        line.VatRate = rate;
+        RecomputeTotals();
+    }
+
+    private static string VatQuickPickClass(decimal quickPick, decimal current) =>
+        quickPick == current ? "btn-primary" : "btn-outline-primary";
+
+    // --- Save / persist ----------------------------------------------------------
+
+    private async Task SaveAsync()
+    {
+        _feedbackSuccess = null;
+        if (!await PersistCurrentStateAsync())
+            return;
+        _feedbackSuccess = "Invoice saved.";
+    }
+
+    /// <summary>Persists the current edit state (full replace). Returns false on failure (error shown).</summary>
+    private async Task<bool> PersistCurrentStateAsync()
+    {
+        _feedbackError = null;
+
+        if (!ValidateBuyerFields(out string? validationError))
+        {
+            _feedbackError = validationError;
+            StateHasChanged();
+            return false;
+        }
+
+        try
+        {
+            InvoiceDto updated = await InvoiceService.UpdateAsync(Invoice.Id, BuildUpdateRequest());
+            InitializeFrom(updated);
+            await OnEdited.InvokeAsync(updated);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _feedbackError = ex.Message;
+            StateHasChanged();
+            return false;
+        }
+    }
+
+    private bool ValidateBuyerFields(out string? error)
+    {
+        if (string.IsNullOrWhiteSpace(_buyerName)) { error = "Buyer name is required."; return false; }
+        if (string.IsNullOrWhiteSpace(_buyerStreet)) { error = "Buyer street is required."; return false; }
+        if (string.IsNullOrWhiteSpace(_buyerZipCode)) { error = "Buyer zip code is required."; return false; }
+        if (string.IsNullOrWhiteSpace(_buyerCity)) { error = "Buyer city is required."; return false; }
+        if (string.IsNullOrWhiteSpace(_buyerCountryCode)) { error = "Buyer country code is required."; return false; }
+        error = null;
+        return true;
+    }
+
+    private UpdateInvoiceRequest BuildUpdateRequest() => new()
+    {
+        BuyerName = _buyerName.Trim(),
+        BuyerStreet = _buyerStreet.Trim(),
+        BuyerHouseNumber = NullIfEmpty(_buyerHouseNumber),
+        BuyerZipCode = _buyerZipCode.Trim(),
+        BuyerCity = _buyerCity.Trim(),
+        BuyerCountryCode = _buyerCountryCode.Trim(),
+        BuyerVatId = NullIfEmpty(_buyerVatId),
+        OrderReference = NullIfEmpty(_orderReference),
+        OriginalInvoiceNumber = Invoice.Kind == InvoiceKind.CreditNote ? NullIfEmpty(_originalInvoiceNumber) : null,
+        Notes = NullIfEmpty(_notes),
+        PaymentTermsText = NullIfEmpty(_paymentTermsText),
+        PaymentMeansCode = NullIfEmpty(_paymentMeansCode),
+        PrepaidAmount = _prepaidAmount,
+        Lines = _lines
+            .Select(line => new InvoiceLineUpdateDto
+            {
+                Description = line.Description.Trim(),
+                Detail = NullIfEmpty(line.Detail),
+                Quantity = line.Quantity,
+                UnitCode = string.IsNullOrWhiteSpace(line.UnitCode) ? "H87" : line.UnitCode.Trim(),
+                NetUnitPrice = line.NetUnitPrice,
+                VatRate = line.VatRate,
+                VatCategory = line.VatCategory,
+                BuildingBlockPositionId = line.BuildingBlockPositionId,
+                Adjustments = line.Adjustments.Select(ToAdjustmentValueDto).ToList(),
+            })
+            .ToList(),
+        DocumentAdjustments = _documentAdjustments.Select(ToAdjustmentValueDto).ToList(),
+    };
+
+    private static AdjustmentValueDto ToAdjustmentValueDto(InvoiceAdjustmentEditModel adjustment) => new()
+    {
+        Type = adjustment.Type,
+        Amount = adjustment.Amount,
+        Percent = adjustment.Percent,
+        Reason = adjustment.Reason,
+        VatRate = adjustment.VatRate,
+    };
+
+    private static string? NullIfEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    // --- Building block insertion -------------------------------------------------
+
+    private async Task OpenPositionBlocksAsync()
+    {
+        _loadingPositionBlocks = true;
+        StateHasChanged();
+        _positionBlocks = await BuildingBlockService.ListPositionsAsync(Invoice.CustomerId);
+        _loadingPositionBlocks = false;
+        await _positionBlocksModal.ShowAsync();
+    }
+
+    private async Task InsertPositionFromBlockAsync(Guid blockId)
+    {
+        if (!await PersistCurrentStateAsync())
+            return;
+        try
+        {
+            InvoiceDto updated = await InvoiceService.InsertPositionFromBlockAsync(Invoice.Id, blockId);
+            InitializeFrom(updated);
+            await OnEdited.InvokeAsync(updated);
+            await _positionBlocksModal.HideAsync();
+            _feedbackSuccess = "Position inserted from building block.";
+        }
+        catch (Exception ex)
+        {
+            _feedbackError = ex.Message;
+            StateHasChanged();
+        }
+    }
+
+    private string AdjustmentBlocksModalTitle =>
+        _adjustmentInsertLine is null
+            ? "Add document-level adjustment from building blocks"
+            : $"Add line adjustment (position {_lines.IndexOf(_adjustmentInsertLine) + 1}) from building blocks";
+
+    private async Task OpenAdjustmentBlocksAsync(InvoiceLineEditModel? line)
+    {
+        if (line is not null && !_savedLineKeys.Contains(line.Key))
+        {
+            _feedbackError = "Save the invoice first: building block adjustments can only be inserted into saved lines.";
+            StateHasChanged();
+            return;
+        }
+
+        _adjustmentInsertLine = line;
+        _loadingAdjustmentBlocks = true;
+        StateHasChanged();
+        _adjustmentBlocks = await BuildingBlockService.ListAdjustmentsAsync(Invoice.CustomerId);
+        _loadingAdjustmentBlocks = false;
+        await _adjustmentBlocksModal.ShowAsync();
+    }
+
+    private async Task InsertAdjustmentFromBlockAsync(Guid blockId)
+    {
+        if (!await PersistCurrentStateAsync())
+            return;
+        try
+        {
+            InvoiceDto updated = await InvoiceService.InsertAdjustmentFromBlockAsync(
+                Invoice.Id,
+                blockId,
+                _adjustmentInsertLine?.Key);
+            InitializeFrom(updated);
+            await OnEdited.InvokeAsync(updated);
+            await _adjustmentBlocksModal.HideAsync();
+            _feedbackSuccess = "Adjustment inserted from building block.";
+        }
+        catch (Exception ex)
+        {
+            _feedbackError = ex.Message;
+            StateHasChanged();
+        }
+    }
+
+    // --- Issue --------------------------------------------------------------------
+
+    private async Task IssueAsync()
+    {
+        bool confirmed = await MessageBox.ConfirmAsync(
+            "Generate & issue",
+            "This assigns a document number, renders the hybrid ZUGFeRD PDF and makes the invoice immutable. Continue?");
+        if (!confirmed)
+            return;
+
+        _issuing = true;
+        _issueError = null;
+        StateHasChanged();
+        try
+        {
+            // Persist unsaved edits first so the issue pipeline works on the latest state.
+            if (!await PersistCurrentStateAsync())
+            {
+                _issuing = false;
+                return;
+            }
+
+            InvoiceIssueResult result = await InvoiceIssuingService.IssueAsync(Invoice.Id);
+            _issuing = false;
+            await OnIssued.InvokeAsync(result);
+        }
+        catch (Exception ex)
+        {
+            _issuing = false;
+            _issueError = ex.Message;
+            StateHasChanged();
+        }
+    }
+}

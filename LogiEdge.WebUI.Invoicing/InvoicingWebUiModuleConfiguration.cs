@@ -1,8 +1,5 @@
-﻿using LogiEdge.WebUI.Shared;
-using System;
-using System.Collections.Generic;
 using System.Reflection;
-using System.Text;
+using LogiEdge.WebUI.Shared;
 
 namespace LogiEdge.WebUI.Invoicing
 {
@@ -10,6 +7,22 @@ namespace LogiEdge.WebUI.Invoicing
     {
         public Assembly Assembly => typeof(InvoicingWebUiModuleConfiguration).Assembly;
 
-        public IReadOnlyList<NavMenuItem> MenuItems { get; } = [];
+        public IReadOnlyList<NavMenuItem> MenuItems { get; } =
+        [
+            new NavMenuItem
+            {
+                Label = "Invoices",
+                Href = RouteTo<Pages.Invoices.IndexPage>(),
+                Icon = "receipt_long",
+                Order = 350,
+            },
+            new NavMenuItem
+            {
+                Label = "Invoice building blocks",
+                Href = RouteTo<Pages.BuildingBlocksPage>(),
+                Icon = "construction",
+                Order = 360,
+            },
+        ];
     }
 }

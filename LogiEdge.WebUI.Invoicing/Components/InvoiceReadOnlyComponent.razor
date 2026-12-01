@@ -1,0 +1,232 @@
+@using LogiEdge.Service.Invoicing.Calculation
+@using LogiEdge.Service.Invoicing.Data
+@using LogiEdge.Service.Invoicing.Dto
+
+<div class="invoice-readonly">
+    <div class="row g-4 mb-4">
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header">Buyer</div>
+                <div class="card-body small">
+                    <div class="fw-bold">@Invoice.BuyerName</div>
+                    <div>@Invoice.BuyerStreet@(string.IsNullOrWhiteSpace(Invoice.BuyerHouseNumber) ? "" : " " + Invoice.BuyerHouseNumber)</div>
+                    <div>@Invoice.BuyerZipCode @Invoice.BuyerCity, @Invoice.BuyerCountryCode</div>
+                    @if (!string.IsNullOrWhiteSpace(Invoice.BuyerVatId))
+                    {
+                        <div>VAT ID: @Invoice.BuyerVatId</div>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header">Seller (snapshot at creation)</div>
+                <div class="card-body small">
+                    <div class="fw-bold">@Invoice.SellerName</div>
+                    <div>@Invoice.SellerStreet@(string.IsNullOrWhiteSpace(Invoice.SellerHouseNumber) ? "" : " " + Invoice.SellerHouseNumber)</div>
+                    <div>@Invoice.SellerZipCode @Invoice.SellerCity, @Invoice.SellerCountryCode</div>
+                    @if (!string.IsNullOrWhiteSpace(Invoice.SellerVatId))
+                    {
+                        <div>VAT ID: @Invoice.SellerVatId</div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Invoice.SellerTaxNumber))
+                    {
+                        <div>Tax number: @Invoice.SellerTaxNumber</div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header">Terms &amp; notes</div>
+        <div class="card-body small invoice-terms-grid">
+            @if (!string.IsNullOrWhiteSpace(Invoice.OrderReference))
+            {
+                <div><span class="text-muted">Order reference:</span> @Invoice.OrderReference</div>
+            }
+            @if (Invoice.Kind == InvoiceKind.CreditNote && !string.IsNullOrWhiteSpace(Invoice.OriginalInvoiceNumber))
+            {
+                <div><span class="text-muted">Original invoice number:</span> @Invoice.OriginalInvoiceNumber</div>
+            }
+            @if (!string.IsNullOrWhiteSpace(Invoice.PaymentTermsText))
+            {
+                <div><span class="text-muted">Payment terms:</span> @Invoice.PaymentTermsText</div>
+            }
+            @if (!string.IsNullOrWhiteSpace(Invoice.PaymentMeansCode))
+            {
+                <div><span class="text-muted">Payment means:</span> @Invoice.PaymentMeansCode</div>
+            }
+            @if (Invoice.PrepaidAmount != 0m)
+            {
+                <div><span class="text-muted">Prepaid:</span> @InvoiceUiHelpers.FormatAmount(Invoice.PrepaidAmount, Invoice.Currency)</div>
+            }
+            @if (!string.IsNullOrWhiteSpace(Invoice.Notes))
+            {
+                <div><span class="text-muted">Notes:</span> @Invoice.Notes</div>
+            }
+            @if (string.IsNullOrWhiteSpace(Invoice.OrderReference) && string.IsNullOrWhiteSpace(Invoice.OriginalInvoiceNumber)
+                && string.IsNullOrWhiteSpace(Invoice.PaymentTermsText) && string.IsNullOrWhiteSpace(Invoice.PaymentMeansCode)
+                && Invoice.PrepaidAmount == 0m && string.IsNullOrWhiteSpace(Invoice.Notes))
+            {
+                <div class="text-muted">—</div>
+            }
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header">Lines</div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Pos</th>
+                        <th>Description</th>
+                        <th class="text-end">Qty</th>
+                        <th>Unit</th>
+                        <th class="text-end">Net unit price</th>
+                        <th>VAT</th>
+                        <th class="text-end">Line net</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (InvoiceLineDto line in Invoice.Lines)
+                    {
+                        LineCalculationResult? lineResult = _lineResultsByPosition.GetValueOrDefault(line.Position);
+                        <tr>
+                            <td>@line.Position</td>
+                            <td>
+                                @line.Description
+                                @if (!string.IsNullOrWhiteSpace(line.Detail))
+                                {
+                                    <div class="text-muted small">@line.Detail</div>
+                                }
+                                @foreach (InvoiceAdjustmentDto adjustment in Invoice.Adjustments.Where(a => a.LineId == line.Id))
+                                {
+                                    AdjustmentResult? adjustmentResult = lineResult?.Adjustments.FirstOrDefault(r => r.Reason == adjustment.Reason);
+                                    <div class="small text-muted">
+                                        @(adjustment.Type) — @adjustment.Reason
+                                        (@(adjustment.Amount is { } amount ? $"{amount.ToString(System.Globalization.CultureInfo.InvariantCulture)} (abs.)" : $"{adjustment.Percent!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)} %"))
+                                        @if (adjustmentResult is not null)
+                                        {
+                                            <span class="font-monospace">= @adjustmentResult.ActualAmount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)</span>
+                                        }
+                                    </div>
+                                }
+                            </td>
+                            <td class="text-end">@line.Quantity.ToString(System.Globalization.CultureInfo.InvariantCulture)</td>
+                            <td>@line.UnitCode</td>
+                            <td class="text-end">@line.NetUnitPrice.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)</td>
+                            <td>@line.VatRate.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) % (@line.VatCategory.ToCode())</td>
+                            <td class="text-end">@(lineResult is null ? "—" : lineResult.NetAmount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @if (Invoice.Adjustments.Any(a => a.LineId is null))
+    {
+        <div class="card mb-4">
+            <div class="card-header">Document-level adjustments</div>
+            <div class="card-body small d-flex flex-column gap-1">
+                @foreach (InvoiceAdjustmentDto adjustment in Invoice.Adjustments.Where(a => a.LineId is null))
+                {
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge @(adjustment.Type == AdjustmentType.Charge ? "text-bg-info" : "text-bg-secondary")">@adjustment.Type</span>
+                        <span>@adjustment.Reason</span>
+                        <span class="font-monospace ms-auto">
+                            @(adjustment.Amount is { } amount
+                                ? $"{amount.ToString(System.Globalization.CultureInfo.InvariantCulture)} (abs.)"
+                                : $"{adjustment.Percent!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)} %")
+                        </span>
+                        @if (adjustment.VatRate is not null && adjustment.Amount is not null)
+                        {
+                            <span class="text-muted">VAT @adjustment.VatRate!.Value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) %</span>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    <InvoiceTotalsPanel Result="@_calculationResult" Error="@_calculationError" Currency="@Invoice.Currency" />
+</div>
+
+@code {
+    [Parameter] public InvoiceDto Invoice { get; set; } = null!;
+
+    private Dictionary<int, LineCalculationResult> _lineResultsByPosition = [];
+    private InvoiceCalculationResult? _calculationResult;
+    private string? _calculationError;
+
+    protected override void OnParametersSet()
+    {
+        try
+        {
+            LogiEdge.Service.Invoicing.Data.Invoice entity = new()
+            {
+                Id = Invoice.Id,
+                Kind = Invoice.Kind,
+                Currency = Invoice.Currency,
+                PrepaidAmount = Invoice.PrepaidAmount,
+                BuyerName = Invoice.BuyerName,
+                BuyerStreet = Invoice.BuyerStreet,
+                BuyerZipCode = Invoice.BuyerZipCode,
+                BuyerCity = Invoice.BuyerCity,
+                BuyerCountryCode = Invoice.BuyerCountryCode,
+                SellerName = Invoice.SellerName,
+                SellerStreet = Invoice.SellerStreet,
+                SellerZipCode = Invoice.SellerZipCode,
+                SellerCity = Invoice.SellerCity,
+                SellerCountryCode = Invoice.SellerCountryCode,
+                Lines = Invoice.Lines
+                    .Select(line => new InvoiceLine
+                    {
+                        Id = line.Id,
+                        Position = line.Position,
+                        Description = line.Description,
+                        Detail = line.Detail,
+                        Quantity = line.Quantity,
+                        UnitCode = line.UnitCode,
+                        NetUnitPrice = line.NetUnitPrice,
+                        VatRate = line.VatRate,
+                        VatCategory = line.VatCategory,
+                        Adjustments = Invoice.Adjustments
+                            .Where(adjustment => adjustment.LineId == line.Id)
+                            .Select(adjustment => new InvoiceAdjustment
+                            {
+                                Type = adjustment.Type,
+                                Amount = adjustment.Amount,
+                                Percent = adjustment.Percent,
+                                Reason = adjustment.Reason,
+                            })
+                            .ToList(),
+                    })
+                    .ToList(),
+                Adjustments = Invoice.Adjustments
+                    .Where(adjustment => adjustment.LineId is null)
+                    .Select(adjustment => new InvoiceAdjustment
+                    {
+                        Type = adjustment.Type,
+                        Amount = adjustment.Amount,
+                        Percent = adjustment.Percent,
+                        Reason = adjustment.Reason,
+                        VatRate = adjustment.VatRate,
+                    })
+                    .ToList(),
+            };
+
+            _calculationResult = InvoiceCalculator.Calculate(InvoiceCalculationMapper.ToCalculationInput(entity));
+            _lineResultsByPosition = _calculationResult.Lines.ToDictionary(line => line.Position);
+            _calculationError = null;
+        }
+        catch (InvoiceCalculationException ex)
+        {
+            _calculationResult = null;
+            _lineResultsByPosition = [];
+            _calculationError = ex.Message;
+        }
+    }
+}

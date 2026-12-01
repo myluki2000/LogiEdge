@@ -1,0 +1,341 @@
+using System.Net;
+using System.Text;
+using Gotenberg.Sharp.API.Client;
+using LogiEdge.BaseService.Data;
+using LogiEdge.BaseService.MemoryCache;
+using LogiEdge.BaseService.Services;
+using LogiEdge.Service.DocumentGenerator.Data;
+using LogiEdge.Service.DocumentGenerator.Persistence;
+using LogiEdge.Service.DocumentGenerator.Services;
+using LogiEdge.Service.Invoicing.Data;
+using LogiEdge.Service.Invoicing.Dto;
+using LogiEdge.Service.Invoicing.Persistence;
+using LogiEdge.Service.Invoicing.Services;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace LogiEdge.Test.Invoicing.ServiceTests;
+
+/// <summary>
+/// Runs the real issue pipeline (draft → validate → number/date → ZUGFeRD XML → HTML → Gotenberg)
+/// against the test databases with only the HTTP boundary stubbed: the GotenbergSharpClient gets an
+/// HttpClient that records the rendered request and returns a canned PDF. Regression guard for the
+/// ordering rule — the issue date must be assigned to the working entity BEFORE rendering, and the
+/// issued state is persisted LAST (a failed render leaves the draft untouched).
+/// </summary>
+public class InvoiceIssuingServiceTests : IAsyncLifetime
+{
+    private static readonly byte[] StubPdf = Encoding.ASCII.GetBytes("%PDF-1.4\n%LogiEdge test stub\n");
+
+    private readonly ServiceTestDatabase db = new();
+    private StubGotenbergHandler gotenbergStub = null!;
+    private InvoiceService invoices = null!;
+    private InvoiceIssuingService issuing = null!;
+
+    public async Task InitializeAsync()
+    {
+        await db.InitializeAsync();
+
+        InvoiceSettingsService settings = new(db.Invoicing);
+        await settings.UpdateAsync(new InvoiceSettingsDto
+        {
+            SellerName = "LogiEdge GmbH",
+            SellerStreet = "Industriestraße",
+            SellerHouseNumber = "7",
+            SellerZipCode = "52070",
+            SellerCity = "Aachen",
+            SellerCountryCode = "DE",
+            SellerVatId = "DE987654321",
+            SellerIban = "DE02120300000000202051",
+            DefaultPaymentTermsText = "Zahlbar innerhalb 30 Tagen netto",
+        });
+
+        // The pipeline resolves the print template by the InvoicePrintModel input type.
+        await using (DocumentGeneratorDbContext documentDb = await db.DocumentGenerator.CreateDbContextAsync())
+        {
+            documentDb.HtmlTemplates.Add(new HtmlDocumentGenerationTemplate
+            {
+                Name = "ZUGFeRD Rechnung (Standard)",
+                InputTypeName = typeof(InvoicePrintModel).FullName!,
+                Html = "<html><body><!--PIPELINE-TEST-TEMPLATE--></body></html>",
+            });
+            await documentDb.SaveChangesAsync();
+        }
+
+        gotenbergStub = new StubGotenbergHandler();
+
+        ServiceCollection documentServices = new();
+        documentServices.AddSingleton<IDbContextFactory<DocumentGeneratorDbContext>>(db.DocumentGenerator);
+        DocumentGenerationService documentGenerationService = new(documentServices.BuildServiceProvider());
+
+        invoices = new InvoiceService(db.Invoicing, settings,
+            new LogiEdge.CustomerService.Services.CustomerManagementService(db.Customers));
+
+        issuing = new InvoiceIssuingService(
+            db.Invoicing,
+            invoices,
+            documentGenerationService,
+            new FileAttachmentService(db.Application),
+            new MemoryCacheService(new MemoryCache(new MemoryCacheOptions())),
+            new GotenbergSharpClient(new HttpClient(gotenbergStub) { BaseAddress = new Uri("http://gotenberg.test/") }));
+    }
+
+    public async Task DisposeAsync() => await db.DisposeAsync();
+
+    [Fact]
+    public async Task IssueAsync_CompleteDraft_SetsIssueDateBeforeRendering_AndPersistsIssuedStateLast()
+    {
+        Guid invoiceId = await CreateCompleteDraftAsync();
+
+        InvoiceIssueResult result = await issuing.IssueAsync(invoiceId);
+
+        // The XML embedded in the Gotenberg request already carries the issue date — it can only be
+        // there if the pipeline assigned it to the working entity before writing (the writer throws
+        // otherwise). The document number is in the same rendered XML.
+        RenderRequest render = Assert.Single(gotenbergStub.RenderRequests);
+        string xml = ExtractMultipartPart(render.Body, "factur-x.xml");
+
+        await using InvoicingDbContext ctx = await db.Invoicing.CreateDbContextAsync();
+        Invoice issued = await ctx.Invoices.FirstAsync(i => i.Id == invoiceId);
+
+        Assert.NotNull(issued.IssuedAtUtc);
+        Assert.Contains($"<udt:DateTimeString format=\"102\">{issued.IssuedAtUtc!.Value:yyyyMMdd}</udt:DateTimeString>", xml);
+        Assert.Contains($"<ram:ID>{result.Number}</ram:ID>", xml);
+
+        // The issued state was persisted last with the same date/number, computed totals and both attachments.
+        Assert.Equal(InvoiceStatus.Issued, issued.Status);
+        Assert.Equal(result.Number, issued.Number);
+        Assert.NotNull(issued.PdfAttachmentId);
+        Assert.NotNull(issued.XmlAttachmentId);
+        Assert.NotNull(issued.GrandTotalAmount);
+
+        // The numbering sequence was incremented exactly once (it starts at 0).
+        InvoiceSettings settings = await ctx.InvoiceSettings.FirstAsync(s => s.Id == 1);
+        Assert.Equal(1, settings.Sequence);
+
+        // The HTML sent to Gotenberg is the DB template with the print model injected as `data`,
+        // and the Factur-X remediate stage (profile must match the XML's guideline) is configured.
+        Assert.Contains("PIPELINE-TEST-TEMPLATE", render.Body);
+        Assert.Contains("const data =", render.Body);
+        Assert.Contains("remediate", render.Body);
+        Assert.Contains("Factur-X", render.Body);
+    }
+
+    [Fact]
+    public async Task IssueAsync_WithDefaultTemplateHtml_SendsNonEmptyHtmlCarryingInvoiceValues()
+    {
+        // Regression guard for the blank-page bug: the HTML part sent to Gotenberg must be the full
+        // default template (not an empty/placeholder row) with the print model injected, and the
+        // injected data must carry the invoice values. Template JS integrity is guarded by
+        // InvoicePrintTemplateTests (no container needed).
+        await using (DocumentGeneratorDbContext documentDb = await db.DocumentGenerator.CreateDbContextAsync())
+        {
+            List<HtmlDocumentGenerationTemplate> existing = await documentDb.HtmlTemplates.ToListAsync();
+            documentDb.HtmlTemplates.RemoveRange(existing);
+            documentDb.HtmlTemplates.Add(new HtmlDocumentGenerationTemplate
+            {
+                Name = "ZUGFeRD Rechnung (Standard)",
+                InputTypeName = typeof(InvoicePrintModel).FullName!,
+                Html = DefaultInvoiceTemplate.Html,
+            });
+            await documentDb.SaveChangesAsync();
+        }
+
+        Guid invoiceId = await CreateCompleteDraftAsync();
+
+        InvoiceIssueResult result = await issuing.IssueAsync(invoiceId);
+
+        RenderRequest render = Assert.Single(gotenbergStub.RenderRequests);
+        string htmlPart = ExtractMultipartPart(render.Body, "index.html");
+
+        Assert.True(htmlPart.Length > DefaultInvoiceTemplate.Html.Length,
+            "the HTML part must be the template plus the injected data script");
+        Assert.Contains("<div id=\"root\">", htmlPart);
+        Assert.Contains("const data =", htmlPart);
+        // The default JsonSerializer encoder escapes non-ASCII in the data JSON ("ä" → "\u00E4", uppercase hex).
+        Assert.Contains("K\\u00E4ufer GmbH", htmlPart);
+        Assert.Contains(result.Number, htmlPart);
+    }
+
+    [Fact]
+    public async Task IssueAsync_GotenbergFailure_LeavesDraftWithNothingPersisted()
+    {
+        Guid invoiceId = await CreateCompleteDraftAsync();
+        gotenbergStub.FailNextRender = true;
+
+        InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => issuing.IssueAsync(invoiceId));
+        Assert.Contains("PDF generation failed", exception.Message);
+
+        await using InvoicingDbContext ctx = await db.Invoicing.CreateDbContextAsync();
+        Invoice draft = await ctx.Invoices.FirstAsync(i => i.Id == invoiceId);
+        Assert.Equal(InvoiceStatus.Draft, draft.Status);
+        Assert.Null(draft.Number);
+        Assert.Null(draft.IssuedAtUtc);
+        Assert.Null(draft.PdfAttachmentId);
+
+        await using LogiEdge.BaseService.Persistence.ApplicationDbContext appDb =
+            await db.Application.CreateDbContextAsync();
+        Assert.Empty(await appDb.Attachments.ToListAsync());
+
+        // The numbering sequence is untouched.
+        InvoiceSettings settings = await ctx.InvoiceSettings.FirstAsync(s => s.Id == 1);
+        Assert.Equal(0, settings.Sequence);
+    }
+
+    [Fact]
+    public async Task IssueAsync_LineAndDocumentAdjustments_BothAppearInCapturedXml()
+    {
+        Guid invoiceId = await CreateDraftWithAdjustmentsAsync();
+
+        InvoiceIssueResult result = await issuing.IssueAsync(invoiceId);
+
+        RenderRequest render = Assert.Single(gotenbergStub.RenderRequests);
+        string xml = ExtractMultipartPart(render.Body, "factur-x.xml");
+
+        // The line-level charge (1.00) must be inside the line's settlement and roll into the line
+        // total (2 x 1000 + 1.00). A missing ThenInclude(l => l.Adjustments) on the issue load used
+        // to drop it silently, leaving 2000.00 here and an under-issued invoice.
+        int lineStart = xml.IndexOf("<ram:SpecifiedLineTradeSettlement>", StringComparison.Ordinal);
+        Assert.True(lineStart >= 0, "no SpecifiedLineTradeSettlement in the captured XML");
+        int lineEnd = xml.IndexOf("</ram:SpecifiedLineTradeSettlement>", lineStart, StringComparison.Ordinal);
+        string lineSettlement = xml[lineStart..(lineEnd + "</ram:SpecifiedLineTradeSettlement>".Length)];
+        Assert.Contains("<ram:Reason>Verpackung</ram:Reason>", lineSettlement);
+        Assert.Contains("<ram:ActualAmount>1.00</ram:ActualAmount>", lineSettlement);
+        Assert.Contains("<ram:LineTotalAmount>2001.00</ram:LineTotalAmount>", lineSettlement);
+
+        // The document-level adjustments roll into the header totals only — the 1.00 line charge
+        // must NOT leak into ChargeTotalAmount (it is already in the line total).
+        Assert.Contains("<ram:AllowanceTotalAmount>20.00</ram:AllowanceTotalAmount>", xml);
+        Assert.Contains("<ram:ChargeTotalAmount>5.80</ram:ChargeTotalAmount>", xml);
+    }
+
+    // --- Helpers ------------------------------------------------------------------
+
+    private async Task<Guid> CreateCompleteDraftAsync()
+    {
+        InvoiceDto created = await invoices.CreateAsync(new CreateInvoiceRequest
+        {
+            BuyerName = "Käufer GmbH",
+            BuyerStreet = "Musterweg",
+            BuyerHouseNumber = "1",
+            BuyerZipCode = "50667",
+            BuyerCity = "Köln",
+            BuyerCountryCode = "DE",
+            BuyerVatId = "DE111222333",
+        });
+
+        await invoices.UpdateAsync(created.Id, new UpdateInvoiceRequest
+        {
+            BuyerName = created.BuyerName,
+            BuyerStreet = created.BuyerStreet,
+            BuyerHouseNumber = created.BuyerHouseNumber,
+            BuyerZipCode = created.BuyerZipCode,
+            BuyerCity = created.BuyerCity,
+            BuyerCountryCode = created.BuyerCountryCode,
+            BuyerVatId = created.BuyerVatId,
+            Lines = [new() { Description = "Regal R1", Quantity = 2m, NetUnitPrice = 1000m, VatRate = 19m }],
+        });
+
+        return created.Id;
+    }
+
+    /// <summary>One line (2 x 1000 @19%) with a line-level charge, plus document-level allowance + charge.</summary>
+    private async Task<Guid> CreateDraftWithAdjustmentsAsync()
+    {
+        InvoiceDto created = await invoices.CreateAsync(new CreateInvoiceRequest
+        {
+            BuyerName = "Käufer GmbH",
+            BuyerStreet = "Musterweg",
+            BuyerHouseNumber = "1",
+            BuyerZipCode = "50667",
+            BuyerCity = "Köln",
+            BuyerCountryCode = "DE",
+            BuyerVatId = "DE111222333",
+        });
+
+        await invoices.UpdateAsync(created.Id, new UpdateInvoiceRequest
+        {
+            BuyerName = created.BuyerName,
+            BuyerStreet = created.BuyerStreet,
+            BuyerHouseNumber = created.BuyerHouseNumber,
+            BuyerZipCode = created.BuyerZipCode,
+            BuyerCity = created.BuyerCity,
+            BuyerCountryCode = created.BuyerCountryCode,
+            BuyerVatId = created.BuyerVatId,
+            Lines =
+            [
+                new()
+                {
+                    Description = "Regal R1",
+                    Quantity = 2m,
+                    NetUnitPrice = 1000m,
+                    VatRate = 19m,
+                    Adjustments = [new() { Type = AdjustmentType.Charge, Amount = 1.00m, Reason = "Verpackung" }],
+                },
+            ],
+            DocumentAdjustments =
+            [
+                new() { Type = AdjustmentType.Allowance, Amount = 20.00m, Reason = "Sonderrabatt", VatRate = 19m },
+                new() { Type = AdjustmentType.Charge, Amount = 5.80m, Reason = "Versandkosten", VatRate = 19m },
+            ],
+        });
+
+        return created.Id;
+    }
+
+    private static string ExtractMultipartPart(string body, string fileName)
+    {
+        // The Gotenberg client emits unquoted filenames: `name=files; filename=factur-x.xml`.
+        int marker = body.IndexOf($"filename={fileName}", StringComparison.Ordinal);
+        string parts = string.Join(" | ",
+            body.Split("\r\n").Where(l => l.Contains("Content-Disposition", StringComparison.OrdinalIgnoreCase)));
+        Assert.True(marker >= 0, $"multipart part '{fileName}' not found in the rendered request. Parts: {parts}");
+
+        int contentStart = body.IndexOf("\r\n\r\n", marker, StringComparison.Ordinal);
+        Assert.True(contentStart >= 0, "part header of '{fileName}' is malformed");
+        contentStart += 4;
+
+        int contentEnd = body.IndexOf("\r\n--", contentStart, StringComparison.Ordinal);
+        Assert.True(contentEnd >= 0, "end of part '{fileName}' not found");
+
+        return body[contentStart..contentEnd];
+    }
+
+    private sealed class StubGotenbergHandler : HttpMessageHandler
+    {
+        public List<RenderRequest> RenderRequests { get; } = [];
+        public bool FailNextRender { get; set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            if (request.Method != HttpMethod.Post)
+            {
+                // Version probe (GET /version) — plain-text version of a Gotenberg 9 that supports the remediate stage.
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent("9.0.0", Encoding.UTF8, "text/plain"),
+                };
+            }
+
+            string body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellationToken);
+            RenderRequests.Add(new RenderRequest(request.RequestUri!.ToString(), body));
+
+            if (FailNextRender)
+            {
+                FailNextRender = false;
+                return new HttpResponseMessage(HttpStatusCode.InternalServerError)
+                {
+                    Content = new StringContent("stub failure", Encoding.UTF8, "text/plain"),
+                };
+            }
+
+            ByteArrayContent pdf = new(StubPdf);
+            pdf.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/pdf");
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = pdf };
+        }
+    }
+
+    private sealed record RenderRequest(string Url, string Body);
+}

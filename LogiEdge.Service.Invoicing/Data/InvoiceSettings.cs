@@ -1,0 +1,45 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace LogiEdge.Service.Invoicing.Data;
+
+/// <summary>
+/// Single-row settings table (Id is always 1): seller profile, numbering and defaults.
+/// The seller snapshot on invoices is copied from here at invoice creation time.
+/// </summary>
+public class InvoiceSettings
+{
+    [Key] public int Id { get; set; } = 1;
+
+    // --- Seller profile ------------------------------------------------------
+
+    [MaxLength(256)] public string SellerName { get; set; } = string.Empty;
+    [MaxLength(256)] public string SellerStreet { get; set; } = string.Empty;
+    [MaxLength(32)] public string? SellerHouseNumber { get; set; }
+    [MaxLength(16)] public string SellerZipCode { get; set; } = string.Empty;
+    [MaxLength(128)] public string SellerCity { get; set; } = string.Empty;
+    [MaxLength(2)] public string SellerCountryCode { get; set; } = "DE";
+    [MaxLength(32)] public string? SellerVatId { get; set; }
+    /// <summary>Tax number (FC registration), e.g. German Steuernummer.</summary>
+    [MaxLength(64)] public string? SellerTaxNumber { get; set; }
+    [MaxLength(34)] public string? SellerIban { get; set; }
+    [MaxLength(11)] public string? SellerBic { get; set; }
+
+    // --- Numbering -----------------------------------------------------------
+
+    [MaxLength(3)] public string Currency { get; set; } = "EUR";
+
+    /// <summary>
+    /// Numbering pattern, e.g. "RE-{yyyy}-####". Supported placeholders: {yyyy}, {yy}, {MM}.
+    /// '#' characters form the zero-padded sequence part (width = count of '#').
+    /// </summary>
+    [MaxLength(64)] public string NumberingPattern { get; set; } = "RE-{yyyy}-####";
+
+    /// <summary>Next sequence value to assign (incremented atomically inside the issue transaction).</summary>
+    public long Sequence { get; set; }
+
+    // --- Defaults ------------------------------------------------------------
+
+    public string? DefaultPaymentTermsText { get; set; }
+    /// <summary>UN/ECE Recommendation No. 20, code list for payment means (list 53), default "58" = credit transfer.</summary>
+    [MaxLength(3)] public string? DefaultPaymentMeansCode { get; set; } = "58";
+}

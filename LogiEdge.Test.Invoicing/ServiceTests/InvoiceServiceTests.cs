@@ -1,0 +1,359 @@
+using LogiEdge.CustomerService.Data;
+using LogiEdge.CustomerService.Persistence;
+using LogiEdge.Service.Invoicing.Data;
+using LogiEdge.Service.Invoicing.Dto;
+using LogiEdge.Service.Invoicing.Persistence;
+using LogiEdge.Service.Invoicing.Services;
+using Microsoft.EntityFrameworkCore;
+
+namespace LogiEdge.Test.Invoicing.ServiceTests;
+
+public class InvoiceServiceTests : IAsyncLifetime
+{
+    private readonly ServiceTestDatabase db = new();
+    private InvoiceSettingsService settings = null!;
+    private BuildingBlockService blocks = null!;
+    private InvoiceService invoices = null!;
+
+    public async Task InitializeAsync()
+    {
+        await db.InitializeAsync();
+        settings = new InvoiceSettingsService(db.Invoicing);
+        blocks = new BuildingBlockService(db.Invoicing);
+        invoices = new InvoiceService(db.Invoicing, settings, new LogiEdge.CustomerService.Services.CustomerManagementService(db.Customers));
+
+        await settings.UpdateAsync(new InvoiceSettingsDto
+        {
+            SellerName = "LogiEdge GmbH",
+            SellerStreet = "Industriestraße",
+            SellerHouseNumber = "7",
+            SellerZipCode = "52070",
+            SellerCity = "Aachen",
+            SellerCountryCode = "DE",
+            SellerVatId = "DE987654321",
+            SellerIban = "DE02120300000000202051",
+            DefaultPaymentTermsText = "Zahlbar innerhalb 30 Tagen netto",
+        });
+    }
+
+    public async Task DisposeAsync() => await db.DisposeAsync();
+
+    [Fact]
+    public async Task CreateAsync_KnownCustomer_PrefillsBuyerSnapshotWithVatIdAndResolvedCountry()
+    {
+        Guid customerId = await AddCustomerAsync("Muster GmbH", "Deutschland", "DE123456789");
+
+        InvoiceDto dto = await invoices.CreateAsync(new CreateInvoiceRequest { CustomerId = customerId, OrderReference = "SO-100" });
+
+        Assert.Equal(InvoiceStatus.Draft, dto.Status);
+        Assert.Null(dto.Number);
+        Assert.Equal(customerId, dto.CustomerId);
+        Assert.Equal("Muster GmbH", dto.BuyerName);
+        Assert.Equal("Bahnhofstraße", dto.BuyerStreet);
+        Assert.Equal("5", dto.BuyerHouseNumber);
+        Assert.Equal("10115", dto.BuyerZipCode);
+        Assert.Equal("Berlin", dto.BuyerCity);
+        Assert.Equal("DE", dto.BuyerCountryCode);
+        Assert.Equal("DE123456789", dto.BuyerVatId);
+
+        // Seller snapshot + defaults come from the settings.
+        Assert.Equal("LogiEdge GmbH", dto.SellerName);
+        Assert.Equal("DE987654321", dto.SellerVatId);
+        Assert.Equal("DE02120300000000202051", dto.SellerIban);
+        Assert.Equal("Zahlbar innerhalb 30 Tagen netto", dto.PaymentTermsText);
+        Assert.Equal("58", dto.PaymentMeansCode);
+        Assert.Equal("EUR", dto.Currency);
+    }
+
+    [Fact]
+    public async Task CreateAsync_AdHocBuyer_UsesProvidedFields()
+    {
+        InvoiceDto dto = await invoices.CreateAsync(new CreateInvoiceRequest
+        {
+            Kind = InvoiceKind.CreditNote,
+            BuyerName = "AdHoc AG",
+            BuyerStreet = "Hauptstraße",
+            BuyerHouseNumber = "12",
+            BuyerZipCode = "80331",
+            BuyerCity = "München",
+            BuyerCountryCode = "DE",
+            BuyerVatId = "DE555444333",
+        });
+
+        Assert.Equal(InvoiceKind.CreditNote, dto.Kind);
+        Assert.Null(dto.CustomerId);
+        Assert.Equal("AdHoc AG", dto.BuyerName);
+        Assert.Equal("München", dto.BuyerCity);
+        Assert.Equal("DE555444333", dto.BuyerVatId);
+        Assert.Equal("LogiEdge GmbH", dto.SellerName);
+    }
+
+    [Fact]
+    public async Task CreateAsync_KnownCustomerWithoutResolvableCountry_Throws()
+    {
+        Guid customerId = await AddCustomerAsync("Alien Corp", "Mars", null);
+
+        InvalidOperationException exception =
+            await Assert.ThrowsAsync<InvalidOperationException>(() => invoices.CreateAsync(new CreateInvoiceRequest { CustomerId = customerId }));
+        Assert.Contains("Mars", exception.Message);
+    }
+
+    [Fact]
+    public async Task UpdateDraft_ReplacesContentAndRenumbersPositions()
+    {
+        InvoiceDto created = await invoices.CreateAsync(AdHocRequest());
+
+        InvoiceDto updated = await invoices.UpdateAsync(created.Id, new UpdateInvoiceRequest
+        {
+            BuyerName = "Geänderter Käufer",
+            BuyerStreet = "Neue Straße",
+            BuyerZipCode = "12345",
+            BuyerCity = "Neustadt",
+            BuyerCountryCode = "DE",
+            Notes = "Danke für den Auftrag",
+            PaymentTermsText = "Sofort fällig",
+            PaymentMeansCode = "30",
+            PrepaidAmount = 50m,
+            Lines =
+            [
+                new()
+                {
+                    Description = "Zeile A",
+                    Quantity = 2m,
+                    NetUnitPrice = 100m,
+                    VatRate = 19m,
+                    Adjustments = [new() { Percent = 10m, Reason = "Rabatt" }],
+                },
+                new() { Description = "Zeile B", NetUnitPrice = 50m, VatRate = 7m },
+            ],
+            DocumentAdjustments = [new() { Type = AdjustmentType.Charge, Amount = 5m, Reason = "Verpackung", VatRate = 19m }],
+        });
+
+        Assert.Equal(["Zeile A", "Zeile B"], updated.Lines.Select(l => l.Description));
+        Assert.Equal([1, 2], updated.Lines.Select(l => l.Position));
+        Assert.Equal("Geänderter Käufer", updated.BuyerName);
+        Assert.Equal("Danke für den Auftrag", updated.Notes);
+        Assert.Equal(50m, updated.PrepaidAmount);
+
+        InvoiceAdjustmentDto lineAdjustment = Assert.Single(updated.Adjustments, a => a.LineId is not null);
+        Assert.Equal("Rabatt", lineAdjustment.Reason);
+        Assert.Equal(updated.Lines[0].Id, lineAdjustment.LineId);
+        InvoiceAdjustmentDto documentAdjustment = Assert.Single(updated.Adjustments, a => a.LineId is null);
+
+        // Totals are only set at issue.
+        Assert.Null(updated.GrandTotalAmount);
+
+        InvoiceDto? reloaded = await invoices.GetAsync(created.Id);
+        Assert.NotNull(reloaded);
+        Assert.Equal(2, reloaded!.Lines.Count);
+    }
+
+    [Fact]
+    public async Task UpdateDelete_InsertsOnNonDraft_Throw()
+    {
+        InvoiceDto created = await invoices.CreateAsync(AdHocRequest());
+        await MarkIssuedAsync(created.Id);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => invoices.UpdateAsync(created.Id, new UpdateInvoiceRequest
+            {
+                BuyerName = "X", BuyerStreet = "Y", BuyerZipCode = "1", BuyerCity = "Z", BuyerCountryCode = "DE",
+            }));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => invoices.DeleteAsync(created.Id));
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => invoices.InsertPositionFromBlockAsync(created.Id, Guid.NewGuid()));
+    }
+
+    [Fact]
+    public async Task DeleteDraft_RemovesInvoice()
+    {
+        InvoiceDto created = await invoices.CreateAsync(AdHocRequest());
+
+        await invoices.DeleteAsync(created.Id);
+
+        Assert.Null(await invoices.GetAsync(created.Id));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => invoices.DeleteAsync(Guid.NewGuid()));
+    }
+
+    [Fact]
+    public async Task VoidAsync_IssuedKeepsNumber_DraftThrows()
+    {
+        InvoiceDto issued = await invoices.CreateAsync(AdHocRequest());
+        await MarkIssuedAsync(issued.Id, "RE-2026-0007");
+
+        InvoiceDto voided = await invoices.VoidAsync(issued.Id);
+        Assert.Equal(InvoiceStatus.Voided, voided.Status);
+        Assert.Equal("RE-2026-0007", voided.Number);
+
+        InvoiceDto draft = await invoices.CreateAsync(AdHocRequest());
+        await Assert.ThrowsAsync<InvalidOperationException>(() => invoices.VoidAsync(draft.Id));
+    }
+
+    [Fact]
+    public async Task InsertPositionFromBlock_DeepCopy_EditingInvoiceLeavesBlockUntouched()
+    {
+        BuildingBlockPositionDto block = await blocks.CreatePositionAsync(new BuildingBlockPositionRequest
+        {
+            Name = "Zubehör",
+            Description = "Montagematerial",
+            Quantity = 1m,
+            NetUnitPrice = 42.50m,
+            VatRate = 19m,
+            Adjustments =
+            [
+                new() { Type = AdjustmentType.Allowance, Percent = 10m, Reason = "Rabatt" },
+                new() { Type = AdjustmentType.Charge, Amount = 3m, Reason = "Zuschlag" },
+            ],
+        });
+
+        InvoiceDto created = await invoices.CreateAsync(AdHocRequest());
+        InvoiceDto withLine = await invoices.InsertPositionFromBlockAsync(created.Id, block.Id);
+
+        InvoiceLineDto line = Assert.Single(withLine.Lines);
+        Assert.Equal("Montagematerial", line.Description);
+        Assert.Equal(block.Id, line.BuildingBlockPositionId);
+        Assert.Equal(42.50m, line.NetUnitPrice);
+
+        // The embedded adjustments were deep-copied as line-level adjustments (new ids).
+        List<InvoiceAdjustmentDto> lineAdjustments = withLine.Adjustments.Where(a => a.LineId is not null).ToList();
+        Assert.Equal(2, lineAdjustments.Count);
+        Assert.All(lineAdjustments, a => Assert.NotEqual(block.Adjustments[0].Id, a.Id));
+
+        // Edit the invoice line: replace all lines with different content.
+        await invoices.UpdateAsync(created.Id, new UpdateInvoiceRequest
+        {
+            BuyerName = created.BuyerName,
+            BuyerStreet = created.BuyerStreet,
+            BuyerZipCode = created.BuyerZipCode,
+            BuyerCity = created.BuyerCity,
+            BuyerCountryCode = created.BuyerCountryCode,
+            Lines = [new() { Description = "Komplett ersetzt", NetUnitPrice = 1m, VatRate = 0m }],
+        });
+
+        // The block is untouched: same values and the same embedded adjustment ids.
+        BuildingBlockPositionDto? reloadedBlock = await blocks.GetPositionAsync(block.Id);
+        Assert.NotNull(reloadedBlock);
+        Assert.Equal("Zubehör", reloadedBlock!.Name);
+        Assert.Equal(42.50m, reloadedBlock.NetUnitPrice);
+        Assert.Equal(block.Adjustments.Select(a => a.Id).OrderBy(x => x), reloadedBlock.Adjustments.Select(a => a.Id).OrderBy(x => x));
+    }
+
+    [Fact]
+    public async Task InsertAdjustmentFromBlock_BothLevels_DeepCopyAndValidation()
+    {
+        BuildingBlockAdjustmentDto block = await blocks.CreateAdjustmentAsync(new BuildingBlockAdjustmentRequest
+        {
+            Name = "Sonder-Rabatt 10 %",
+            Type = AdjustmentType.Allowance,
+            Percent = 10m,
+            Reason = "Sonderrabatt",
+            VatRate = 19m,
+        });
+
+        InvoiceDto created = await invoices.CreateAsync(AdHocRequest());
+        InvoiceDto withLine = await invoices.UpdateAsync(created.Id, new UpdateInvoiceRequest
+        {
+            BuyerName = created.BuyerName,
+            BuyerStreet = created.BuyerStreet,
+            BuyerZipCode = created.BuyerZipCode,
+            BuyerCity = created.BuyerCity,
+            BuyerCountryCode = created.BuyerCountryCode,
+            Lines = [new() { Description = "Zeile", NetUnitPrice = 100m, VatRate = 19m }],
+        });
+
+        InvoiceDto withDocumentAdjustment = await invoices.InsertAdjustmentFromBlockAsync(created.Id, block.Id);
+        InvoiceAdjustmentDto documentAdjustment = Assert.Single(withDocumentAdjustment.Adjustments);
+        Assert.Null(documentAdjustment.LineId);
+        Assert.Equal(10m, documentAdjustment.Percent);
+        Assert.Equal(19m, documentAdjustment.VatRate);
+
+        InvoiceDto withLineAdjustment = await invoices.InsertAdjustmentFromBlockAsync(created.Id, block.Id, withLine.Lines[0].Id);
+        InvoiceAdjustmentDto lineAdjustment = Assert.Single(withLineAdjustment.Adjustments, a => a.LineId is not null);
+        Assert.Equal(withLine.Lines[0].Id, lineAdjustment.LineId);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => invoices.InsertAdjustmentFromBlockAsync(created.Id, block.Id, Guid.NewGuid()));
+
+        // Replace the invoice adjustments; the block itself must stay untouched.
+        await invoices.UpdateAsync(created.Id, new UpdateInvoiceRequest
+        {
+            BuyerName = created.BuyerName,
+            BuyerStreet = created.BuyerStreet,
+            BuyerZipCode = created.BuyerZipCode,
+            BuyerCity = created.BuyerCity,
+            BuyerCountryCode = created.BuyerCountryCode,
+            Lines = [new() { Description = "Zeile", NetUnitPrice = 100m, VatRate = 19m }],
+        });
+
+        BuildingBlockAdjustmentDto? reloadedBlock = await blocks.GetAdjustmentAsync(block.Id);
+        Assert.NotNull(reloadedBlock);
+        Assert.Equal(10m, reloadedBlock!.Percent);
+        Assert.Equal("Sonderrabatt", reloadedBlock.Reason);
+    }
+
+    [Fact]
+    public async Task ListAsync_ReturnsLightEntriesNewestFirst()
+    {
+        InvoiceDto first = await invoices.CreateAsync(AdHocRequest());
+        await Task.Delay(20); // distinct CreatedAtUtc ordering
+        InvoiceDto second = await invoices.CreateAsync(new CreateInvoiceRequest
+        {
+            BuyerName = "Zweiter", BuyerStreet = "Str.", BuyerZipCode = "1", BuyerCity = "Stadt", BuyerCountryCode = "DE",
+        });
+
+        List<InvoiceListEntryDto> entries = await invoices.ListAsync();
+
+        Assert.Equal(2, entries.Count);
+        Assert.Equal([second.Id, first.Id], entries.Select(e => e.Id));
+        Assert.All(entries, e => Assert.False(string.IsNullOrEmpty(e.BuyerName)));
+    }
+
+    // --- Helpers ------------------------------------------------------------------
+
+    private static CreateInvoiceRequest AdHocRequest() => new()
+    {
+        BuyerName = "Käufer GmbH",
+        BuyerStreet = "Musterweg",
+        BuyerHouseNumber = "1",
+        BuyerZipCode = "50667",
+        BuyerCity = "Köln",
+        BuyerCountryCode = "DE",
+        BuyerVatId = "DE111222333",
+    };
+
+    private async Task<Guid> AddCustomerAsync(string name, string country, string? vatId)
+    {
+        await using CustomerDbContext ctx = await db.Customers.CreateDbContextAsync();
+        Customer customer = new()
+        {
+            Id = Guid.NewGuid(),
+            Abbreviation = "CUS-" + Guid.NewGuid().ToString("N")[..8],
+            CanonicalName = name,
+            ShortName = name[..Math.Min(6, name.Length)],
+            VatId = vatId,
+        };
+        customer.BillingAddress = new Address
+        {
+            Id = Guid.NewGuid(),
+            Street = "Bahnhofstraße",
+            HouseNumber = "5",
+            ZipCode = "10115",
+            City = "Berlin",
+            Country = country,
+            BillingCustomerId = customer.Id,
+        };
+        ctx.Customers.Add(customer);
+        await ctx.SaveChangesAsync();
+        return customer.Id;
+    }
+
+    private async Task MarkIssuedAsync(Guid invoiceId, string number = "RE-2026-0001")
+    {
+        await using InvoicingDbContext ctx = await db.Invoicing.CreateDbContextAsync();
+        Invoice invoice = await ctx.Invoices.AsTracking().FirstAsync(i => i.Id == invoiceId);
+        invoice.Status = InvoiceStatus.Issued;
+        invoice.Number = number;
+        invoice.IssuedAtUtc = DateTime.UtcNow;
+        await ctx.SaveChangesAsync();
+    }
+}

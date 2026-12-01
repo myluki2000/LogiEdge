@@ -41,6 +41,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LogiEdge.Service.Invoicing"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LogiEdge.WebUI.Invoicing", "LogiEdge.WebUI.Invoicing\LogiEdge.WebUI.Invoicing.csproj", "{E9D72864-1590-4847-9661-061E11356FE8}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LogiEdge.Test.Invoicing", "LogiEdge.Test.Invoicing\LogiEdge.Test.Invoicing.csproj", "{99FD9965-909C-4ECF-BB96-5C4F837FDF1F}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -279,6 +281,18 @@ Global
 		{E9D72864-1590-4847-9661-061E11356FE8}.Release|x64.Build.0 = Release|Any CPU
 		{E9D72864-1590-4847-9661-061E11356FE8}.Release|x86.ActiveCfg = Release|Any CPU
 		{E9D72864-1590-4847-9661-061E11356FE8}.Release|x86.Build.0 = Release|Any CPU
+		{99FD9965-909C-4ECF-BB96-5C4F837FDF1F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{99FD9965-909C-4ECF-BB96-5C4F837FDF1F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{99FD9965-909C-4ECF-BB96-5C4F837FDF1F}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{99FD9965-909C-4ECF-BB96-5C4F837FDF1F}.Debug|x64.Build.0 = Debug|Any CPU
+		{99FD9965-909C-4ECF-BB96-5C4F837FDF1F}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{99FD9965-909C-4ECF-BB96-5C4F837FDF1F}.Debug|x86.Build.0 = Debug|Any CPU
+		{99FD9965-909C-4ECF-BB96-5C4F837FDF1F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{99FD9965-909C-4ECF-BB96-5C4F837FDF1F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{99FD9965-909C-4ECF-BB96-5C4F837FDF1F}.Release|x64.ActiveCfg = Release|Any CPU
+		{99FD9965-909C-4ECF-BB96-5C4F837FDF1F}.Release|x64.Build.0 = Release|Any CPU
+		{99FD9965-909C-4ECF-BB96-5C4F837FDF1F}.Release|x86.ActiveCfg = Release|Any CPU
+		{99FD9965-909C-4ECF-BB96-5C4F837FDF1F}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

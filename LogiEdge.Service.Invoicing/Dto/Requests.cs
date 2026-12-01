@@ -1,0 +1,156 @@
+using LogiEdge.Service.Invoicing.Data;
+
+namespace LogiEdge.Service.Invoicing.Dto;
+
+// =============================================================================
+// Request DTOs for the invoicing services (see Services/**). Response shapes live
+// in InvoiceDto.cs / BuildingBlockDtos.cs / InvoiceSettingsDto.cs.
+// =============================================================================
+
+public class CreateInvoiceRequest
+{
+    public InvoiceKind Kind { get; set; } = InvoiceKind.Invoice;
+
+    /// <summary>Known customer to prefill the buyer snapshot from (incl. VatId + resolved country). Null = ad-hoc buyer using the fields below.</summary>
+    public Guid? CustomerId { get; set; }
+
+    public string? OrderReference { get; set; }
+
+    /// <summary>Credit notes only: original invoice number (BT-25).</summary>
+    public string? OriginalInvoiceNumber { get; set; }
+
+    // --- Ad-hoc buyer fields (only used when CustomerId is null) -------------
+
+    public string? BuyerName { get; set; }
+    public string? BuyerStreet { get; set; }
+    public string? BuyerHouseNumber { get; set; }
+    public string? BuyerZipCode { get; set; }
+    public string? BuyerCity { get; set; }
+    /// <summary>ISO 3166-1 alpha-2 code.</summary>
+    public string? BuyerCountryCode { get; set; }
+    public string? BuyerVatId { get; set; }
+}
+
+public class UpdateInvoiceRequest
+{
+    // --- Buyer snapshot (replaced wholesale) ---------------------------------
+
+    public required string BuyerName { get; set; }
+    public required string BuyerStreet { get; set; }
+    public string? BuyerHouseNumber { get; set; }
+    public required string BuyerZipCode { get; set; }
+    public required string BuyerCity { get; set; }
+    public required string BuyerCountryCode { get; set; }
+    public string? BuyerVatId { get; set; }
+
+    // --- Terms & notes --------------------------------------------------------
+
+    public string? OrderReference { get; set; }
+    public string? OriginalInvoiceNumber { get; set; }
+    public string? Notes { get; set; }
+    public string? PaymentTermsText { get; set; }
+    public string? PaymentMeansCode { get; set; }
+    public decimal PrepaidAmount { get; set; }
+
+    // --- Lines & adjustments (replaced wholesale; positions renumbered 1..n) --
+
+    public List<InvoiceLineUpdateDto> Lines { get; set; } = [];
+    public List<AdjustmentValueDto> DocumentAdjustments { get; set; } = [];
+}
+
+public class InvoiceLineUpdateDto
+{
+    public required string Description { get; set; }
+    public string? Detail { get; set; }
+    public decimal Quantity { get; set; } = 1m;
+    public string UnitCode { get; set; } = "H87";
+    public decimal NetUnitPrice { get; set; }
+    public decimal VatRate { get; set; }
+    public VatCategory VatCategory { get; set; } = VatCategory.Standard;
+
+    /// <summary>Provenance pointer when the line was inserted from a building block (preserved on round-trip).</summary>
+    public Guid? BuildingBlockPositionId { get; set; }
+
+    /// <summary>Line-level adjustments of this line.</summary>
+    public List<AdjustmentValueDto> Adjustments { get; set; } = [];
+}
+
+/// <summary>Values for one trade allowance/charge. Amount and Percent are positive magnitudes, exactly one must be set.</summary>
+public class AdjustmentValueDto
+{
+    public AdjustmentType Type { get; set; } = AdjustmentType.Allowance;
+    public decimal? Amount { get; set; }
+    public decimal? Percent { get; set; }
+    public required string Reason { get; set; }
+
+    /// <summary>Document-level absolute amounts only: VAT rate of the category the adjustment is attributed to.</summary>
+    public decimal? VatRate { get; set; }
+}
+
+/// <summary>Light list entry for invoice overview views (no lines/adjustments).</summary>
+public class InvoiceListEntryDto
+{
+    public Guid Id { get; set; }
+    public InvoiceKind Kind { get; set; }
+    public InvoiceStatus Status { get; set; }
+    public string? Number { get; set; }
+    public DateTime? IssuedAtUtc { get; set; }
+    public required string BuyerName { get; set; }
+    public string Currency { get; set; } = "EUR";
+    public decimal? GrandTotalAmount { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
+}
+
+/// <summary>Outcome of a successful issue: ids for downloads and the /tmp/{guid} preview.</summary>
+public class InvoiceIssueResult
+{
+    public Guid InvoiceId { get; set; }
+    public required string Number { get; set; }
+    public Guid PdfAttachmentId { get; set; }
+    public Guid XmlAttachmentId { get; set; }
+
+    /// <summary>MemoryCacheService id; the PDF is served at /tmp/{id} for preview.</summary>
+    public Guid PreviewCacheId { get; set; }
+}
+
+// --- Building blocks ----------------------------------------------------------
+
+public class BuildingBlockPositionRequest
+{
+    public required string Name { get; set; }
+    public string? Description { get; set; }
+    public string? Detail { get; set; }
+    public decimal Quantity { get; set; } = 1m;
+    public string UnitCode { get; set; } = "H87";
+    public decimal NetUnitPrice { get; set; }
+    public decimal VatRate { get; set; }
+    public VatCategory VatCategory { get; set; } = VatCategory.Standard;
+
+    /// <summary>null = global block, visible for every customer.</summary>
+    public Guid? CustomerId { get; set; }
+
+    public List<BuildingBlockPositionAdjustmentRequest> Adjustments { get; set; } = [];
+}
+
+public class BuildingBlockPositionAdjustmentRequest
+{
+    public AdjustmentType Type { get; set; } = AdjustmentType.Allowance;
+    public decimal? Amount { get; set; }
+    public decimal? Percent { get; set; }
+    public required string Reason { get; set; }
+}
+
+public class BuildingBlockAdjustmentRequest
+{
+    public required string Name { get; set; }
+    public AdjustmentType Type { get; set; } = AdjustmentType.Allowance;
+    public decimal? Amount { get; set; }
+    public decimal? Percent { get; set; }
+    public required string Reason { get; set; }
+
+    /// <summary>Used when inserted at document level as an absolute amount (VAT rate attribution).</summary>
+    public decimal? VatRate { get; set; }
+
+    /// <summary>null = global block, visible for every customer.</summary>
+    public Guid? CustomerId { get; set; }
+}

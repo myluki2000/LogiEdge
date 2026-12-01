@@ -1,0 +1,35 @@
+using LogiEdge.Service.Invoicing.Services;
+
+namespace LogiEdge.Test.Invoicing.ServiceTests;
+
+/// <summary>
+/// Integrity guard for the default invoice print template (source of truth:
+/// .notes/erechnung/default-invoice-template.html, embedded as DefaultInvoiceTemplate.Html).
+/// The pipeline sends Gotenberg "&lt;script&gt;const data = {...};&lt;/script&gt;" + the template HTML and the
+/// visible page is rendered entirely client-side by the template's script block. If that block fails —
+/// e.g. by reading the injected data via window.data, which a top-level const never becomes — the
+/// result is a hybrid PDF with a correct embedded XML but a completely blank visual page.
+/// </summary>
+public class InvoicePrintTemplateTests
+{
+    [Fact]
+    public void DefaultInvoiceTemplate_ReadsInjectedDataGlobal_NotWindowProperty()
+    {
+        // The pipeline injects the print model as a top-level `const data` in a preceding script tag.
+        // Top-level const/let create global lexical bindings, NOT window properties — the template
+        // must therefore read the bare `data` identifier (window.data is always undefined there).
+        string script = ExtractScriptBlock(DefaultInvoiceTemplate.Html);
+
+        Assert.Contains("var d = data || {};", script);
+        Assert.DoesNotContain("window.data", script);
+    }
+
+    private static string ExtractScriptBlock(string html)
+    {
+        // The template has exactly one <script> block (the render IIFE).
+        int start = html.IndexOf("<script>", StringComparison.Ordinal);
+        int end = html.IndexOf("</script>", start, StringComparison.Ordinal);
+        Assert.True(start >= 0 && end > start, "template must contain a <script> block");
+        return html[(start + "<script>".Length)..end];
+    }
+}

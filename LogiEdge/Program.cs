@@ -8,11 +8,13 @@ using LogiEdge.CustomerService;
 using LogiEdge.Data;
 using LogiEdge.Identity;
 using LogiEdge.ExcelImporterService;
+using LogiEdge.Service.Invoicing;
 using LogiEdge.Service.DocumentGenerator;
 using LogiEdge.Service.PlanningBoard;
 using LogiEdge.Shared;
 using LogiEdge.Shared.ApiAuth;
 using LogiEdge.WebUI.DocumentGenerator;
+using LogiEdge.WebUI.Invoicing;
 using LogiEdge.WebUI.PlanningBoard;
 using LogiEdge.WebUI.Shared;
 using LogiEdge.WebUI.Warehouse;
@@ -90,6 +92,7 @@ namespace LogiEdge
                 new ExcelImporterServiceModuleConfiguration(),
                 new PlanningBoardServiceModuleConfiguration(),
                 new DocumentGeneratorServiceModuleConfiguration(),
+                new InvoicingServiceModuleConfiguration(),
             ];
 
             // webui modules: Blazor route discovery + nav menu
@@ -99,6 +102,7 @@ namespace LogiEdge
                 new WarehouseModuleConfiguration(),
                 new PlanningBoardWebUiModuleConfiguration(),
                 new DocumentGeneratorWebUiModuleConfiguration(),
+                new InvoicingWebUiModuleConfiguration(),
             ];
 
             // add services of modules

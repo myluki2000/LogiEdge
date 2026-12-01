@@ -1,0 +1,151 @@
+using LogiEdge.Service.Invoicing.Data;
+using LogiEdge.Service.Invoicing.Services;
+
+namespace LogiEdge.Service.Invoicing.Calculation;
+
+/// <summary>
+/// Shared mapping from the invoice entity to the pure calculation engine input (and to the
+/// print model for PDF rendering). Used by the issue pipeline and by the UI for live totals.
+/// Lines are always ordered by Position, which keeps engine result indices aligned with the
+/// entity's line order.
+/// </summary>
+public static class InvoiceCalculationMapper
+{
+    public static InvoiceCalculationInput ToCalculationInput(Invoice invoice)
+    {
+        List<LineCalculationInput> lines = invoice.Lines
+            .OrderBy(line => line.Position)
+            .Select(line => new LineCalculationInput(
+                line.Position,
+                line.Quantity,
+                line.NetUnitPrice,
+                line.VatRate,
+                line.VatCategory,
+                line.Adjustments.Select(adj => ToAdjustmentInput(adj, null)).ToList()))
+            .ToList();
+
+        List<AdjustmentCalculationInput> documentAdjustments = invoice.Adjustments
+            .Where(a => a.LineId is null)
+            .Select(adj => ToAdjustmentInput(adj, adj.VatRate))
+            .ToList();
+
+        return new InvoiceCalculationInput(
+            invoice.Kind,
+            invoice.Currency,
+            invoice.PrepaidAmount,
+            lines,
+            documentAdjustments);
+    }
+
+    /// <summary>Builds the print model consumed by the default invoice template (see InvoicePrintModel).</summary>
+    public static InvoicePrintModel ToPrintModel(Invoice invoice, InvoiceCalculationResult calculation)
+    {
+        Dictionary<int, LineCalculationResult> lineResultsByPosition =
+            calculation.Lines.ToDictionary(line => line.Position);
+
+        return new InvoicePrintModel
+        {
+            Kind = invoice.Kind.ToString(),
+            Number = invoice.Number,
+            IssueDate = invoice.IssuedAtUtc ?? DateTime.UtcNow,
+            OrderReference = invoice.OrderReference,
+            Currency = invoice.Currency,
+            Seller = new PrintParty
+            {
+                Name = invoice.SellerName,
+                Street = invoice.SellerStreet,
+                HouseNumber = invoice.SellerHouseNumber,
+                ZipCode = invoice.SellerZipCode,
+                City = invoice.SellerCity,
+                CountryCode = invoice.SellerCountryCode,
+                VatId = invoice.SellerVatId,
+            },
+            Buyer = new PrintParty
+            {
+                Name = invoice.BuyerName,
+                Street = invoice.BuyerStreet,
+                HouseNumber = invoice.BuyerHouseNumber,
+                ZipCode = invoice.BuyerZipCode,
+                City = invoice.BuyerCity,
+                CountryCode = invoice.BuyerCountryCode,
+                VatId = invoice.BuyerVatId,
+            },
+            Notes = invoice.Notes,
+            PaymentTermsText = invoice.PaymentTermsText,
+            PaymentMeansCode = invoice.PaymentMeansCode,
+            Iban = invoice.SellerIban,
+            Bic = invoice.SellerBic,
+            Lines = invoice.Lines
+                .OrderBy(line => line.Position)
+                .Select(line => new PrintLine
+                {
+                    Position = line.Position,
+                    Description = line.Description,
+                    Detail = line.Detail,
+                    Quantity = line.Quantity,
+                    UnitCode = line.UnitCode,
+                    NetUnitPrice = line.NetUnitPrice,
+                    VatRate = line.VatRate,
+                    Adjustments = line.Adjustments
+                        .Select((adj, index) => new PrintAdjustment
+                        {
+                            Type = adj.Type.ToString(),
+                            Amount = adj.Amount,
+                            Percent = adj.Percent,
+                            Reason = adj.Reason,
+                            // The engine preserves adjustment order within a line.
+                            ComputedAmount = lineResultsByPosition[line.Position].Adjustments[index].ActualAmount,
+                        })
+                        .ToList(),
+                })
+                .ToList(),
+            DocumentAdjustments = invoice.Adjustments
+                .Where(a => a.LineId is null)
+                .Select(a => new PrintAdjustment
+                {
+                    Type = a.Type.ToString(),
+                    Amount = a.Amount,
+                    Percent = a.Percent,
+                    Reason = a.Reason,
+                })
+                .ToList(),
+            VatCategories = calculation.VatCategories
+                .Select(vat => new PrintVatCategory
+                {
+                    Category = vat.Category.ToCode(),
+                    CategoryCode = vat.Category.ToCode(),
+                    Rate = vat.Rate,
+                    TaxBasis = vat.TaxBasisAmount,
+                    Vat = vat.CalculatedVat,
+                })
+                .ToList(),
+            Totals = new PrintTotals
+            {
+                LineTotal = calculation.LineTotalAmount,
+                AllowanceTotal = calculation.AllowanceTotalAmount,
+                ChargeTotal = calculation.ChargeTotalAmount,
+                TaxBasisTotal = calculation.TaxBasisTotalAmount,
+                TaxTotal = calculation.TaxTotalAmount,
+                GrandTotal = calculation.GrandTotalAmount,
+                Prepaid = invoice.PrepaidAmount,
+                DuePayable = calculation.DuePayableAmount,
+            },
+            LineTotals = calculation.Lines
+                .Select(line => new PrintLineTotal { Position = line.Position, NetAmount = line.NetAmount })
+                .ToList(),
+        };
+    }
+
+    /// <summary>
+    /// The engine only uses the VAT rate for document-level absolute adjustments (category
+    /// attribution), so each call site passes it explicitly: null in the line loop, the entity's
+    /// VatRate in the document loop.
+    /// </summary>
+    private static AdjustmentCalculationInput ToAdjustmentInput(InvoiceAdjustment adjustment, decimal? vatRate) =>
+        new(
+            adjustment.Type == AdjustmentType.Charge,
+            adjustment.Amount,
+            adjustment.Percent,
+            adjustment.Reason,
+            vatRate);
+}

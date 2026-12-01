@@ -1,0 +1,102 @@
+using LogiEdge.Shared;
+
+namespace LogiEdge.Service.Invoicing.Services;
+
+/// <summary>
+/// Generator input for the default ZUGFeRD invoice template. The shape is defined by the
+/// header comment of .notes/erechnung/default-invoice-template.html (source of truth); the
+/// template renders client-side from the injected `data` JSON, so property names serialize
+/// to camelCase (see InvoiceIssuingService). All amounts are signed per the calculation
+/// sign convention in Calculation/Contracts.cs.
+/// </summary>
+public class InvoicePrintModel : IDocumentGeneratorInput
+{
+    /// <summary>"Invoice" or "CreditNote".</summary>
+    public string Kind { get; set; } = "Invoice";
+    public string? Number { get; set; }
+    public DateTime? IssueDate { get; set; }
+    public string? OrderReference { get; set; }
+    public string Currency { get; set; } = "EUR";
+
+    public PrintParty Seller { get; set; } = new();
+    public PrintParty Buyer { get; set; } = new();
+
+    public string? Notes { get; set; }
+    public string? PaymentTermsText { get; set; }
+    public string? PaymentMeansCode { get; set; }
+    public string? Iban { get; set; }
+    public string? Bic { get; set; }
+
+    public List<PrintLine> Lines { get; set; } = [];
+    public List<PrintAdjustment> DocumentAdjustments { get; set; } = [];
+    public List<PrintVatCategory> VatCategories { get; set; } = [];
+    public PrintTotals Totals { get; set; } = new();
+
+    /// <summary>Per-line net amounts (signed), used by the template to fill the line total cells.</summary>
+    public List<PrintLineTotal> LineTotals { get; set; } = [];
+}
+
+public class PrintParty
+{
+    public string Name { get; set; }
+    public string Street { get; set; }
+    public string? HouseNumber { get; set; }
+    public string ZipCode { get; set; }
+    public string City { get; set; }
+    public string CountryCode { get; set; }
+    public string? VatId { get; set; }
+}
+
+public class PrintLine
+{
+    public int Position { get; set; }
+    public string Description { get; set; }
+    public string? Detail { get; set; }
+    public decimal Quantity { get; set; }
+    public string UnitCode { get; set; } = "H87";
+    public decimal NetUnitPrice { get; set; }
+    public decimal VatRate { get; set; }
+    public List<PrintAdjustment> Adjustments { get; set; } = [];
+}
+
+public class PrintAdjustment
+{
+    /// <summary>"Allowance" or "Charge".</summary>
+    public string Type { get; set; }
+    public decimal? Amount { get; set; }
+    public decimal? Percent { get; set; }
+    public string Reason { get; set; }
+
+    /// <summary>Signed computed amount (line-level only in the default template).</summary>
+    public decimal? ComputedAmount { get; set; }
+}
+
+public class PrintVatCategory
+{
+    /// <summary>EN16931 category code, e.g. "S", "AE".</summary>
+    public string Category { get; set; }
+
+    /// <summary>Same code; the default template reads `categoryCode`.</summary>
+    public string CategoryCode { get; set; }
+    public decimal Rate { get; set; }
+    public decimal TaxBasis { get; set; }
+    public decimal Vat { get; set; }
+}
+
+public class PrintTotals
+{
+    public decimal LineTotal { get; set; }
+    public decimal AllowanceTotal { get; set; }
+    public decimal ChargeTotal { get; set; }
+    public decimal TaxBasisTotal { get; set; }
+    public decimal TaxTotal { get; set; }
+    public decimal GrandTotal { get; set; }
+    public decimal Prepaid { get; set; }
+    public decimal DuePayable { get; set; }
+}
+
+public class PrintLineTotal
+{
+    public int Position { get; set; }
+    public decimal NetAmount { get; set; }
+}

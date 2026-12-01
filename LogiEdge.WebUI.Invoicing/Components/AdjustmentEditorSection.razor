@@ -1,0 +1,150 @@
+@using LogiEdge.Service.Invoicing.Data
+
+<div class="invoice-adjustment-section">
+    @if (Adjustments.Count == 0)
+    {
+        <p class="text-muted small mb-2">No adjustments.</p>
+    }
+    else
+    {
+        <div class="d-flex flex-column gap-1 mb-2">
+            @foreach (InvoiceAdjustmentEditModel adjustment in Adjustments)
+            {
+                <div class="d-flex align-items-center gap-2 invoice-adjustment-row">
+                    <span class="badge @(adjustment.Type == AdjustmentType.Charge ? "text-bg-info" : "text-bg-secondary")">
+                        @adjustment.Type
+                    </span>
+                    <span class="flex-fill small">@adjustment.Reason</span>
+                    <span class="small font-monospace">
+                        @(adjustment.Amount is { } amount
+                            ? $"{amount.ToString(System.Globalization.CultureInfo.InvariantCulture)} (abs.)"
+                            : $"{adjustment.Percent!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)} %")
+                    </span>
+                    @if (adjustment.VatRate is { } vatRate && adjustment.Amount is not null)
+                    {
+                        <span class="small text-muted">VAT @vatRate.ToString(System.Globalization.CultureInfo.InvariantCulture) %</span>
+                    }
+                    <button type="button" class="btn btn-sm btn-outline-danger py-0 px-1" title="Remove adjustment"
+                            @onclick="@(() => RemoveAsync(adjustment))">
+                        <span class="material-symbols-rounded" style="font-size: 16px;">close</span>
+                    </button>
+                </div>
+            }
+        </div>
+    }
+
+    <div class="border rounded p-2 invoice-adjustment-add-form">
+        <div class="d-flex flex-wrap gap-2 align-items-end">
+            <div>
+                <label class="form-label small mb-0">Type</label>
+                <InputSelect @bind-Value="_newType" class="form-select form-select-sm">
+                    <option value="@AdjustmentType.Allowance">Allowance</option>
+                    <option value="@AdjustmentType.Charge">Charge</option>
+                </InputSelect>
+            </div>
+            <div>
+                <label class="form-label small mb-0">Basis</label>
+                <InputSelect @bind-Value="_newIsPercent" class="form-select form-select-sm">
+                    <option value="false">Amount</option>
+                    <option value="true">Percent</option>
+                </InputSelect>
+            </div>
+            <div>
+                <label class="form-label small mb-0">@(_newIsPercent ? "Percent" : "Amount")</label>
+                <InputNumber @bind-Value="_newValue" Step="0.01" class="form-control form-control-sm invoice-adjustment-value-input" />
+            </div>
+            <div class="flex-fill" style="min-width: 160px;">
+                <label class="form-label small mb-0">Reason</label>
+                <InputText @bind-Value="_newReason" class="form-control form-control-sm" Placeholder="e.g. Early payment discount" />
+            </div>
+            @if (ShowVatRateField && !_newIsPercent)
+            {
+                <div>
+                    <label class="form-label small mb-0">VAT rate %</label>
+                    <InputNumber @bind-Value="_newVatRate" Step="1" class="form-control form-control-sm invoice-adjustment-value-input" />
+                </div>
+            }
+            <HxButton Color="ThemeColor.Primary" Text="Add" Size="ButtonSize.Small" OnClick="AddAsync" />
+            @if (OnInsertFromBlockClick.HasDelegate)
+            {
+                <HxButton Color="ThemeColor.Secondary" Text="From building blocks…" Size="ButtonSize.Small" OnClick="@(() => OnInsertFromBlockClick.InvokeAsync())" />
+            }
+        </div>
+        @if (_formError is not null)
+        {
+            <div class="text-danger small mt-1">@_formError</div>
+        }
+        @if (ShowVatRateField)
+        {
+            <div class="form-text">
+                The VAT rate is required for absolute amounts: it must match one of the line VAT rates
+                (the adjustment is attributed to that category). Percent adjustments are allocated across all categories automatically.
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    /// <summary>The adjustable list; mutated in place by this section.</summary>
+    [Parameter] public List<InvoiceAdjustmentEditModel> Adjustments { get; set; } = [];
+
+    /// <summary>true for document-level adjustments: shows the VAT rate field for absolute amounts.</summary>
+    [Parameter] public bool ShowVatRateField { get; set; }
+
+    /// <summary>Raised when the user wants to insert a standalone building block adjustment (parent opens the modal).</summary>
+    [Parameter] public EventCallback OnInsertFromBlockClick { get; set; }
+
+    /// <summary>Raised after any add/remove so the parent can recompute live totals.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private AdjustmentType _newType = AdjustmentType.Allowance;
+    private bool _newIsPercent;
+    private decimal _newValue;
+    private string _newReason = string.Empty;
+    private decimal _newVatRate = 19m;
+    private string? _formError;
+
+    private async Task AddAsync()
+    {
+        _formError = null;
+        if (string.IsNullOrWhiteSpace(_newReason))
+        {
+            _formError = "A reason is required.";
+            return;
+        }
+        if (_newValue <= 0m)
+        {
+            _formError = "The value must be greater than zero (enter the positive magnitude).";
+            return;
+        }
+
+        Adjustments.Add(new InvoiceAdjustmentEditModel
+        {
+            Type = _newType,
+            Amount = _newIsPercent ? null : _newValue,
+            Percent = _newIsPercent ? _newValue : null,
+            Reason = _newReason.Trim(),
+            VatRate = ShowVatRateField && !_newIsPercent ? _newVatRate : null,
+        });
+        ResetForm();
+        StateHasChanged();
+        await OnChanged.InvokeAsync();
+    }
+
+    private async Task RemoveAsync(InvoiceAdjustmentEditModel adjustment)
+    {
+        Adjustments.Remove(adjustment);
+        StateHasChanged();
+        await OnChanged.InvokeAsync();
+    }
+
+    private void ResetForm()
+    {
+        _newType = AdjustmentType.Allowance;
+        _newIsPercent = false;
+        _newValue = 0m;
+        _newReason = string.Empty;
+        _newVatRate = 19m;
+        _formError = null;
+    }
+}
