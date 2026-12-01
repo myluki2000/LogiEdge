@@ -168,4 +168,51 @@ public class BuildingBlockServiceTests : IAsyncLifetime
             Adjustments = [new() { Amount = 5m, Percent = 10m, Reason = "both set" }],
         }));
     }
+
+    [Fact]
+    public async Task ListAllPositions_ReturnsEveryBlockAcrossScopes_SortedByName()
+    {
+        await blocks.CreatePositionAsync(new BuildingBlockPositionRequest { Name = "C-Global", NetUnitPrice = 1m, VatRate = 19m });
+        await blocks.CreatePositionAsync(new BuildingBlockPositionRequest { Name = "A-Global", NetUnitPrice = 2m, VatRate = 19m });
+        await blocks.CreatePositionAsync(new BuildingBlockPositionRequest { Name = "B-CustomerA", NetUnitPrice = 3m, VatRate = 7m, CustomerId = CustomerA });
+        await blocks.CreatePositionAsync(new BuildingBlockPositionRequest { Name = "D-CustomerB", NetUnitPrice = 4m, VatRate = 0m, CustomerId = CustomerB });
+
+        List<BuildingBlockPositionDto> all = await blocks.ListAllPositionsAsync();
+
+        Assert.Equal(["A-Global", "B-CustomerA", "C-Global", "D-CustomerB"], all.Select(p => p.Name));
+        Assert.Equal(2, all.Count(p => p.CustomerId is null));
+    }
+
+    [Fact]
+    public async Task ListAllAdjustments_ReturnsEveryBlockAcrossScopes_SortedByName()
+    {
+        await blocks.CreateAdjustmentAsync(new BuildingBlockAdjustmentRequest
+        {
+            Name = "B-Global",
+            Type = AdjustmentType.Allowance,
+            Percent = 5m,
+            Reason = "global",
+        });
+        await blocks.CreateAdjustmentAsync(new BuildingBlockAdjustmentRequest
+        {
+            Name = "A-CustomerA",
+            Type = AdjustmentType.Charge,
+            Amount = 10m,
+            Reason = "customer A",
+            CustomerId = CustomerA,
+        });
+        await blocks.CreateAdjustmentAsync(new BuildingBlockAdjustmentRequest
+        {
+            Name = "C-CustomerB",
+            Type = AdjustmentType.Allowance,
+            Amount = 20m,
+            Reason = "customer B",
+            CustomerId = CustomerB,
+        });
+
+        List<BuildingBlockAdjustmentDto> all = await blocks.ListAllAdjustmentsAsync();
+
+        Assert.Equal(["A-CustomerA", "B-Global", "C-CustomerB"], all.Select(a => a.Name));
+        Assert.Equal(1, all.Count(a => a.CustomerId is null));
+    }
 }

@@ -138,6 +138,22 @@ public class BuildingBlockService(IDbContextFactory<InvoicingDbContext> dbContex
             .ToList();
     }
 
+    /// <summary>All blocks regardless of scope (global plus every customer), sorted by name. For the management page.</summary>
+    public async Task<List<BuildingBlockPositionDto>> ListAllPositionsAsync()
+    {
+        await using InvoicingDbContext db = await dbContextFactory.CreateDbContextAsync();
+
+        List<BuildingBlockPosition> blocks = await db.BuildingBlockPositions
+            .Include(b => b.Adjustments)
+            .ToListAsync();
+
+        return blocks
+            .AsEnumerable()
+            .OrderBy(b => b.Name, StringComparer.CurrentCultureIgnoreCase)
+            .Select(ToPositionDto)
+            .ToList();
+    }
+
     // --- Standalone adjustments -------------------------------------------------
 
     public async Task<BuildingBlockAdjustmentDto> CreateAdjustmentAsync(BuildingBlockAdjustmentRequest request)
@@ -220,6 +236,21 @@ public class BuildingBlockService(IDbContextFactory<InvoicingDbContext> dbContex
         Guid? cid = customerId;
         List<BuildingBlockAdjustment> blocks = await db.BuildingBlockAdjustments
             .Where(b => b.CustomerId == null || (cid.HasValue && b.CustomerId == cid.Value))
+            .ToListAsync();
+
+        return blocks
+            .AsEnumerable()
+            .OrderBy(b => b.Name, StringComparer.CurrentCultureIgnoreCase)
+            .Select(ToAdjustmentDto)
+            .ToList();
+    }
+
+    /// <summary>All blocks regardless of scope (global plus every customer), sorted by name. For the management page.</summary>
+    public async Task<List<BuildingBlockAdjustmentDto>> ListAllAdjustmentsAsync()
+    {
+        await using InvoicingDbContext db = await dbContextFactory.CreateDbContextAsync();
+
+        List<BuildingBlockAdjustment> blocks = await db.BuildingBlockAdjustments
             .ToListAsync();
 
         return blocks

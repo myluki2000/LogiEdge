@@ -12,11 +12,14 @@
 @inject IHxMessageBoxService MessageBox
 
 @code {
+    private const string GlobalTabId = "global";
+
+    [CascadingParameter] public required MainLayout Layout { get; set; }
+
     private List<CustomerDto>? _customers;
-    private Guid? _positionFilter;
-    private Guid? _adjustmentFilter;
     private List<BuildingBlockPositionDto>? _positions;
     private List<BuildingBlockAdjustmentDto>? _adjustments;
+    private string _activeTabId = GlobalTabId;
     private string? _feedbackError;
     private string? _feedbackSuccess;
 
@@ -52,57 +55,68 @@
     protected override async Task OnInitializedAsync()
     {
         await base.OnInitializedAsync();
-        await LoadAllAsync();
-    }
 
-    private async Task LoadAllAsync()
-    {
-        _customers = await CustomerService.GetCustomersAsync();
-        await LoadPositionsAsync();
-        await LoadAdjustmentsAsync();
+        Task<List<CustomerDto>> customersTask = CustomerService.GetCustomersAsync();
+        Task<List<BuildingBlockPositionDto>> positionsTask = BuildingBlockService.ListAllPositionsAsync();
+        Task<List<BuildingBlockAdjustmentDto>> adjustmentsTask = BuildingBlockService.ListAllAdjustmentsAsync();
+        await Task.WhenAll(customersTask, positionsTask, adjustmentsTask);
+
+        _customers = await customersTask;
+        _positions = await positionsTask;
+        _adjustments = await adjustmentsTask;
     }
 
     private async Task LoadPositionsAsync()
     {
-        if (_positionFilter is null)
-        {
-            List<BuildingBlockPositionDto> all = await BuildingBlockService.ListPositionsAsync(null);
-            foreach (CustomerDto customer in _customers ?? [])
-                all.AddRange(await BuildingBlockService.ListPositionsAsync(customer.Id));
-            _positions = all.DistinctBy(block => block.Id).OrderBy(block => block.Name, StringComparer.OrdinalIgnoreCase).ToList();
-        }
-        else
-        {
-            _positions = await BuildingBlockService.ListPositionsAsync(_positionFilter);
-        }
+        _positions = await BuildingBlockService.ListAllPositionsAsync();
+        EnsureActiveTabExists();
     }
 
     private async Task LoadAdjustmentsAsync()
     {
-        if (_adjustmentFilter is null)
-        {
-            List<BuildingBlockAdjustmentDto> all = await BuildingBlockService.ListAdjustmentsAsync(null);
-            foreach (CustomerDto customer in _customers ?? [])
-                all.AddRange(await BuildingBlockService.ListAdjustmentsAsync(customer.Id));
-            _adjustments = all.DistinctBy(block => block.Id).OrderBy(block => block.Name, StringComparer.OrdinalIgnoreCase).ToList();
-        }
-        else
-        {
-            _adjustments = await BuildingBlockService.ListAdjustmentsAsync(_adjustmentFilter);
-        }
+        _adjustments = await BuildingBlockService.ListAllAdjustmentsAsync();
+        EnsureActiveTabExists();
     }
 
-    private async Task OnPositionFilterChanged(Guid? filter)
+    // --- Tabs ----------------------------------------------------------------------
+
+    private sealed record TabInfo(Guid? CustomerId, string Id, string Title);
+
+    /// <summary>Global first, then one tab per customer that has at least one saved block (line or adjustment).</summary>
+    private List<TabInfo> GetTabs()
     {
-        _positionFilter = filter;
-        await LoadPositionsAsync();
+        HashSet<Guid> blockCustomerIds = [];
+        foreach (BuildingBlockPositionDto position in _positions ?? [])
+            if (position.CustomerId is { } positionCustomerId)
+                blockCustomerIds.Add(positionCustomerId);
+        foreach (BuildingBlockAdjustmentDto adjustment in _adjustments ?? [])
+            if (adjustment.CustomerId is { } adjustmentCustomerId)
+                blockCustomerIds.Add(adjustmentCustomerId);
+
+        List<TabInfo> customerTabs = [];
+        foreach (Guid customerId in blockCustomerIds)
+        {
+            CustomerDto? customer = _customers?.FirstOrDefault(c => c.Id == customerId);
+            string title = customer is null
+                ? "Deleted customer"
+                : string.IsNullOrWhiteSpace(customer.ShortName) ? customer.CanonicalName : customer.ShortName;
+            customerTabs.Add(new TabInfo(customerId, customerId.ToString(), title));
+        }
+
+        List<TabInfo> tabs = [new(null, GlobalTabId, "Global")];
+        tabs.AddRange(customerTabs.OrderBy(tab => tab.Title, StringComparer.OrdinalIgnoreCase));
+        return tabs;
     }
 
-    private async Task OnAdjustmentFilterChanged(Guid? filter)
+    private void EnsureActiveTabExists()
     {
-        _adjustmentFilter = filter;
-        await LoadAdjustmentsAsync();
+        if (_activeTabId == GlobalTabId)
+            return;
+        if (GetTabs().All(tab => tab.Id != _activeTabId))
+            _activeTabId = GlobalTabId;
     }
+
+    private void SelectTab(string tabId) => _activeTabId = tabId;
 
     private string ScopeBadgeClass(Guid? customerId) => customerId is null ? "text-bg-light" : "text-bg-primary";
 
@@ -116,9 +130,10 @@
 
     // --- Position CRUD -----------------------------------------------------------
 
-    private async Task OpenPositionModalForCreate()
+    private async Task OpenPositionModalForCreate(Guid? scopeCustomerId)
     {
         ResetPositionForm();
+        _posCustomerId = scopeCustomerId;
         _editingPosition = false;
         await _positionModal.ShowAsync();
     }
@@ -253,9 +268,10 @@
 
     // --- Adjustment CRUD -----------------------------------------------------------
 
-    private async Task OpenAdjustmentModalForCreate()
+    private async Task OpenAdjustmentModalForCreate(Guid? scopeCustomerId)
     {
         ResetAdjustmentForm();
+        _adjCustomerId = scopeCustomerId;
         _editingAdjustment = false;
         await _adjustmentModal.ShowAsync();
     }
@@ -409,153 +425,170 @@
     private static string? NullIfEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }
 
-<div class="building-blocks-page">
-    <div class="d-flex align-items-center flex-wrap gap-3 mb-4">
-        <h3 class="mb-0">Invoice building blocks</h3>
-    </div>
+@{
+    Layout?.SetPadding(false);
+}
 
-    @if (_feedbackError is not null)
-    {
-        <HxAlert Color="ThemeColor.Danger">@_feedbackError</HxAlert>
-    }
-    @if (_feedbackSuccess is not null)
-    {
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-            @_feedbackSuccess
-            <button type="button" class="btn-close" aria-label="Close" @onclick="@(() => _feedbackSuccess = null)"></button>
-        </div>
-    }
-
-    <!-- Positions -->
-    <div class="card mb-4">
-        <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
-            <span>Positions</span>
-            <div class="d-flex align-items-center gap-2">
-                <label class="small text-muted mb-0" for="positionCustomerFilter">Customer:</label>
-                <InputSelect TValue="Guid?" id="positionCustomerFilter" Value="@_positionFilter" ValueExpression="@(() => _positionFilter)" ValueChanged="OnPositionFilterChanged" class="form-select form-select-sm" style="max-width: 240px;">
-                    <option value="">All</option>
-                    @foreach (CustomerDto customer in _customers ?? [])
-                    {
-                        <option value="@customer.Id">@customer.ShortName</option>
-                    }
-                </InputSelect>
-                <HxButton Color="ThemeColor.Primary" Text="+ New position" OnClick="OpenPositionModalForCreate" />
+<div class="bb-page">
+    <div class="bb-header">
+        <div class="d-flex align-items-center flex-wrap gap-2 bb-title-row">
+            <h3 class="mb-0">Invoice building blocks</h3>
+            <div class="bb-actions d-flex align-items-center gap-2 flex-wrap">
+                <HxButton Color="ThemeColor.Primary" Text="+ New position" Size="ButtonSize.Small" OnClick="@(() => OpenPositionModalForCreate(null))" />
+                <HxButton Color="ThemeColor.Primary" Text="+ New adjustment" Size="ButtonSize.Small" OnClick="@(() => OpenAdjustmentModalForCreate(null))" />
             </div>
         </div>
-        <div class="card-body">
-            @if (_positions is null)
-            {
-                <HxSpinner />
-            }
-            else if (_positions.Count == 0)
-            {
-                <p class="text-muted mb-0">No building block positions yet.</p>
-            }
-            else
-            {
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
-                        <thead>
-                            <tr>
-                                <th>Name</th>
-                                <th class="text-end">Qty</th>
-                                <th class="text-end">Net price</th>
-                                <th>VAT</th>
-                                <th>Adjustments</th>
-                                <th>Scope</th>
-                                <th></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (BuildingBlockPositionDto block in _positions)
-                            {
-                                <tr>
-                                    <td>
-                                        @block.Name
-                                        @if (!string.IsNullOrWhiteSpace(block.Description))
-                                        {
-                                            <div class="text-muted small">@block.Description</div>
-                                        }
-                                    </td>
-                                    <td class="text-end">@block.Quantity.ToString(CultureInfo.InvariantCulture)</td>
-                                    <td class="text-end">@block.NetUnitPrice.ToString("0.00", CultureInfo.InvariantCulture)</td>
-                                    <td>@block.VatRate.ToString("0.##", CultureInfo.InvariantCulture) % (@block.VatCategory.ToCode())</td>
-                                    <td class="small text-muted">@(block.Adjustments.Count == 0 ? "—" : $"{block.Adjustments.Count} embedded")</td>
-                                    <td><span class="badge @ScopeBadgeClass(block.CustomerId)">@ScopeLabel(block.CustomerId)</span></td>
-                                    <td class="text-end text-nowrap">
-                                        <HxButton Color="ThemeColor.Secondary" Text="Edit" Size="ButtonSize.Small" OnClick="@(() => OpenPositionModalForEdit(block))" />
-                                        <HxButton Color="ThemeColor.Danger" Text="Delete" Size="ButtonSize.Small" OnClick="@(() => DeletePositionAsync(block))" />
-                                    </td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            }
-        </div>
+
+        @if (_positions is not null && _adjustments is not null)
+        {
+            <ul class="nav nav-tabs bb-tabs" role="tablist">
+                @foreach (TabInfo tab in GetTabs())
+                {
+                    <li class="nav-item" role="presentation">
+                        <button type="button"
+                                class="nav-link @(_activeTabId == tab.Id ? "active" : "")"
+                                role="tab"
+                                aria-selected="@(_activeTabId == tab.Id ? "true" : "false")"
+                                @onclick="@(() => SelectTab(tab.Id))">@tab.Title</button>
+                    </li>
+                }
+            </ul>
+        }
     </div>
 
-    <!-- Adjustments -->
-    <div class="card mb-4">
-        <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
-            <span>Standalone adjustments</span>
-            <div class="d-flex align-items-center gap-2">
-                <label class="small text-muted mb-0" for="adjustmentCustomerFilter">Customer:</label>
-                <InputSelect TValue="Guid?" id="adjustmentCustomerFilter" Value="@_adjustmentFilter" ValueExpression="@(() => _adjustmentFilter)" ValueChanged="OnAdjustmentFilterChanged" class="form-select form-select-sm" style="max-width: 240px;">
-                    <option value="">All</option>
-                    @foreach (CustomerDto customer in _customers ?? [])
-                    {
-                        <option value="@customer.Id">@customer.ShortName</option>
-                    }
-                </InputSelect>
-                <HxButton Color="ThemeColor.Primary" Text="+ New adjustment" OnClick="OpenAdjustmentModalForCreate" />
+    <div class="bb-content">
+        @if (_feedbackError is not null)
+        {
+            <HxAlert Color="ThemeColor.Danger">@_feedbackError</HxAlert>
+        }
+        @if (_feedbackSuccess is not null)
+        {
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                @_feedbackSuccess
+                <button type="button" class="btn-close" aria-label="Close" @onclick="@(() => _feedbackSuccess = null)"></button>
             </div>
-        </div>
-        <div class="card-body">
-            @if (_adjustments is null)
+        }
+
+        @if (_positions is null || _adjustments is null)
+        {
+            <HxSpinner />
+        }
+        else
+        {
+            @if (_positions.Count == 0 && _adjustments.Count == 0)
             {
-                <HxSpinner />
+                <HxAlert Color="ThemeColor.Info">No building blocks yet. Use the buttons above to create your first one — blocks in the Global tab are available for every customer.</HxAlert>
             }
-            else if (_adjustments.Count == 0)
+
+            @foreach (TabInfo tab in GetTabs())
             {
-                <p class="text-muted mb-0">No standalone building block adjustments yet.</p>
+                List<BuildingBlockPositionDto> positions = (_positions ?? []).Where(p => p.CustomerId == tab.CustomerId).ToList();
+                List<BuildingBlockAdjustmentDto> adjustments = (_adjustments ?? []).Where(a => a.CustomerId == tab.CustomerId).ToList();
+
+                @if (_activeTabId == tab.Id)
+                {
+                    <div role="tabpanel">
+                        <!-- Positions -->
+                        <div class="card mb-4">
+                            <div class="card-header">Positions</div>
+                            <div class="card-body">
+                                @if (positions.Count == 0)
+                                {
+                                    <p class="text-muted mb-0">No line building blocks in this scope yet.</p>
+                                }
+                                else
+                                {
+                                    <div class="table-responsive">
+                                        <table class="table table-hover align-middle mb-0">
+                                            <thead>
+                                                <tr>
+                                                    <th>Name</th>
+                                                    <th class="text-end">Qty</th>
+                                                    <th class="text-end">Net price</th>
+                                                    <th>VAT</th>
+                                                    <th>Adjustments</th>
+                                                    <th>Scope</th>
+                                                    <th></th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach (BuildingBlockPositionDto block in positions)
+                                                {
+                                                    <tr>
+                                                        <td>
+                                                            @block.Name
+                                                            @if (!string.IsNullOrWhiteSpace(block.Description))
+                                                            {
+                                                                <div class="text-muted small">@block.Description</div>
+                                                            }
+                                                        </td>
+                                                        <td class="text-end">@block.Quantity.ToString(CultureInfo.InvariantCulture)</td>
+                                                        <td class="text-end">@block.NetUnitPrice.ToString("0.00", CultureInfo.InvariantCulture)</td>
+                                                        <td>@block.VatRate.ToString("0.##", CultureInfo.InvariantCulture) % (@block.VatCategory.ToCode())</td>
+                                                        <td class="small text-muted">@(block.Adjustments.Count == 0 ? "—" : $"{block.Adjustments.Count} embedded")</td>
+                                                        <td><span class="badge @ScopeBadgeClass(block.CustomerId)">@ScopeLabel(block.CustomerId)</span></td>
+                                                        <td class="text-end text-nowrap">
+                                                            <HxButton Color="ThemeColor.Secondary" Text="Edit" Size="ButtonSize.Small" OnClick="@(() => OpenPositionModalForEdit(block))" />
+                                                            <HxButton Color="ThemeColor.Danger" Text="Delete" Size="ButtonSize.Small" OnClick="@(() => DeletePositionAsync(block))" />
+                                                        </td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+
+                        <!-- Standalone adjustments -->
+                        <div class="card mb-4">
+                            <div class="card-header">Standalone adjustments</div>
+                            <div class="card-body">
+                                @if (adjustments.Count == 0)
+                                {
+                                    <p class="text-muted mb-0">No standalone adjustment blocks in this scope yet.</p>
+                                }
+                                else
+                                {
+                                    <div class="table-responsive">
+                                        <table class="table table-hover align-middle mb-0">
+                                            <thead>
+                                                <tr>
+                                                    <th>Name</th>
+                                                    <th>Type</th>
+                                                    <th>Value</th>
+                                                    <th>Reason</th>
+                                                    <th>VAT rate</th>
+                                                    <th>Scope</th>
+                                                    <th></th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach (BuildingBlockAdjustmentDto block in adjustments)
+                                                {
+                                                    <tr>
+                                                        <td>@block.Name</td>
+                                                        <td><span class="badge @(block.Type == AdjustmentType.Charge ? "text-bg-info" : "text-bg-secondary")">@block.Type</span></td>
+                                                        <td class="font-monospace small">@(block.Amount is { } amount ? $"{amount.ToString(CultureInfo.InvariantCulture)} (abs.)" : $"{block.Percent!.Value.ToString(CultureInfo.InvariantCulture)} %")</td>
+                                                        <td class="small">@block.Reason</td>
+                                                        <td class="small text-muted">@(block.VatRate is { } rate ? $"{rate.ToString("0.##", CultureInfo.InvariantCulture)} %" : "—")</td>
+                                                        <td><span class="badge @ScopeBadgeClass(block.CustomerId)">@ScopeLabel(block.CustomerId)</span></td>
+                                                        <td class="text-end text-nowrap">
+                                                            <HxButton Color="ThemeColor.Secondary" Text="Edit" Size="ButtonSize.Small" OnClick="@(() => OpenAdjustmentModalForEdit(block))" />
+                                                            <HxButton Color="ThemeColor.Danger" Text="Delete" Size="ButtonSize.Small" OnClick="@(() => DeleteAdjustmentAsync(block))" />
+                                                        </td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
             }
-            else
-            {
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
-                        <thead>
-                            <tr>
-                                <th>Name</th>
-                                <th>Type</th>
-                                <th>Value</th>
-                                <th>Reason</th>
-                                <th>VAT rate</th>
-                                <th>Scope</th>
-                                <th></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (BuildingBlockAdjustmentDto block in _adjustments)
-                            {
-                                <tr>
-                                    <td>@block.Name</td>
-                                    <td><span class="badge @(block.Type == AdjustmentType.Charge ? "text-bg-info" : "text-bg-secondary")">@block.Type</span></td>
-                                    <td class="font-monospace small">@(block.Amount is { } amount ? $"{amount.ToString(CultureInfo.InvariantCulture)} (abs.)" : $"{block.Percent!.Value.ToString(CultureInfo.InvariantCulture)} %")</td>
-                                    <td class="small">@block.Reason</td>
-                                    <td class="small text-muted">@(block.VatRate is { } rate ? $"{rate.ToString("0.##", CultureInfo.InvariantCulture)} %" : "—")</td>
-                                    <td><span class="badge @ScopeBadgeClass(block.CustomerId)">@ScopeLabel(block.CustomerId)</span></td>
-                                    <td class="text-end text-nowrap">
-                                        <HxButton Color="ThemeColor.Secondary" Text="Edit" Size="ButtonSize.Small" OnClick="@(() => OpenAdjustmentModalForEdit(block))" />
-                                        <HxButton Color="ThemeColor.Danger" Text="Delete" Size="ButtonSize.Small" OnClick="@(() => DeleteAdjustmentAsync(block))" />
-                                    </td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            }
-        </div>
+        }
     </div>
 
     <!-- Position modal -->

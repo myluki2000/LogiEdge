@@ -1,0 +1,41 @@
+/* Page frame for /invoice-building-blocks: a gray header band (title + create buttons + tab strip) on top,
+   list content below it on the normal surface. Mirrors the .tx-page pattern of the warehouse transaction pages
+   (see LogiEdge.WebUI.Warehouse/Pages/Warehouse/Transactions/TransactionPage.razor.css). */
+
+.bb-page {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Gray header band, matching the .top-row styling of MainLayout */
+.bb-page ::deep .bb-header {
+    background-color: #f7f7f7;
+    border-bottom: 1px solid #d6d5d5;
+    padding: 0.75rem 1.25rem 0;
+}
+
+/* Title + create buttons row */
+.bb-page ::deep .bb-title-row {
+    margin-top: 0.35rem;
+}
+
+.bb-page ::deep .bb-actions {
+    margin-left: auto;
+}
+
+/* Tab strip (Bootstrap nav-tabs, sitting on the band's bottom border) */
+.bb-page ::deep .bb-tabs {
+    margin-top: 0.6rem;
+    margin-bottom: -1px;
+}
+
+.bb-page ::deep .bb-tabs .nav-link {
+    font-size: 0.875rem;
+    padding: 0.4rem 0.9rem;
+}
+
+/* Tab content (plain surface below the band) */
+.bb-page ::deep .bb-content {
+    flex: 1;
+    padding: 1rem 1.25rem 1.5rem;
+}
