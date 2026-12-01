@@ -12,6 +12,7 @@
     private string _canonicalName = string.Empty;
     private string _shortName = string.Empty;
     private string _abbreviation = string.Empty;
+    private string _vatId = string.Empty;
 
     // Optional billing address.
     private string _billingLabel = string.Empty;
@@ -68,9 +69,11 @@
             }
             : null;
 
-        CustomerDto created = await CustomerService.CreateCustomer(trimmedCanonicalName, trimmedShortName, trimmedAbbreviation, billingAddress);
+        CustomerDto created = await CustomerService.CreateCustomer(trimmedCanonicalName, trimmedShortName, trimmedAbbreviation, billingAddress, vatId: NullIfEmpty(_vatId));
         NavManager.NavigateToRoute<CustomerPage>(new Dictionary<string, object> { ["Id"] = created.Id });
     }
+
+    private static string? NullIfEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }
 
 <div class="create-customer-page">
@@ -98,6 +101,11 @@
                     <label class="form-label">Abbreviation</label>
                     <HxInputText @bind-Value="_abbreviation" Placeholder="e.g. ACM" />
                     <div class="form-text">Uppercase letters only (A–Z). Must be unique.</div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">VAT ID</label>
+                    <HxInputText @bind-Value="_vatId" Placeholder="e.g. DE123456789" />
+                    <div class="form-text">Optional VAT identification number.</div>
                 </div>
             </div>
 

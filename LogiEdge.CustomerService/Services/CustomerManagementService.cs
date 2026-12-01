@@ -71,7 +71,7 @@ namespace LogiEdge.CustomerService.Services
             return customer == null ? null : CustomerToDto(customer);
         }
 
-        public async Task<CustomerDto?> UpdateCustomerAsync(Guid id, string canonicalName, string shortName)
+        public async Task<CustomerDto?> UpdateCustomerAsync(Guid id, string canonicalName, string shortName, string? vatId)
         {
             await using CustomerDbContext dbContext = await dbContextFactory.CreateDbContextAsync();
             Customer? customer = await dbContext.Customers
@@ -86,11 +86,12 @@ namespace LogiEdge.CustomerService.Services
 
             customer.CanonicalName = canonicalName;
             customer.ShortName = shortName;
+            customer.VatId = vatId;
             await dbContext.SaveChangesAsync();
             return CustomerToDto(customer);
         }
 
-        public async Task<CustomerDto> CreateCustomer(string canonicalName, string shortName, string abbreviation, AddressDto? billingAddress = null)
+        public async Task<CustomerDto> CreateCustomer(string canonicalName, string shortName, string abbreviation, AddressDto? billingAddress = null, string? vatId = null)
         {
             if (await GetCustomerByAbbreviation(abbreviation) != null)
             {
@@ -103,6 +104,7 @@ namespace LogiEdge.CustomerService.Services
                 CanonicalName = canonicalName,
                 ShortName = shortName,
                 Abbreviation = abbreviation.ToUpper(),
+                VatId = vatId,
                 BillingAddress = billingAddress == null ? null : AddressFromDto(billingAddress),
             };
 

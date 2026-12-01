@@ -46,7 +46,7 @@ namespace LogiEdge.Test.CustomerService
         {
             CustomerDto customer = await _service.CreateCustomer("Old Canonical Name", "Old Short Name", "UPD");
 
-            CustomerDto? updated = await _service.UpdateCustomerAsync(customer.Id, "New Canonical Name", "New Short Name");
+            CustomerDto? updated = await _service.UpdateCustomerAsync(customer.Id, "New Canonical Name", "New Short Name", vatId: null);
 
             Assert.NotNull(updated);
             Assert.Equal("New Canonical Name", updated!.CanonicalName);
@@ -57,6 +57,24 @@ namespace LogiEdge.Test.CustomerService
             CustomerDto? reloaded = await _service.GetCustomerByIdAsync(customer.Id);
             Assert.Equal("New Canonical Name", reloaded!.CanonicalName);
             Assert.Equal("New Short Name", reloaded.ShortName);
+        }
+
+        [Fact]
+        public async Task VatId_RoundTripsThroughCreateAndUpdate()
+        {
+            CustomerDto customer = await _service.CreateCustomer("Vat Co.", "VAT", "VAT", vatId: "DE123456789");
+
+            Assert.Equal("DE123456789", customer.VatId);
+
+            CustomerDto? updated = await _service.UpdateCustomerAsync(customer.Id, "Vat Co. 2", "VAT 2", vatId: "DE987654321");
+            Assert.Equal("DE987654321", updated!.VatId);
+
+            CustomerDto? cleared = await _service.UpdateCustomerAsync(customer.Id, "Vat Co. 3", "VAT 3", vatId: null);
+            Assert.Null(cleared!.VatId);
+
+            // persisted to the database, not just returned
+            CustomerDto? reloaded = await _service.GetCustomerByIdAsync(customer.Id);
+            Assert.Null(reloaded!.VatId);
         }
 
         [Fact]

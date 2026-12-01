@@ -20,6 +20,7 @@
     // Name editing.
     private string _canonicalName = string.Empty;
     private string _shortName = string.Empty;
+    private string _vatId = string.Empty;
     private string? _feedbackError;
     private string? _feedbackSuccess;
 
@@ -90,7 +91,7 @@
         return true;
     }
 
-    private bool HasNameChanges => _customer != null && (_canonicalName != _customer.CanonicalName || _shortName != _customer.ShortName);
+    private bool HasNameChanges => _customer != null && (_canonicalName != _customer.CanonicalName || _shortName != _customer.ShortName || !IsSameValue(_vatId, _customer.VatId));
 
     private void ResetNameFields()
     {
@@ -98,6 +99,7 @@
         {
             _canonicalName = _customer.CanonicalName;
             _shortName = _customer.ShortName;
+            _vatId = _customer.VatId ?? string.Empty;
         }
     }
 
@@ -112,7 +114,7 @@
             return;
         }
 
-        CustomerDto? updated = await CustomerService.UpdateCustomerAsync(Id, _canonicalName.Trim(), _shortName.Trim());
+        CustomerDto? updated = await CustomerService.UpdateCustomerAsync(Id, _canonicalName.Trim(), _shortName.Trim(), NullIfEmpty(_vatId));
         if (updated == null)
         {
             _feedbackError = CustomerGoneMessage;
@@ -137,6 +139,8 @@
 
     private static bool IsSameValue(string? formValue, string? savedValue)
         => string.IsNullOrWhiteSpace(formValue) ? savedValue == null : !string.IsNullOrEmpty(savedValue) && formValue.Trim() == savedValue;
+
+    private static string? NullIfEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private bool HasBillingChanges
     {
@@ -470,6 +474,9 @@ else
                             <dt>Abbreviation</dt>
                             <dd><span class="badge text-bg-light customer-abbrev-badge">@_customer.Abbreviation</span></dd>
 
+                            <dt>VAT ID</dt>
+                            <dd>@(string.IsNullOrWhiteSpace(_customer.VatId) ? "—" : _customer.VatId)</dd>
+
                             <dt>ID</dt>
                             <dd class="font-monospace small">@_customer.Id</dd>
                         </dl>
@@ -502,6 +509,11 @@ else
                                 <label class="form-label">Abbreviation</label>
                                 <span class="form-control-plaintext customer-abbrev-readonly">@_customer.Abbreviation</span>
                                 <div class="form-text">Cannot be changed.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">VAT ID</label>
+                                <HxInputText @bind-Value="_vatId" Placeholder="e.g. DE123456789" />
+                                <div class="form-text">Optional VAT identification number.</div>
                             </div>
                         </div>
 
