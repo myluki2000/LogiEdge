@@ -107,7 +107,10 @@
                 <HxButton Color="ThemeColor.Primary" Text="Add from building blocks…" OnClick="OpenPositionBlocksAsync" />
             </div>
         </div>
-        <div class="card-body">
+        <div class="card-body"
+             ondragover="event.preventDefault();"
+             ondrop="event.preventDefault();"
+             ondragstart="if (event.target.classList.contains('invoice-line-drag')) event.dataTransfer.setData('text/plain', '');">
             @if (_lines.Count == 0)
             {
                 <p class="text-muted mb-0">No lines yet. Add a line or insert one from a building block.</p>
@@ -115,6 +118,7 @@
             @if (_lines.Count > 0)
             {
                 <div class="invoice-line-row invoice-line-head">
+                    <span></span>
                     <span>Pos</span>
                     <span>Description</span>
                     <span>Unit</span>
@@ -131,8 +135,14 @@
                 int position = _lines.IndexOf(line) + 1;
                 bool expanded = _expandedLineKeys.Contains(line.Key);
                 bool hasError = _errorLinePosition == position;
-                <div class="invoice-line @(hasError ? "has-error" : null)">
+                <div class="invoice-line-dropzone @(_dropZoneIndex == position - 1 ? "is-active" : null)"
+                     @ondragover="@((DragEventArgs e) => HandleDropZoneDragOver(position - 1))"></div>
+                <div class="invoice-line @(hasError ? "has-error" : null) @(_dragLineKey == line.Key ? "is-dragging" : null)">
                     <div class="invoice-line-row">
+                        <span class="material-symbols-rounded invoice-line-drag @(_dragLineKey == line.Key ? "is-dragging" : null)"
+                              title="Drag to reorder the line" aria-hidden="true" draggable="true"
+                              @ondragstart="@((DragEventArgs e) => HandleLineDragStart(e, line))"
+                              @ondragend="HandleLineDragEnd">drag_indicator</span>
                         <div class="invoice-line-id">
                             <span class="invoice-line-pos" title="Position">@position</span>
                             @if (line.BuildingBlockPositionId is not null)
@@ -197,6 +207,8 @@
                     }
                 </div>
             }
+            <div class="invoice-line-dropzone @(_dropZoneIndex == _lines.Count ? "is-active" : null)"
+                 @ondragover="@((DragEventArgs e) => HandleDropZoneDragOver(_lines.Count))"></div>
         </div>
     </div>
 
@@ -311,7 +323,7 @@
 
     .invoice-line-row {
         display: grid;
-        grid-template-columns: 4.5rem minmax(10rem, 1fr) 3.75rem 4.75rem 6.25rem 9.25rem 9.5rem 6rem 5.25rem;
+        grid-template-columns: 1.5rem 4.5rem minmax(10rem, 1fr) 3.75rem 4.75rem 6.25rem 9.25rem 9.5rem 6rem 5.25rem;
         gap: 0.375rem;
         align-items: center;
         padding: 0.25rem 0.5rem;
@@ -332,11 +344,33 @@
     .invoice-line {
         border: 1px solid var(--bs-border-color, #dee2e6);
         border-radius: 0.375rem;
-        margin-bottom: 0.375rem;
+        margin-bottom: 0;
         background-color: var(--bs-body-bg, #fff);
     }
 
     .invoice-line.has-error { border-color: var(--bs-danger, #dc3545); }
+
+    .invoice-line.is-dragging { opacity: 0.45; border-style: dashed; }
+
+    .invoice-line-dropzone { height: 0.5rem; }
+    .invoice-line-dropzone.is-active { background-color: var(--bs-primary, #0d6efd); opacity: 0.6; border-radius: 0.125rem; }
+
+    .invoice-line-drag {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.25rem;
+        height: 1.25rem;
+        cursor: grab;
+        color: var(--bs-secondary-color, #6c757d);
+        font-size: 0.9375rem;
+        line-height: 1;
+        border-radius: 0.25rem;
+        user-select: none;
+    }
+
+    .invoice-line-drag:hover { color: var(--bs-emphasis-color, #212529); background-color: var(--bs-tertiary-bg, #f8f9fa); }
+    .invoice-line-drag.is-dragging { cursor: grabbing; opacity: 0.4; }
 
     .invoice-line-id { display: flex; flex-direction: column; align-items: flex-start; gap: 0.125rem; }
     .invoice-line-pos { font-size: 0.75rem; color: var(--bs-secondary-color, #6c757d); font-variant-numeric: tabular-nums; }
@@ -455,6 +489,13 @@
     // position of the line named by the current engine error (for inline highlighting).
     private readonly HashSet<Guid> _expandedLineKeys = [];
     private int? _errorLinePosition;
+
+    // Drag & drop reordering (native HTML5 DnD, see the handlers below): key of the row currently
+    // being dragged and the index of the drop zone it is hovering. The _lines list order is the
+    // single source of truth for positions — badges, engine messages and the persisted Position
+    // column all derive from it.
+    private Guid? _dragLineKey;
+    private int? _dropZoneIndex;
 
     private static readonly Regex LinePositionPattern = new("Line at position (\\d+)", RegexOptions.Compiled);
 
@@ -630,6 +671,45 @@
     {
         _lines.Remove(line);
         RecomputeTotals();
+    }
+
+    // --- Drag & drop reordering --------------------------------------------------
+    // Native HTML5 DnD, following the DraggableList pattern: preventDefault/setData happen via
+    // inline ondragover/ondrop/ondragstart attributes on the lines card body (Blazor 10 no longer
+    // exposes PreventDefault/SetData), and thin drop zones between the rows drive live reordering.
+
+    private void HandleLineDragStart(DragEventArgs e, InvoiceLineEditModel line)
+    {
+        _dragLineKey = line.Key;
+        e.DataTransfer?.EffectAllowed = "move";
+    }
+
+    /// <summary>Live reorder: hovering a drop zone moves the dragged row to that position.</summary>
+    private void HandleDropZoneDragOver(int gapIndex)
+    {
+        if (_dragLineKey is not Guid dragKey)
+            return;
+
+        int fromIndex = _lines.FindIndex(candidate => candidate.Key == dragKey);
+        if (fromIndex < 0 || gapIndex < 0 || gapIndex > _lines.Count)
+            return;
+
+        // gapIndex means "insert before the row at index gapIndex" (append when equal to count).
+        int targetIndex = fromIndex < gapIndex ? gapIndex - 1 : gapIndex;
+        _dropZoneIndex = gapIndex;
+        if (targetIndex == fromIndex)
+            return; // adjacent zone — the row already sits in that position
+
+        InvoiceLineEditModel dragged = _lines[fromIndex];
+        _lines.RemoveAt(fromIndex);
+        _lines.Insert(targetIndex, dragged);
+        RecomputeTotals(); // positions feed the engine ("Line at position N") and per-line amounts
+    }
+
+    private void HandleLineDragEnd()
+    {
+        _dragLineKey = null;
+        _dropZoneIndex = null;
     }
 
     private void SetLineVatRate(InvoiceLineEditModel line, decimal rate)
