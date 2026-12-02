@@ -1,0 +1,9 @@
+/* Merge selection highlight (values mirror the warehouse item-selection table) */
+
+.invoices-index-page tbody tr.selected {
+    background-color: #e8f1fb;
+}
+
+.invoices-index-page tbody tr.selected:hover {
+    background-color: #dbe9f9;
+}

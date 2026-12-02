@@ -237,6 +237,153 @@ public class InvoiceService(
         return ToDto(invoice);
     }
 
+    // --- Merge drafts ----------------------------------------------------------
+
+    /// <summary>
+    /// Validates merge eligibility (>= 2 unique draft invoices with the same kind, buyer and
+    /// currency) and returns each source's document-level adjustments. AllDocumentAdjustmentsEqual
+    /// is true when every source carries the same multiset of (type, value, VAT rate, reason);
+    /// in that case the UI can skip the conflict modal. Re-runs the full validation, so a draft
+    /// edited or issued between selection and click is rejected here with a clear message.
+    /// </summary>
+    public async Task<MergeInvoicesPreviewDto> GetMergePreviewAsync(IReadOnlyList<Guid> sourceInvoiceIds)
+    {
+        await using InvoicingDbContext db = await dbContextFactory.CreateDbContextAsync();
+
+        List<Invoice> sources = await LoadSourcesForMergeAsync(db, sourceInvoiceIds);
+
+        return new MergeInvoicesPreviewDto
+        {
+            AllDocumentAdjustmentsEqual = DocumentAdjustmentsEqual(sources),
+            Sources = sources
+                .Select(source => new MergeSourcePreviewDto
+                {
+                    InvoiceId = source.Id,
+                    Label = source.Number ?? $"Draft ({source.CreatedAtUtc:yyyy-MM-dd}) — {source.BuyerName}",
+                    DocumentAdjustments = source.Adjustments
+                        .Where(a => a.LineId is null)
+                        .Select(ToAdjustmentDto)
+                        .ToList(),
+                })
+                .ToList(),
+        };
+    }
+
+    /// <summary>
+    /// Merges draft invoices into one new draft invoice: header from the first selected source
+    /// (primary), lines concatenated in selection order and renumbered 1..n, line-level adjustments
+    /// follow their lines, checked document-level adjustments copied as new rows (identical copies
+    /// are kept when checked from multiple sources — no dedupe), PrepaidAmount summed, order
+    /// references joined with "; ", notes empty. Source invoices stay untouched editable drafts.
+    /// Single transaction: one SaveChangesAsync.
+    /// </summary>
+    public async Task<InvoiceDto> MergeDraftsAsync(IReadOnlyList<Guid> sourceInvoiceIds, IReadOnlyList<Guid>? keptDocumentAdjustmentIds = null)
+    {
+        await using InvoicingDbContext db = await dbContextFactory.CreateDbContextAsync();
+
+        List<Invoice> sources = await LoadSourcesForMergeAsync(db, sourceInvoiceIds);
+        HashSet<Guid>? keptIds = ResolveKeptDocumentAdjustmentIds(sources, keptDocumentAdjustmentIds);
+
+        if (sources.Sum(s => s.Lines.Count) == 0)
+            throw new InvalidOperationException("The selected invoices have no lines.");
+
+        Invoice primary = sources[0];
+        DateTime now = DateTime.UtcNow;
+        Invoice merged = new()
+        {
+            Kind = primary.Kind,
+            Status = InvoiceStatus.Draft,
+            Currency = primary.Currency,
+            CustomerId = primary.CustomerId,
+            BuyerName = primary.BuyerName,
+            BuyerStreet = primary.BuyerStreet,
+            BuyerHouseNumber = primary.BuyerHouseNumber,
+            BuyerZipCode = primary.BuyerZipCode,
+            BuyerCity = primary.BuyerCity,
+            BuyerCountryCode = primary.BuyerCountryCode,
+            BuyerVatId = primary.BuyerVatId,
+            SellerName = primary.SellerName,
+            SellerStreet = primary.SellerStreet,
+            SellerHouseNumber = primary.SellerHouseNumber,
+            SellerZipCode = primary.SellerZipCode,
+            SellerCity = primary.SellerCity,
+            SellerCountryCode = primary.SellerCountryCode,
+            SellerVatId = primary.SellerVatId,
+            SellerTaxNumber = primary.SellerTaxNumber,
+            SellerIban = primary.SellerIban,
+            SellerBic = primary.SellerBic,
+            PaymentTermsText = primary.PaymentTermsText,
+            PaymentMeansCode = primary.PaymentMeansCode,
+            PrepaidAmount = sources.Sum(s => s.PrepaidAmount),
+            OrderReference = JoinReferencesInSourceOrder(sources.Select(s => s.OrderReference), primary.OrderReference),
+            OriginalInvoiceNumber = JoinReferencesInSourceOrder(sources.Select(s => s.OriginalInvoiceNumber), primary.OriginalInvoiceNumber),
+            Notes = null,
+            CreatedAtUtc = now,
+            UpdatedAtUtc = now,
+        };
+
+        int position = 1;
+        foreach (Invoice source in sources)
+        {
+            foreach (InvoiceLine line in source.Lines.OrderBy(l => l.Position))
+            {
+                InvoiceLine mergedLine = new()
+                {
+                    Position = position++,
+                    Description = line.Description,
+                    Detail = line.Detail,
+                    Quantity = line.Quantity,
+                    UnitCode = line.UnitCode,
+                    NetUnitPrice = line.NetUnitPrice,
+                    VatRate = line.VatRate,
+                    VatCategory = line.VatCategory,
+                    BuildingBlockPositionId = line.BuildingBlockPositionId,
+                };
+
+                foreach (InvoiceAdjustment adjustment in line.Adjustments)
+                {
+                    // Registered in both collections (as loaded rows are): the invoice fixes up the
+                    // required InvoiceId, the line fixes up LineId.
+                    InvoiceAdjustment copied = new()
+                    {
+                        Type = adjustment.Type,
+                        Amount = adjustment.Amount,
+                        Percent = adjustment.Percent,
+                        Reason = adjustment.Reason,
+                    };
+                    mergedLine.Adjustments.Add(copied);
+                    merged.Adjustments.Add(copied);
+                }
+
+                merged.Lines.Add(mergedLine);
+            }
+        }
+
+        foreach (Invoice source in sources)
+        {
+            foreach (InvoiceAdjustment adjustment in source.Adjustments.Where(a => a.LineId is null))
+            {
+                if (keptIds is not null && !keptIds.Contains(adjustment.Id))
+                    continue;
+
+                merged.Adjustments.Add(new InvoiceAdjustment
+                {
+                    LineId = null,
+                    Type = adjustment.Type,
+                    Amount = adjustment.Amount,
+                    Percent = adjustment.Percent,
+                    Reason = adjustment.Reason,
+                    VatRate = adjustment.VatRate,
+                });
+            }
+        }
+
+        db.Invoices.Add(merged);
+        await db.SaveChangesAsync();
+
+        return ToDto(merged);
+    }
+
     // --- Building block insertion (deep copy, DRAFT only) ----------------------
 
     /// <summary>
@@ -366,6 +513,136 @@ public class InvoiceService(
             throw new InvalidOperationException("Only draft invoices can be modified.");
 
         return invoice;
+    }
+
+    /// <summary>
+    /// Loads the selected invoices in selection order (primary = first selected) and validates
+    /// merge eligibility: >= 2 unique ids, all exist, all drafts, same kind/buyer/currency.
+    /// </summary>
+    private async Task<List<Invoice>> LoadSourcesForMergeAsync(InvoicingDbContext db, IReadOnlyList<Guid> sourceInvoiceIds)
+    {
+        if (sourceInvoiceIds is null || sourceInvoiceIds.Count < 2)
+            throw new ArgumentException("At least two invoices must be selected to merge.");
+
+        Guid? duplicatedId = sourceInvoiceIds.GroupBy(id => id).FirstOrDefault(g => g.Count() > 1)?.Key;
+        if (duplicatedId is not null)
+            throw new ArgumentException($"Invoice {duplicatedId} is selected more than once.");
+
+        List<Invoice> loaded = await db.Invoices.AsTracking()
+            .Include(i => i.Lines)
+            .ThenInclude(l => l.Adjustments)
+            .Include(i => i.Adjustments)
+            .Where(i => sourceInvoiceIds.Contains(i.Id))
+            .ToListAsync();
+
+        if (loaded.Count != sourceInvoiceIds.Count)
+        {
+            Guid missingId = sourceInvoiceIds.First(id => loaded.All(i => i.Id != id));
+            throw new InvalidOperationException($"Invoice {missingId} does not exist.");
+        }
+
+        // Preserve the selection order: the primary is the first selected invoice.
+        Dictionary<Guid, Invoice> byId = loaded.ToDictionary(i => i.Id);
+        List<Invoice> sources = [.. sourceInvoiceIds.Select(id => byId[id])];
+
+        if (sources.Any(i => i.Status != InvoiceStatus.Draft))
+            throw new InvalidOperationException("Only draft invoices can be merged.");
+
+        if (sources.Select(i => i.Kind).Distinct().Count() > 1)
+            throw new InvalidOperationException(
+                $"All selected invoices must have the same kind ({string.Join(", ", sources.Select(i => i.Kind).Distinct())}).");
+
+        Invoice primary = sources[0];
+        foreach (Invoice source in sources.Skip(1))
+        {
+            if (!BuyersEqual(primary, source))
+                throw new InvalidOperationException(
+                    $"All selected invoices must have the same buyer ({primary.BuyerName} vs {source.BuyerName}).");
+        }
+
+        if (sources.Select(i => i.Currency).Distinct().Count() > 1)
+            throw new InvalidOperationException(
+                $"All selected invoices must use the same currency ({string.Join(", ", sources.Select(i => i.Currency).Distinct())}).");
+
+        return sources;
+    }
+
+    /// <summary>
+    /// null → keep every document-level adjustment of all sources. Otherwise each id must be a
+    /// document-level adjustment of one of the sources (and appear at most once); returned as a set.
+    /// </summary>
+    private static HashSet<Guid>? ResolveKeptDocumentAdjustmentIds(List<Invoice> sources, IReadOnlyList<Guid>? keptDocumentAdjustmentIds)
+    {
+        if (keptDocumentAdjustmentIds is null)
+            return null;
+
+        Guid? duplicatedId = keptDocumentAdjustmentIds.GroupBy(id => id).FirstOrDefault(g => g.Count() > 1)?.Key;
+        if (duplicatedId is not null)
+            throw new ArgumentException($"The document adjustment {duplicatedId} is selected more than once.");
+
+        HashSet<Guid> knownIds = [.. sources.SelectMany(s => s.Adjustments.Where(a => a.LineId is null).Select(a => a.Id))];
+        if (keptDocumentAdjustmentIds.Any(id => !knownIds.Contains(id)))
+        {
+            Guid unknownId = keptDocumentAdjustmentIds.First(id => !knownIds.Contains(id));
+            throw new ArgumentException($"Unknown document adjustment {unknownId}.");
+        }
+
+        return [.. keptDocumentAdjustmentIds];
+    }
+
+    /// <summary>Same buyer ⇔ same CustomerId and all 7 buyer snapshot fields equal (string equality as stored).</summary>
+    private static bool BuyersEqual(Invoice a, Invoice b) =>
+        a.CustomerId == b.CustomerId
+        && a.BuyerName == b.BuyerName
+        && a.BuyerStreet == b.BuyerStreet
+        && a.BuyerHouseNumber == b.BuyerHouseNumber
+        && a.BuyerZipCode == b.BuyerZipCode
+        && a.BuyerCity == b.BuyerCity
+        && a.BuyerCountryCode == b.BuyerCountryCode
+        && a.BuyerVatId == b.BuyerVatId;
+
+    /// <summary>
+    /// Non-empty values joined with "; " in source order; falls back to the primary's value when
+    /// the join exceeds 64 chars (OriginalInvoiceNumber is MaxLength(64)).
+    /// </summary>
+    private static string? JoinReferencesInSourceOrder(IEnumerable<string?> values, string? primaryValue)
+    {
+        List<string> nonEmpty = values
+            .Where(v => !string.IsNullOrWhiteSpace(v))
+            .Select(v => v!.Trim())
+            .ToList();
+        if (nonEmpty.Count == 0)
+            return null;
+
+        string joined = string.Join("; ", nonEmpty);
+        return joined.Length <= 64 ? joined : primaryValue;
+    }
+
+    /// <summary>Equivalence key of a document-level adjustment (design §1.4): type, value, VAT rate, reason.</summary>
+    private static (AdjustmentType Type, decimal Value, decimal? VatRate, string Reason) AdjustmentKey(InvoiceAdjustment adjustment)
+    {
+        // Amount XOR Percent is enforced at write time; both being null would be corrupt data.
+        decimal value = adjustment.Amount ?? adjustment.Percent
+            ?? throw new InvalidOperationException($"Adjustment '{adjustment.Reason}' has neither an amount nor a percent.");
+
+        return (adjustment.Type, value, adjustment.VatRate, adjustment.Reason);
+    }
+
+    /// <summary>True when every source carries the same multiset of document-level adjustment keys (order-insensitive, multiplicities count).</summary>
+    private static bool DocumentAdjustmentsEqual(List<Invoice> sources)
+    {
+        List<List<(AdjustmentType Type, decimal Value, decimal? VatRate, string Reason)>> keyLists = sources
+            .Select(source => source.Adjustments
+                .Where(a => a.LineId is null)
+                .Select(AdjustmentKey)
+                .OrderBy(key => key.Type)
+                .ThenBy(key => key.Value)
+                .ThenBy(key => key.VatRate ?? -1m)
+                .ThenBy(key => key.Reason, StringComparer.Ordinal)
+                .ToList())
+            .ToList();
+
+        return keyLists.All(keys => keys.SequenceEqual(keyLists[0]));
     }
 
     private static (string Name, string Street, string? HouseNumber, string ZipCode, string City, string CountryCode, string? VatId, Guid? CustomerId)

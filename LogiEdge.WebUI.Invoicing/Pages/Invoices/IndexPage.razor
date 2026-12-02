@@ -7,9 +7,15 @@
 
 @inject InvoiceService InvoiceService
 @inject NavigationManager NavigationManager
+@inject IHxMessageBoxService MessageBox
 
 @code {
     private List<InvoiceListEntryDto>? _invoices;
+    private List<Guid> _selectedIds = [];
+    private bool _mergeInProgress;
+    private MergeInvoicesPreviewDto? _mergePreview;
+    private List<Guid> _keptAdjustmentIds = [];
+    private HxModal? _mergeModal;
 
     protected override async Task OnInitializedAsync()
     {
@@ -25,6 +31,130 @@
     }
 
     private string CreatedDate(DateTime utc) => utc.ToLocalTime().ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
+    // --- Merge -----------------------------------------------------------------
+
+    private List<InvoiceListEntryDto> SelectedInvoices() =>
+        _invoices is null ? [] : _invoices.Where(i => _selectedIds.Contains(i.Id)).ToList();
+
+    /// <summary>Client-side pre-check only (list DTO carries Kind/BuyerName/Currency/Status); the service re-validates fully on click.</summary>
+    private bool CanMergeSelected =>
+        _selectedIds.Count >= 2
+        && SelectedInvoices().All(i => i.Status == InvoiceStatus.Draft)
+        && SelectedInvoices().Select(i => i.Kind).Distinct().Count() <= 1
+        && SelectedInvoices().Select(i => i.BuyerName).Distinct().Count() <= 1
+        && SelectedInvoices().Select(i => i.Currency).Distinct().Count() <= 1;
+
+    private string? MergeButtonTooltip
+    {
+        get
+        {
+            if (_selectedIds.Count < 2)
+                return _selectedIds.Count == 0
+                    ? "Select at least two draft invoices to merge them."
+                    : $"Select at least two draft invoices to merge them (currently {_selectedIds.Count} selected).";
+
+            List<InvoiceListEntryDto> selected = SelectedInvoices();
+            if (selected.Any(i => i.Status != InvoiceStatus.Draft))
+                return "Only draft invoices can be merged.";
+            if (selected.Select(i => i.Kind).Distinct().Count() > 1)
+                return "The selected invoices must all have the same kind (invoice or credit note).";
+            if (selected.Select(i => i.BuyerName).Distinct().Count() > 1)
+                return "The selected invoices must all have the same buyer.";
+            if (selected.Select(i => i.Currency).Distinct().Count() > 1)
+                return "The selected invoices must all use the same currency.";
+
+            return null;
+        }
+    }
+
+    private void ToggleSelection(Guid invoiceId, bool isChecked)
+    {
+        if (isChecked && !_selectedIds.Contains(invoiceId))
+            _selectedIds.Add(invoiceId);
+        else if (!isChecked)
+            _selectedIds.Remove(invoiceId);
+    }
+
+    private async Task BtnMergeOnClick()
+    {
+        if (_mergeInProgress || _invoices is null || !CanMergeSelected)
+            return;
+
+        // List order (not checkbox click order): deterministic, matches what the user sees.
+        List<Guid> selectedIds = SelectedInvoices().Select(i => i.Id).ToList();
+
+        _mergeInProgress = true;
+        try
+        {
+            MergeInvoicesPreviewDto preview = await InvoiceService.GetMergePreviewAsync(selectedIds);
+
+            if (preview.AllDocumentAdjustmentsEqual)
+            {
+                bool confirmed = await MessageBox.ConfirmAsync(
+                    "Merge invoices",
+                    $"Merge the selected {selectedIds.Count} draft invoices into one new draft invoice? The selected invoices remain unchanged.");
+                if (!confirmed)
+                    return;
+
+                InvoiceDto merged = await InvoiceService.MergeDraftsAsync(selectedIds);
+                NavigateToMergedInvoice(merged);
+            }
+            else
+            {
+                // Conflict: all document-level adjustments of all sources pre-checked; unchecking is explicit.
+                _mergePreview = preview;
+                _keptAdjustmentIds = [.. preview.Sources.SelectMany(s => s.DocumentAdjustments.Select(a => a.Id))];
+                await _mergeModal!.ShowAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            await MessageBox.ShowAsync("Merge invoices", ex.Message);
+        }
+        finally
+        {
+            _mergeInProgress = false;
+        }
+    }
+
+    private void ToggleKeptAdjustment(Guid adjustmentId, bool isChecked)
+    {
+        if (isChecked && !_keptAdjustmentIds.Contains(adjustmentId))
+            _keptAdjustmentIds.Add(adjustmentId);
+        else if (!isChecked)
+            _keptAdjustmentIds.Remove(adjustmentId);
+    }
+
+    private async Task BtnMergeConfirmOnClick()
+    {
+        if (_mergeInProgress || _invoices is null)
+            return;
+
+        List<Guid> selectedIds = SelectedInvoices().Select(i => i.Id).ToList();
+        _mergeInProgress = true;
+        try
+        {
+            InvoiceDto merged = await InvoiceService.MergeDraftsAsync(selectedIds, _keptAdjustmentIds);
+            await _mergeModal!.HideAsync();
+            NavigateToMergedInvoice(merged);
+        }
+        catch (Exception ex)
+        {
+            await MessageBox.ShowAsync("Merge invoices", ex.Message);
+        }
+        finally
+        {
+            _mergeInProgress = false;
+        }
+    }
+
+    private void NavigateToMergedInvoice(InvoiceDto merged)
+    {
+        _selectedIds.Clear();
+        // The list reloads when this page is revisited, so navigate straight to the new draft for review.
+        NavigationManager.NavigateTo(RouteTo<InvoicePage>("Id", merged.Id));
+    }
 }
 
 <div class="invoices-index-page">
@@ -37,6 +167,9 @@
         <div class="ms-auto d-flex align-items-center gap-2 flex-wrap">
             <HxButton Color="ThemeColor.Secondary" OnClick="@(() => NavigationManager.NavigateToRoute<SettingsPage>())">
                 <span class="material-symbols-rounded" style="font-size: 18px;">settings</span>Settings
+            </HxButton>
+            <HxButton Color="ThemeColor.Primary" Outline="true" Disabled="@(_mergeInProgress || _invoices is null || !CanMergeSelected)" Tooltip="@MergeButtonTooltip" OnClick="BtnMergeOnClick">
+                <span class="material-symbols-rounded" style="font-size: 18px;">merge</span>Merge
             </HxButton>
             <HxButton Color="ThemeColor.Primary" Outline="true" OnClick="@(() => GoToCreatePage(InvoiceKind.CreditNote))">
                 <span class="material-symbols-rounded" style="font-size: 18px;">receipt_long</span>New credit note
@@ -71,6 +204,7 @@
                 <table class="table table-hover align-middle mb-0">
                     <thead>
                         <tr>
+                            <th></th>
                             <th>Number</th>
                             <th>Kind</th>
                             <th>Status</th>
@@ -82,7 +216,13 @@
                     <tbody>
                         @foreach (InvoiceListEntryDto invoice in _invoices)
                         {
-                            <tr>
+                            <tr class="@(_selectedIds.Contains(invoice.Id) ? "selected" : "")">
+                                <td>
+                                    <input type="checkbox"
+                                           disabled="@(invoice.Status != InvoiceStatus.Draft)"
+                                           checked="@_selectedIds.Contains(invoice.Id)"
+                                           @onchange="args => ToggleSelection(invoice.Id, (bool)(args.Value ?? false))" />
+                                </td>
                                 <td>
                                     <a href="@(RouteTo<InvoicePage>("Id", invoice.Id))" class="font-monospace">
                                         @(invoice.Number ?? "—")
@@ -102,4 +242,64 @@
             </div>
         </div>
     }
+
+    <HxModal @ref="_mergeModal" Title="Document-level adjustments differ">
+        <BodyTemplate>
+            <p class="small text-muted mb-2">
+                The selected invoices do not all carry the same document-level adjustments.
+                Checked adjustments are carried into the merged invoice; unchecked ones are dropped.
+            </p>
+            @if (_mergePreview is { } preview)
+            {
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th></th>
+                            <th>Source</th>
+                            <th>Type</th>
+                            <th>Reason</th>
+                            <th>Value</th>
+                            <th>VAT rate</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (MergeSourcePreviewDto source in preview.Sources)
+                        {
+                            @foreach (InvoiceAdjustmentDto adjustment in source.DocumentAdjustments)
+                            {
+                                <tr>
+                                    <td>
+                                        <input type="checkbox"
+                                               checked="@_keptAdjustmentIds.Contains(adjustment.Id)"
+                                               @onchange="args => ToggleKeptAdjustment(adjustment.Id, (bool)(args.Value ?? false))" />
+                                    </td>
+                                    <td class="small">@source.Label</td>
+                                    <td>
+                                        <span class="badge @(adjustment.Type == AdjustmentType.Charge ? "text-bg-info" : "text-bg-secondary")">
+                                            @adjustment.Type
+                                        </span>
+                                    </td>
+                                    <td class="small">@adjustment.Reason</td>
+                                    <td class="font-monospace small">
+                                        @(adjustment.Amount is { } amount
+                                            ? $"{amount.ToString(System.Globalization.CultureInfo.InvariantCulture)} (abs.)"
+                                            : $"{adjustment.Percent!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)} %")
+                                    </td>
+                                    <td class="small text-muted">
+                                        @(adjustment.VatRate is { } rate && adjustment.Amount is not null
+                                            ? $"{rate.ToString(System.Globalization.CultureInfo.InvariantCulture)} %"
+                                            : "—")
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            }
+        </BodyTemplate>
+        <FooterTemplate>
+            <HxButton Text="Merge" Color="ThemeColor.Primary" Disabled="@_mergeInProgress" OnClick="BtnMergeConfirmOnClick" />
+            <HxButton Text="Cancel" Color="ThemeColor.Secondary" OnClick="@(() => _mergeModal.HideAsync())" />
+        </FooterTemplate>
+    </HxModal>
 </div>
