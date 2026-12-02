@@ -32,6 +32,31 @@
 
     private string CreatedDate(DateTime utc) => utc.ToLocalTime().ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 
+    // --- Delete ------------------------------------------------------------------
+
+    private async Task BtnDeleteInvoiceOnClick(InvoiceListEntryDto invoice)
+    {
+        if (invoice.Status != InvoiceStatus.Draft)
+            return;
+
+        bool confirmed = await MessageBox.ConfirmAsync(
+            "Delete invoice",
+            $"Delete draft invoice for '{invoice.BuyerName}'? This cannot be undone.");
+        if (!confirmed)
+            return;
+
+        try
+        {
+            await InvoiceService.DeleteAsync(invoice.Id);
+            _selectedIds.Remove(invoice.Id);
+            _invoices = await InvoiceService.ListAsync();
+        }
+        catch (Exception ex)
+        {
+            await MessageBox.ShowAsync("Delete invoice", ex.Message);
+        }
+    }
+
     // --- Merge -----------------------------------------------------------------
 
     private List<InvoiceListEntryDto> SelectedInvoices() =>
@@ -211,6 +236,7 @@
                             <th>Buyer</th>
                             <th class="text-end">Grand total</th>
                             <th>Created</th>
+                            <th></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -235,6 +261,12 @@
                                     ? InvoiceUiHelpers.FormatAmount(total, invoice.Currency)
                                     : "—")</td>
                                 <td>@CreatedDate(invoice.CreatedAtUtc)</td>
+                                <td>
+                                    <HxButton Icon="BootstrapIcon.Trash" Outline="true" Color="ThemeColor.Danger" Size="ButtonSize.Small"
+                                              Disabled="@(invoice.Status != InvoiceStatus.Draft)"
+                                              Tooltip="@(invoice.Status == InvoiceStatus.Draft ? "Delete this draft invoice." : "Only draft invoices can be deleted.")"
+                                              OnClick="@(() => BtnDeleteInvoiceOnClick(invoice))" />
+                                </td>
                             </tr>
                         }
                     </tbody>

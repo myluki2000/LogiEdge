@@ -165,14 +165,63 @@ public class InvoiceServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task DeleteDraft_RemovesInvoice()
+    public async Task DeleteDraft_RemovesInvoiceAndCascadesLinesAndAdjustments()
     {
         InvoiceDto created = await invoices.CreateAsync(AdHocRequest());
+        await invoices.UpdateAsync(created.Id, new UpdateInvoiceRequest
+        {
+            BuyerName = created.BuyerName,
+            BuyerStreet = created.BuyerStreet,
+            BuyerZipCode = created.BuyerZipCode,
+            BuyerCity = created.BuyerCity,
+            BuyerCountryCode = created.BuyerCountryCode,
+            Lines =
+            [
+                new()
+                {
+                    Description = "Zeile A",
+                    Quantity = 2m,
+                    NetUnitPrice = 100m,
+                    VatRate = 19m,
+                    Adjustments = [new() { Percent = 10m, Reason = "Rabatt" }],
+                },
+                new() { Description = "Zeile B", NetUnitPrice = 50m, VatRate = 19m },
+            ],
+            DocumentAdjustments = [new() { Amount = 5m, Reason = "Skonto" }],
+        });
 
         await invoices.DeleteAsync(created.Id);
 
         Assert.Null(await invoices.GetAsync(created.Id));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => invoices.DeleteAsync(Guid.NewGuid()));
+
+        // Lines and adjustments cascade with the invoice (EF DeleteBehavior.Cascade).
+        await using InvoicingDbContext ctx = await db.Invoicing.CreateDbContextAsync();
+        Assert.False(await ctx.InvoiceLines.AnyAsync(l => l.InvoiceId == created.Id));
+        Assert.False(await ctx.InvoiceAdjustments.AnyAsync(a => a.InvoiceId == created.Id));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => invoices.DeleteAsync(created.Id));
+    }
+
+    [Fact]
+    public async Task DeleteAsync_IssuedOrVoided_ThrowsWithClearMessage()
+    {
+        InvoiceDto created = await invoices.CreateAsync(AdHocRequest());
+        await MarkIssuedAsync(created.Id, "RE-2026-0011");
+
+        InvalidOperationException issuedException =
+            await Assert.ThrowsAsync<InvalidOperationException>(() => invoices.DeleteAsync(created.Id));
+        Assert.Contains("Only draft", issuedException.Message);
+
+        await invoices.VoidAsync(created.Id);
+
+        InvalidOperationException voidedException =
+            await Assert.ThrowsAsync<InvalidOperationException>(() => invoices.DeleteAsync(created.Id));
+        Assert.Contains("Only draft", voidedException.Message);
+
+        // The invoice itself must still exist untouched.
+        InvoiceDto? reloaded = await invoices.GetAsync(created.Id);
+        Assert.NotNull(reloaded);
+        Assert.Equal(InvoiceStatus.Voided, reloaded!.Status);
     }
 
     [Fact]

@@ -72,6 +72,29 @@
         }
     }
 
+    private async Task DeleteAsync()
+    {
+        if (_invoice is null)
+            return;
+
+        bool confirmed = await MessageBox.ConfirmAsync(
+            "Delete invoice",
+            $"Delete draft invoice for '{_invoice.BuyerName}'? This cannot be undone.");
+        if (!confirmed)
+            return;
+
+        try
+        {
+            await InvoiceService.DeleteAsync(Id);
+            NavigationManager.NavigateToRoute<IndexPage>();
+        }
+        catch (Exception ex)
+        {
+            _loadError = ex.Message;
+            StateHasChanged();
+        }
+    }
+
     private string IssuedDate(DateTime? utc) =>
         utc is { } date ? date.ToLocalTime().ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) + " (local)" : "—";
 }
@@ -105,10 +128,17 @@ else
         {
             <span class="text-muted small">Issued: @IssuedDate(_invoice.IssuedAtUtc)</span>
         }
-        @if (_invoice.Status == InvoiceStatus.Issued)
+        @if (_invoice.Status != InvoiceStatus.Voided)
         {
             <div class="ms-auto">
-                <HxButton Color="ThemeColor.Danger" Text="Void" OnClick="VoidAsync" />
+                @if (_invoice.Status == InvoiceStatus.Draft)
+                {
+                    <HxButton Color="ThemeColor.Danger" Text="Delete" OnClick="DeleteAsync" />
+                }
+                else
+                {
+                    <HxButton Color="ThemeColor.Danger" Text="Void" OnClick="VoidAsync" />
+                }
             </div>
         }
     </div>
