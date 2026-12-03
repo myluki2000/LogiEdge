@@ -133,7 +133,6 @@
             @foreach (InvoiceLineEditModel line in _lines)
             {
                 int position = _lines.IndexOf(line) + 1;
-                bool expanded = _expandedLineKeys.Contains(line.Key);
                 bool hasError = _errorLinePosition == position;
                 <div class="invoice-line-dropzone @(_dropZoneIndex == position - 1 ? "is-active" : null)"
                      @ondragover="@((DragEventArgs e) => HandleDropZoneDragOver(position - 1))"></div>
@@ -175,35 +174,50 @@
                         </InputSelect>
                         <span class="invoice-line-amount" title="Net line amount incl. line adjustments; qty × price while the engine reports an error">@LineAmountText(line)</span>
                         <div class="invoice-line-actions">
-                            <button type="button" class="btn btn-sm invoice-adj-toggle @(expanded ? "is-open" : null)" title="@AdjustmentToggleTitle(line, expanded)" @onclick="@(() => ToggleLineExpanded(line))">
-                                <span class="material-symbols-rounded invoice-icon" aria-hidden="true">@(expanded ? "expand_less" : "expand_more")</span>
-                                @if (line.Adjustments.Count > 0)
-                                {
-                                    <span class="badge text-bg-secondary">@line.Adjustments.Count</span>
-                                }
-                            </button>
                             <button type="button" class="btn btn-sm btn-outline-danger invoice-remove-btn" title="Remove line" @onclick="@(() => RemoveLine(line))">
                                 <span class="material-symbols-rounded invoice-icon" aria-hidden="true">delete</span>
                             </button>
                         </div>
                     </div>
+                    <!-- Summary band on EVERY line: description (or "add description" placeholder) with a pencil flowing inline
+                         right after it on the left; stacked adjustments — each with its own trash icon — and an
+                         "Add allowance/charge" pill on the right. -->
+                    <div class="invoice-line-summary invoice-line-row">
+                        <div class="invoice-line-detail" title="@(string.IsNullOrWhiteSpace(line.Detail) ? null : line.Detail)">
+                            <span class="invoice-line-detail-text @(string.IsNullOrWhiteSpace(line.Detail) ? "is-placeholder" : null)"
+                                  @onclick="@(() => OpenDetailModalAsync(line))">
+                                @(string.IsNullOrWhiteSpace(line.Detail) ? "add description" : line.Detail)
+                            </span>
+                            <button type="button" class="invoice-band-icon-btn" title="Edit description" @onclick="@(() => OpenDetailModalAsync(line))">
+                                <span class="material-symbols-rounded invoice-band-icon" aria-hidden="true">edit</span>
+                            </button>
+                        </div>
+                        @for (int adjustmentIndex = 0; adjustmentIndex < line.Adjustments.Count; adjustmentIndex++)
+                        {
+                            InvoiceAdjustmentEditModel adjustment = line.Adjustments[adjustmentIndex];
+                            bool isCharge = adjustment.Type == AdjustmentType.Charge;
+                            // Subgrid of the summary row: label spanning the VAT + category slots, signed value under the net amount, trash in the actions slot.
+                            <div class="invoice-line-adjustment">
+                                <span class="invoice-line-adjustment-label" title="@AdjustmentSummaryTitle(adjustment)">
+                                    <span class="invoice-line-adjustment-sign @(isCharge ? "is-charge" : null)" aria-hidden="true">@(isCharge ? "+" : "−")</span>@AdjustmentSummaryLabel(adjustment)
+                                    @if (!string.IsNullOrWhiteSpace(adjustment.Reason))
+                                    {
+                                        <span class="invoice-line-adjustment-reason">@adjustment.Reason</span>
+                                    }
+                                </span>
+                                <span class="invoice-line-amount" title="@AdjustmentSummaryValue(line, adjustmentIndex, adjustment)">@AdjustmentSummaryValue(line, adjustmentIndex, adjustment)</span>
+                                <button type="button" class="invoice-band-icon-btn invoice-band-remove-btn" title="Remove this adjustment" @onclick="@(() => RemoveLineAdjustment(line, adjustment))">
+                                    <span class="material-symbols-rounded invoice-band-icon" aria-hidden="true">delete</span>
+                                </button>
+                            </div>
+                        }
+                        <div class="invoice-line-add-adj">
+                            <button type="button" class="invoice-band-link" title="Open the line adjustments editor (add, edit, from building blocks)" @onclick="@(() => OpenLineAdjustmentsAsync(line))">Add allowance/charge</button>
+                        </div>
+                    </div>
                     @if (hasError && _calculationError is not null)
                     {
                         <div class="invoice-line-error">@_calculationError</div>
-                    }
-                    @if (expanded)
-                    {
-                        <div class="invoice-line-expanded">
-                            <div class="row g-2 mb-2">
-                                <div class="col-md-6">
-                                    <label class="form-label small mb-0">Detail</label>
-                                    <InputText @bind-Value="line.Detail" class="form-control form-control-sm" Placeholder="Optional detail text" />
-                                </div>
-                            </div>
-                            <AdjustmentEditorSection Adjustments="line.Adjustments"
-                                                     OnChanged="@(_ => RecomputeTotals())"
-                                                     OnInsertFromBlockClick="@(() => OpenAdjustmentBlocksAsync(line))" />
-                        </div>
                     }
                 </div>
             }
@@ -279,40 +293,50 @@
     <!-- Building block adjustment modal -->
     <HxModal @ref="_adjustmentBlocksModal" Title="@AdjustmentBlocksModalTitle">
         <BodyTemplate>
-            @if (_loadingAdjustmentBlocks)
-            {
-                <HxSpinner />
-            }
-            else if (_adjustmentBlocks.Count == 0)
-            {
-                <p class="text-muted mb-0">No standalone building block adjustments available (global or for this customer).</p>
-            }
-            else
-            {
-                <table class="table table-hover align-middle mb-0">
-                    <thead>
-                        <tr><th>Name</th><th>Type</th><th>Value</th><th>Reason</th><th>Scope</th><th></th></tr>
-                    </thead>
-                    <tbody>
-                        @foreach (BuildingBlockAdjustmentDto block in _adjustmentBlocks)
-                        {
-                            <tr>
-                                <td>@block.Name</td>
-                                <td>@block.Type</td>
-                                <td class="font-monospace small">@(block.Amount is { } amount ? $"{amount.ToString(System.Globalization.CultureInfo.InvariantCulture)} (abs.)" : $"{block.Percent!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)} %")</td>
-                                <td class="small">@block.Reason</td>
-                                <td><span class="badge @(block.CustomerId is null ? "text-bg-light" : "text-bg-primary")">@(block.CustomerId is null ? "Global" : "Customer")</span></td>
-                                <td class="text-end">
-                                    <HxButton Color="ThemeColor.Primary" Text="Insert" Size="ButtonSize.Small" OnClick="@(() => InsertAdjustmentFromBlockAsync(block.Id))" />
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            }
+            <BuildingBlockAdjustmentsPicker Blocks="_adjustmentBlocks" Loading="_loadingAdjustmentBlocks" OnInsert="InsertAdjustmentFromBlockAsync" />
         </BodyTemplate>
         <FooterTemplate>
             <HxButton Text="Close" Color="ThemeColor.Secondary" OnClick="@(() => _adjustmentBlocksModal.HideAsync())" />
+        </FooterTemplate>
+    </HxModal>
+
+    <!-- Line detail modal (pencil next to the description in the summary band) -->
+    <HxModal @ref="_detailModal" Title="@DetailModalTitle" Size="ModalSize.Small">
+        <BodyTemplate>
+            <label class="form-label small mb-0">Detail</label>
+            <InputTextArea @bind-Value="_detailDraft" rows="5" class="form-control" Placeholder="Optional detail text (long description of the line)" />
+            <div class="form-text">Shown on the invoice as the line's extended description.</div>
+        </BodyTemplate>
+        <FooterTemplate>
+            <HxButton Text="Save" Color="ThemeColor.Primary" OnClick="SaveDetailAsync" />
+            <HxButton Text="Cancel" Color="ThemeColor.Secondary" OnClick="@(() => _detailModal.HideAsync())" />
+        </FooterTemplate>
+    </HxModal>
+
+    <!-- Line adjustments modal ("Add allowance/charge" pill under the adjustment stack in the summary band) -->
+    <HxModal @ref="_lineAdjustmentsModal" Title="@LineAdjustmentsModalTitle">
+        <BodyTemplate>
+            @if (_adjustmentsLine is { } line)
+            {
+                <AdjustmentEditorSection Adjustments="line.Adjustments"
+                                         AllowEditing="true"
+                                         OnChanged="@(_ => RecomputeTotals())" />
+
+                <div class="border rounded p-2 mt-3">
+                    <h6 class="mb-2">From building blocks</h6>
+                    @if (!_savedLineKeys.Contains(line.Key))
+                    {
+                        <p class="text-muted small mb-0">Save the invoice first: building block adjustments can only be inserted into saved lines.</p>
+                    }
+                    else
+                    {
+                        <BuildingBlockAdjustmentsPicker Blocks="_adjustmentBlocks" Loading="_loadingAdjustmentBlocks" OnInsert="InsertAdjustmentFromBlockAsync" />
+                    }
+                </div>
+            }
+        </BodyTemplate>
+        <FooterTemplate>
+            <HxButton Text="Close" Color="ThemeColor.Secondary" OnClick="@(() => _lineAdjustmentsModal.HideAsync())" />
         </FooterTemplate>
     </HxModal>
 </div>
@@ -398,25 +422,107 @@
     }
 
     .invoice-line-actions { display: flex; align-items: center; gap: 0.25rem; }
-    .invoice-adj-toggle {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.2rem;
-        padding: 0.0625rem 0.3125rem;
-        font-size: 0.75rem;
-        color: var(--bs-secondary-color, #6c757d);
-    }
-    .invoice-adj-toggle.is-open { color: var(--bs-primary, #0d6efd); border-color: var(--bs-primary, #0d6efd); }
     .invoice-remove-btn { padding: 0.0625rem 0.3125rem; }
     .invoice-icon { font-size: 0.9375rem; vertical-align: -0.1875rem; }
 
     .invoice-line-error { color: var(--bs-danger, #dc3545); font-size: 0.75rem; padding: 0 0.5rem 0.375rem; }
 
-    .invoice-line-expanded {
-        border-top: 1px solid var(--bs-border-color, #dee2e6);
-        background-color: var(--bs-tertiary-bg, #f8f9fa);
-        padding: 0.5rem;
+    /* Summary band rendered on EVERY line below it. The wrapper reuses the main row's grid template (same
+       .invoice-line-row class) so everything aligns with the row: the detail cell spans the leading columns up
+       to just before the VAT slot (the adjustment labels now start there) — text clamped to 2 lines (full text via tooltip), clickable, with a pencil
+       flowing inline right after it (opening the detail modal); without a detail the cell shows an "add description"
+       placeholder. Each adjustment is a subgrid spanning the last four columns (VAT through actions), so its
+       label spans the VAT + category slots, its signed value sits exactly under the line's net amount and its
+       trash icon in the actions
+       slot (removes that one adjustment without a modal round-trip). Below the stack, an "Add allowance/charge"
+       pill (same subgrid, under the net amount) opens the adjustments modal. With detail AND adjustments they
+       share one band: height = max(detail, stacked adjustments), not the sum; empty lines stay one slim line. */
+    .invoice-line-summary { align-items: start; padding: 0 0.5rem 0.375rem; }
+
+    .invoice-line-detail,
+    .invoice-line-adjustment { font-size: 0.6875rem; color: var(--bs-secondary-color, #6c757d); }
+
+    .invoice-line-detail {
+        grid-column: 3 / 7;
+        display: inline-flex;
+        align-items: flex-start;
     }
+
+    .invoice-line-detail-text {
+        min-width: 0;
+        cursor: pointer;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .invoice-line-detail-text:hover { color: var(--bs-emphasis-color, #212529); text-decoration: underline; }
+    .invoice-line-detail-text.is-placeholder { font-style: italic; color: var(--bs-tertiary-color, #adb5bd); }
+
+    /* Small icon buttons inside the band (pencil / per-adjustment trash): borderless until hover. */
+    .invoice-band-icon-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        width: 1.25rem;
+        height: 1.25rem;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--bs-secondary-color, #6c757d);
+        border-radius: 0.25rem;
+    }
+    .invoice-band-icon-btn:hover { color: var(--bs-emphasis-color, #212529); background-color: var(--bs-tertiary-bg, #f8f9fa); }
+    .invoice-band-remove-btn:hover { color: var(--bs-danger, #dc3545); background-color: rgba(220, 53, 69, 0.1); }
+    .invoice-band-icon { font-size: 0.875rem; line-height: 1; }
+
+    .invoice-line-adjustment {
+        grid-column: 7 / 11;
+        display: grid;
+        grid-template-columns: subgrid;
+        column-gap: 0.375rem;
+        align-items: center;
+        padding-top: 0.125rem;
+        padding-bottom: 0.125rem;
+        white-space: nowrap;
+        overflow: hidden;
+    }
+
+    .invoice-line-adjustment > * { min-width: 0; }
+    .invoice-line-adjustment-label { grid-column: span 2; overflow: hidden; text-overflow: ellipsis; }
+    .invoice-line-adjustment-sign { font-weight: 600; margin-right: 0.25rem; }
+    .invoice-line-adjustment-sign.is-charge { color: var(--bs-success, #198754); }
+    .invoice-line-adjustment-sign:not(.is-charge) { color: var(--bs-danger, #dc3545); }
+    .invoice-line-adjustment-reason { margin-left: 0.25rem; }
+
+    /* "Add allowance/charge" pill under the adjustment stack: its own subgrid over the last three columns so it
+       sits exactly under the net amount (second track of the subgrid), right-aligned like the values above it; muted badge-style
+       pill (rounded, compact padding, subtle background) that darkens slightly on hover. */
+    .invoice-line-add-adj {
+        grid-column: 8 / 11;
+        display: grid;
+        grid-template-columns: subgrid;
+        column-gap: 0.375rem;
+        align-items: center;
+        padding-top: 0.125rem;
+    }
+
+    .invoice-band-link {
+        grid-column: 2;
+        justify-self: end;
+        border: 0;
+        border-radius: 50rem;
+        background-color: var(--bs-secondary-bg, #e9ecef);
+        padding: 0.125rem 0.5rem;
+        font-size: 0.6875rem;
+        line-height: 1;
+        color: var(--bs-secondary-color, #6c757d);
+        white-space: nowrap;
+    }
+    .invoice-band-link:hover { filter: brightness(0.9); }
 </style>
 
 @code {
@@ -485,10 +591,17 @@
     private bool _loadingAdjustmentBlocks;
     private InvoiceLineEditModel? _adjustmentInsertLine;
 
-    // Compact line-row UI state: which rows have their detail/adjustment area expanded, and the
-    // position of the line named by the current engine error (for inline highlighting).
-    private readonly HashSet<Guid> _expandedLineKeys = [];
+    // Line-row UI state: the position of the line named by the current engine error (for inline highlighting),
+    // plus the two per-line modals opened from the summary band (pencil inline after the description = detail text,
+    // "Add allowance/charge" pill under the adjustment stack = adjustments incl. building block picker).
     private int? _errorLinePosition;
+
+    private HxModal _detailModal = null!;
+    private InvoiceLineEditModel? _detailLine;
+    private string _detailDraft = string.Empty;
+
+    private HxModal _lineAdjustmentsModal = null!;
+    private InvoiceLineEditModel? _adjustmentsLine;
 
     // Drag & drop reordering (native HTML5 DnD, see the handlers below): key of the row currently
     // being dragged and the index of the drop zone it is hovering. The _lines list order is the
@@ -721,16 +834,54 @@
     private static string VatQuickPickClass(decimal quickPick, decimal current) =>
         quickPick == current ? "btn-primary" : "btn-outline-primary";
 
-    private void ToggleLineExpanded(InvoiceLineEditModel line)
+    // --- Line detail modal (pencil) ----------------------------------------------
+
+    private string DetailModalTitle =>
+        _detailLine is { } line ? $"Edit detail (position {_lines.IndexOf(line) + 1})" : "Edit detail";
+
+    private async Task OpenDetailModalAsync(InvoiceLineEditModel line)
     {
-        if (!_expandedLineKeys.Remove(line.Key))
-            _expandedLineKeys.Add(line.Key);
+        _detailLine = line;
+        _detailDraft = line.Detail ?? string.Empty;
+        await _detailModal.ShowAsync();
     }
 
-    private static string AdjustmentToggleTitle(InvoiceLineEditModel line, bool expanded) =>
-        line.Adjustments.Count == 0
-            ? "No line adjustments yet — click to expand the editor"
-            : $"{line.Adjustments.Count} line adjustment{(line.Adjustments.Count == 1 ? "" : "s")} — click to {(expanded ? "collapse" : "expand")}";
+    private async Task SaveDetailAsync()
+    {
+        if (_detailLine is not { } line)
+            return;
+        line.Detail = NullIfEmpty(_detailDraft);
+        RecomputeTotals(); // Detail does not affect the totals, but every model mutation goes through the recalc path.
+        await _detailModal.HideAsync();
+    }
+
+    // --- Line adjustments modal ("Add allowance/charge" pill) ---------------------
+
+    private string LineAdjustmentsModalTitle =>
+        _adjustmentsLine is { } line ? $"Line adjustments (position {_lines.IndexOf(line) + 1})" : "Line adjustments";
+
+    private async Task OpenLineAdjustmentsAsync(InvoiceLineEditModel line)
+    {
+        _adjustmentsLine = line;
+        _adjustmentInsertLine = line; // insertion target while this modal is open
+        if (_savedLineKeys.Contains(line.Key))
+        {
+            _loadingAdjustmentBlocks = true;
+            StateHasChanged();
+            _adjustmentBlocks = await BuildingBlockService.ListAdjustmentsAsync(Invoice.CustomerId);
+            _loadingAdjustmentBlocks = false;
+        }
+        await _lineAdjustmentsModal.ShowAsync();
+    }
+
+    /// <summary>Removes one specific adjustment from the band's stack (no modal round-trip). Immediate, without
+    /// confirmation — same convention as RemoveLine and AdjustmentEditorSection.RemoveAsync: editor-local edit
+    /// state that is only persisted by "Save".</summary>
+    private void RemoveLineAdjustment(InvoiceLineEditModel line, InvoiceAdjustmentEditModel adjustment)
+    {
+        line.Adjustments.Remove(adjustment);
+        RecomputeTotals();
+    }
 
     private string LineAmountText(InvoiceLineEditModel line)
     {
@@ -738,6 +889,72 @@
         decimal? net = _calculationResult?.Lines.FirstOrDefault(result => result.Position == position)?.NetAmount
             ?? line.Quantity * line.NetUnitPrice; // fallback while the engine reports an error (e.g. zero price)
         return InvoiceUiHelpers.FormatAmount(net, Invoice.Currency);
+    }
+
+    /// <summary>
+    /// Collapsed-summary label for one line adjustment: "Charge (abs.)" / "Allowance (5 %):", plus
+    /// " · VAT x %" for absolute amounts carrying a VAT rate (same condition as AdjustmentEditorSection).
+    /// "(abs.)" is the section's existing wording for fixed amounts.
+    /// </summary>
+    private static string AdjustmentSummaryLabel(InvoiceAdjustmentEditModel adjustment)
+    {
+        string basis = adjustment.Amount is not null
+            ? "(abs.)"
+            : adjustment.Percent is { } percent
+                ? $"{percent.ToString(System.Globalization.CultureInfo.InvariantCulture)} %"
+                : "";
+        string label = $"{adjustment.Type} ({basis})";
+        if (adjustment.VatRate is { } vatRate && adjustment.Amount is not null)
+            label += $" · VAT {vatRate.ToString(System.Globalization.CultureInfo.InvariantCulture)} %";
+        return label + ":";
+    }
+
+    /// <summary>Full collapsed-summary text for one line adjustment (label + optional reason) — tooltip of the label cell.</summary>
+    private static string AdjustmentSummaryTitle(InvoiceAdjustmentEditModel adjustment)
+    {
+        string title = AdjustmentSummaryLabel(adjustment);
+        if (!string.IsNullOrWhiteSpace(adjustment.Reason))
+            title += $" {adjustment.Reason}";
+        return title;
+    }
+
+    /// <summary>
+    /// Signed display value for one line adjustment in the collapsed summary, formatted like the rest of
+    /// the editor (InvoiceUiHelpers.FormatAmount). Fixed amounts show the user-entered positive magnitude;
+    /// percent adjustments show the engine's computed effect — Round2(signed base × p/100) with base =
+    /// Round2(qty × price), exactly as InvoiceCalculator applies it (Contracts.cs) — taken from the live
+    /// calculation result, so multiple percent adjustments on one base each show their own effect. While
+    /// the engine reports an error (e.g. zero price) no line result exists and only "p %" is shown. The
+    /// sign follows the row convention (+ Charge green, − Allowance red), matching the colored glyph: on
+    /// invoices this equals the engine's contribution to the line net; on credit notes it is the effect on
+    /// the document's absolute total.
+    /// </summary>
+    private string AdjustmentSummaryValue(InvoiceLineEditModel line, int adjustmentIndex, InvoiceAdjustmentEditModel adjustment)
+    {
+        decimal? magnitude = null;
+
+        if (adjustment.Amount is { } amount)
+        {
+            magnitude = amount; // positive user-entered magnitude; the engine signs it with docSign
+        }
+        else if (LineAdjustmentResult(line, adjustmentIndex) is { } result)
+        {
+            magnitude = Math.Abs(result.ActualAmount); // engine: Round2(Round2(qty × price) × p / 100), signed
+        }
+
+        if (magnitude is not { } value)
+            return adjustment.Percent is { } percent
+                ? $"{percent.ToString(System.Globalization.CultureInfo.InvariantCulture)} %"
+                : "—";
+
+        return $"{(adjustment.Type == AdjustmentType.Charge ? "+" : "−")}{InvoiceUiHelpers.FormatAmount(value, Invoice.Currency)}";
+    }
+
+    /// <summary>Engine result for one line adjustment (the mapper preserves order within a line); null while the engine reports an error.</summary>
+    private AdjustmentResult? LineAdjustmentResult(InvoiceLineEditModel line, int adjustmentIndex)
+    {
+        int position = _lines.IndexOf(line) + 1;
+        return _calculationResult?.Lines.FirstOrDefault(result => result.Position == position)?.Adjustments.ElementAtOrDefault(adjustmentIndex);
     }
 
     // --- Save / persist ----------------------------------------------------------
@@ -885,25 +1102,44 @@
 
     private async Task InsertAdjustmentFromBlockAsync(Guid blockId)
     {
+        // A full-replace save re-keys every line (UpdateAsync replaces all lines wholesale), so the insertion
+        // target and any open-modal line reference are remembered by position and re-resolved afterwards.
+        int? targetPosition = _adjustmentInsertLine is { } target ? _lines.IndexOf(target) + 1 : null;
+        int? adjustmentsPosition = _adjustmentsLine is { } open ? _lines.IndexOf(open) + 1 : null;
+
         if (!await PersistCurrentStateAsync())
             return;
         try
         {
-            InvoiceDto updated = await InvoiceService.InsertAdjustmentFromBlockAsync(
-                Invoice.Id,
-                blockId,
-                _adjustmentInsertLine?.Key);
+            InvoiceDto updated = await InvoiceService.InsertAdjustmentFromBlockAsync(Invoice.Id, blockId, ResolveLineKeyByPosition(targetPosition));
             InitializeFrom(updated);
             await OnEdited.InvokeAsync(updated);
+            _adjustmentsLine = ResolveLineByPosition(adjustmentsPosition);
             await _adjustmentBlocksModal.HideAsync();
             _feedbackSuccess = "Adjustment inserted from building block.";
         }
         catch (Exception ex)
         {
             _feedbackError = ex.Message;
+            // A failed insert after a successful persist leaves the pre-save references stale — re-anchor them.
+            _adjustmentInsertLine = ResolveLineByPosition(targetPosition);
             StateHasChanged();
         }
     }
+
+    /// <summary>Server line key for a position remembered before a full-replace save; null = document-level.</summary>
+    private Guid? ResolveLineKeyByPosition(int? position)
+    {
+        if (position is not { } value)
+            return null;
+        if (value < 1 || value > _lines.Count)
+            throw new InvalidOperationException("The selected line no longer exists.");
+        return _lines[value - 1].Key;
+    }
+
+    /// <summary>Re-anchors a remembered line reference after InitializeFrom replaced all models (order survives the round-trip).</summary>
+    private InvoiceLineEditModel? ResolveLineByPosition(int? position) =>
+        position is { } p && p >= 1 && p <= _lines.Count ? _lines[p - 1] : null;
 
     // --- Issue --------------------------------------------------------------------
 
