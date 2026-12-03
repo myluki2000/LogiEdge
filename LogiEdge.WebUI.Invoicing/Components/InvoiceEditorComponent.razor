@@ -183,7 +183,7 @@
                          right after it on the left; stacked adjustments — each with its own trash icon — and an
                          "Add allowance/charge" pill on the right. -->
                     <div class="invoice-line-summary invoice-line-row">
-                        <div class="invoice-line-detail" title="@(string.IsNullOrWhiteSpace(line.Detail) ? null : line.Detail)">
+                        <div class="invoice-line-detail">
                             <span class="invoice-line-detail-text @(string.IsNullOrWhiteSpace(line.Detail) ? "is-placeholder" : null)"
                                   @onclick="@(() => OpenDetailModalAsync(line))">
                                 @(string.IsNullOrWhiteSpace(line.Detail) ? "add description" : line.Detail)
@@ -429,7 +429,7 @@
 
     /* Summary band rendered on EVERY line below it. The wrapper reuses the main row's grid template (same
        .invoice-line-row class) so everything aligns with the row: the detail cell spans the leading columns up
-       to just before the VAT slot (the adjustment labels now start there) — text clamped to 2 lines (full text via tooltip), clickable, with a pencil
+       to just before the VAT slot (the adjustment labels now start there) — text always shown in full, clickable, with a pencil
        flowing inline right after it (opening the detail modal); without a detail the cell shows an "add description"
        placeholder. Each adjustment is a subgrid spanning the last four columns (VAT through actions), so its
        label spans the VAT + category slots, its signed value sits exactly under the line's net amount and its
@@ -451,10 +451,7 @@
     .invoice-line-detail-text {
         min-width: 0;
         cursor: pointer;
-        display: -webkit-box;
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 2;
-        white-space: normal;
+        white-space: pre-wrap;
         overflow-wrap: anywhere;
     }
 

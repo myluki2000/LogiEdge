@@ -35,7 +35,7 @@ public static class DefaultInvoiceTemplate
   table.lines tr.adjustment-row td { background: #f5f6f7; font-size: 8.5pt; color: #444; border-bottom: 1px solid #e6e6e6; padding-left: 22px; }
   .num { text-align: right; white-space: nowrap; }
   .center { text-align: center; }
-  .detail { color: #555; font-size: 8.5pt; }
+  .detail { color: #555; font-size: 8.5pt; white-space: pre-wrap; }
   .bottom { display: flex; justify-content: space-between; margin-top: 16px; gap: 24px; }
   .vat-block, .totals-block { min-width: 34%; }
   table.vat, table.totals { width: 100%; border-collapse: collapse; font-size: 9pt; }

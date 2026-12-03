@@ -99,7 +99,7 @@
                                 @line.Description
                                 @if (!string.IsNullOrWhiteSpace(line.Detail))
                                 {
-                                    <div class="text-muted small">@line.Detail</div>
+                                    <div class="text-muted small" style="white-space: pre-wrap;">@line.Detail</div>
                                 }
                                 @foreach (InvoiceAdjustmentDto adjustment in Invoice.Adjustments.Where(a => a.LineId == line.Id))
                                 {
