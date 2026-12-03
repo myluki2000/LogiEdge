@@ -19,6 +19,12 @@ public class Invoice
     /// <summary>Issue date (BT-26); set at issue.</summary>
     public DateTime? IssuedAtUtc { get; set; }
 
+    /// <summary>
+    /// Free-text title for user display only — a memory aid, especially for drafts without a number yet.
+    /// Intentionally NOT emitted to the ZUGFeRD XML or the PDF print model.
+    /// </summary>
+    [MaxLength(200)] public string Title { get; set; } = string.Empty;
+
     /// <summary>Buyer order reference (BT-92), EXTENDED profile.</summary>
     public string? OrderReference { get; set; }
 

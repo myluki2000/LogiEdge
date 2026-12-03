@@ -357,6 +357,19 @@ public class InvoiceServiceTests : IAsyncLifetime
         Assert.All(entries, e => Assert.False(string.IsNullOrEmpty(e.BuyerName)));
     }
 
+    [Fact]
+    public async Task SetTitleAsync_SetsUserFacingTitle_AndThrowsForUnknownId()
+    {
+        InvoiceDto created = await invoices.CreateAsync(AdHocRequest());
+
+        await invoices.SetTitleAsync(created.Id, "Q4 Sonderrechnung Musterkunde");
+
+        InvoiceDto? fetched = await invoices.GetAsync(created.Id);
+        Assert.Equal("Q4 Sonderrechnung Musterkunde", fetched!.Title);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => invoices.SetTitleAsync(Guid.NewGuid(), "Kein Beleg"));
+    }
+
     // --- Helpers ------------------------------------------------------------------
 
     private static CreateInvoiceRequest AdHocRequest() => new()

@@ -94,6 +94,7 @@ public class InvoiceListEntryDto
     public InvoiceKind Kind { get; set; }
     public InvoiceStatus Status { get; set; }
     public string? Number { get; set; }
+    public string Title { get; set; } = string.Empty;
     public DateTime? IssuedAtUtc { get; set; }
     public required string BuyerName { get; set; }
     public string Currency { get; set; } = "EUR";

@@ -298,6 +298,11 @@ namespace LogiEdge.Service.Invoicing.Migrations
                     b.Property<decimal?>("TaxTotalAmount")
                         .HasColumnType("numeric");
 
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<DateTime>("UpdatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 

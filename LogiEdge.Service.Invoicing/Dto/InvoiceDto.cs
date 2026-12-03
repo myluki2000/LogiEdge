@@ -9,6 +9,7 @@ public class InvoiceDto
     public InvoiceStatus Status { get; set; }
     public string? Number { get; set; }
     public DateTime? IssuedAtUtc { get; set; }
+    public string Title { get; set; } = string.Empty;
     public string? OrderReference { get; set; }
     public string? OriginalInvoiceNumber { get; set; }
     public string Currency { get; set; } = "EUR";

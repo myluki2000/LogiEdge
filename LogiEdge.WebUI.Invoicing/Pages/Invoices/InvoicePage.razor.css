@@ -1,0 +1,117 @@
+/* Shared styles for the invoice detail page. This page renders the .invoice-page frame element itself
+   and hosts the draft editor / read-only components inside it; they are styled from this page's scoped
+   stylesheet via ::deep (plain descendant matching from the .invoice-page anchor, which carries this
+   page's scope attribute). Mirrors the .tx-page styles of the warehouse transaction detail page. */
+
+.invoice-page {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Gray header band, matching the .top-row styling of MainLayout */
+.invoice-page ::deep .inv-header {
+    background-color: #f7f7f7;
+    border-bottom: 1px solid #d6d5d5;
+    padding: 0.75rem 1.25rem 0;
+}
+
+/* ---------- meta / actions row ---------- */
+
+.invoice-page ::deep .inv-meta {
+    font-size: 0.78rem;
+    color: var(--bs-secondary-color);
+}
+
+.invoice-page ::deep .inv-actions {
+    margin-left: auto;
+}
+
+/* Sizing only - the colors come from the Bootstrap text-bg-* classes of InvoiceUiHelpers.StatusBadgeClass */
+.invoice-page ::deep .inv-state-badge {
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    border: 1px solid transparent;
+}
+
+.invoice-page ::deep .inv-meta-sep {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background-color: var(--bs-border-color);
+}
+
+/* ---------- title ---------- */
+
+.invoice-page ::deep .inv-title-row {
+    margin-top: 0.35rem;
+}
+
+/* Visible input surface on the gray band (the old transparent ghost style blended into the header) */
+.invoice-page ::deep input.inv-title-input {
+    border: 1px solid var(--bs-border-color);
+    background-color: #fff;
+    box-shadow: none;
+    font-size: 1.3rem;
+    font-weight: 600;
+    padding: 0.2rem 0.5rem;
+    border-radius: 6px;
+}
+
+.invoice-page ::deep input.inv-title-input:focus {
+    border-color: #1b6ec2;
+    background-color: #fff;
+    box-shadow: 0 0 0 3px rgba(27, 110, 194, 0.15);
+}
+
+/* ---------- save status ---------- */
+
+.invoice-page ::deep .inv-save-status {
+    font-size: 0.75rem;
+    color: var(--bs-secondary-color);
+    white-space: nowrap;
+}
+
+/* Ghost icon buttons (same pattern as .tx-icon-btn / .table-button) */
+.invoice-page ::deep .inv-icon-btn {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: transparent;
+    border: none;
+    border-radius: 6px;
+    color: var(--bs-secondary-color);
+    cursor: pointer;
+}
+
+.invoice-page ::deep .inv-icon-btn:hover {
+    background-color: rgba(0, 0, 0, 0.07);
+}
+
+.invoice-page ::deep .inv-icon-btn .material-symbols-rounded {
+    font-size: 18px;
+    line-height: 1;
+}
+
+/* ---------- tab strip (Bootstrap nav-tabs, sitting on the band's bottom border) ---------- */
+
+.invoice-page ::deep .inv-tabs {
+    margin-top: 0.6rem;
+    margin-bottom: -1px;
+}
+
+.invoice-page ::deep .inv-tabs .nav-link {
+    font-size: 0.875rem;
+    padding: 0.4rem 0.9rem;
+}
+
+/* ---------- tab content (plain, no card) ---------- */
+
+.invoice-page ::deep .inv-content {
+    flex: 1;
+    padding: 1rem 1.25rem 1.5rem;
+}

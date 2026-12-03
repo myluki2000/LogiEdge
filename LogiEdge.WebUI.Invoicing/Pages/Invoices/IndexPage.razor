@@ -230,10 +230,11 @@
                     <thead>
                         <tr>
                             <th></th>
+                            <th>Title</th>
                             <th>Number</th>
+                            <th>Buyer</th>
                             <th>Kind</th>
                             <th>Status</th>
-                            <th>Buyer</th>
                             <th class="text-end">Grand total</th>
                             <th>Created</th>
                             <th></th>
@@ -249,14 +250,15 @@
                                            checked="@_selectedIds.Contains(invoice.Id)"
                                            @onchange="args => ToggleSelection(invoice.Id, (bool)(args.Value ?? false))" />
                                 </td>
+                                <td>@(invoice.Title.Length > 0 ? invoice.Title : "—")</td>
                                 <td>
                                     <a href="@(RouteTo<InvoicePage>("Id", invoice.Id))" class="font-monospace">
                                         @(invoice.Number ?? "—")
                                     </a>
                                 </td>
+                                <td>@invoice.BuyerName</td>
                                 <td>@InvoiceUiHelpers.KindLabel(invoice.Kind)</td>
                                 <td><span class="badge @InvoiceUiHelpers.StatusBadgeClass(invoice.Status)">@invoice.Status</span></td>
-                                <td>@invoice.BuyerName</td>
                                 <td class="text-end">@(invoice.GrandTotalAmount is { } total
                                     ? InvoiceUiHelpers.FormatAmount(total, invoice.Currency)
                                     : "—")</td>

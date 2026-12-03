@@ -4,6 +4,7 @@
 @using LogiEdge.Service.Invoicing.Dto
 @using LogiEdge.Service.Invoicing.Services
 @using LogiEdge.WebUI.Invoicing.Components
+@using LogiEdge.WebUI.Shared.Components
 
 @inject InvoiceService InvoiceService
 @inject NavigationManager NavigationManager
@@ -12,10 +13,15 @@
 @code {
     [Parameter] public Guid Id { get; set; }
 
+    [CascadingParameter] public required MainLayout Layout { get; set; }
+
     private InvoiceDto? _invoice;
     private bool _loaded;
     private string? _loadError;
     private InvoiceIssueResult? _issueResult;
+
+    private DebouncerComponent _debouncer = null!;
+    private string _selectedTab = "invoice";
 
     protected override async Task OnParametersSetAsync()
     {
@@ -36,6 +42,26 @@
             _loadError = ex.Message;
         }
         _loaded = true;
+    }
+
+    private void SelectTab(string tab)
+    {
+        _selectedTab = tab;
+    }
+
+    private async Task SaveTitleAsync()
+    {
+        if (_invoice is null)
+            return;
+
+        try
+        {
+            await InvoiceService.SetTitleAsync(Id, _invoice.Title);
+        }
+        catch (Exception ex)
+        {
+            await MessageBox.ShowAsync("Save title", ex.Message);
+        }
     }
 
     private async Task OnEdited(InvoiceDto updated)
@@ -99,6 +125,10 @@
         utc is { } date ? date.ToLocalTime().ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) + " (local)" : "—";
 }
 
+@{
+    Layout?.SetPadding(false);
+}
+
 @if (!_loaded)
 {
     <HxSpinner />
@@ -118,68 +148,116 @@ else if (_invoice is null)
 }
 else
 {
-    <div class="d-flex align-items-center flex-wrap gap-3 mb-4">
-        <HxButton Color="ThemeColor.Secondary" OnClick="@(() => NavigationManager.NavigateToRoute<IndexPage>())">
-            <span class="material-symbols-rounded" style="font-size: 18px;">arrow_back</span>
-        </HxButton>
-        <h3 class="mb-0">@(InvoiceUiHelpers.KindLabel(_invoice.Kind)) @(_invoice.Number ?? "(draft)")</h3>
-        <span class="badge @(InvoiceUiHelpers.StatusBadgeClass(_invoice.Status))">@_invoice.Status</span>
-        @if (_invoice.IssuedAtUtc is not null)
-        {
-            <span class="text-muted small">Issued: @IssuedDate(_invoice.IssuedAtUtc)</span>
-        }
-        @if (_invoice.Status != InvoiceStatus.Voided)
-        {
-            <div class="ms-auto">
-                @if (_invoice.Status == InvoiceStatus.Draft)
+    <div class="invoice-page">
+        <div class="inv-header">
+            <div class="inv-meta d-flex align-items-center gap-2 flex-wrap">
+                <button type="button" class="inv-icon-btn" title="Back to invoices" aria-label="Back to invoices" @onclick="() => NavigationManager.NavigateToRoute<IndexPage>()">
+                    <span class="material-symbols-rounded">arrow_back</span>
+                </button>
+                <span class="badge inv-state-badge @(InvoiceUiHelpers.StatusBadgeClass(_invoice.Status))">@_invoice.Status</span>
+                <span>@(InvoiceUiHelpers.KindLabel(_invoice.Kind)) @(_invoice.Number ?? "(draft)")</span>
+                @if (_invoice.IssuedAtUtc is not null)
                 {
-                    <HxButton Color="ThemeColor.Danger" Text="Delete" OnClick="DeleteAsync" />
+                    <span class="inv-meta-sep" aria-hidden="true"></span>
+                    <span>Issued: @IssuedDate(_invoice.IssuedAtUtc)</span>
                 }
-                else
-                {
-                    <HxButton Color="ThemeColor.Danger" Text="Void" OnClick="VoidAsync" />
-                }
-            </div>
-        }
-    </div>
 
-    @if (_loadError is not null)
-    {
-        <HxAlert Color="ThemeColor.Danger">@_loadError</HxAlert>
-    }
-
-    @if (_invoice.Status == InvoiceStatus.Issued && _invoice.PdfAttachmentId is not null)
-    {
-        <div class="card mb-4">
-            <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
-                <span>Generated documents (@_invoice.Number)</span>
-                <div class="d-flex gap-2">
-                    <a class="btn btn-outline-primary btn-sm" href="@($"/api/attachments/{_invoice.PdfAttachmentId}/download")" target="_blank">Download PDF</a>
-                    @if (_invoice.XmlAttachmentId is not null)
+                <div class="d-flex align-items-center gap-2 flex-wrap inv-actions">
+                    <DebouncerComponent @ref="_debouncer" DelayMilliseconds="1000" class="inv-save-status" />
+                    @if (_invoice.Status == InvoiceStatus.Draft)
                     {
-                        <a class="btn btn-outline-primary btn-sm" href="@($"/api/attachments/{_invoice.XmlAttachmentId}/download")" target="_blank">Download XML (ZUGFeRD)</a>
+                        <HxButton Color="ThemeColor.Danger" Text="Delete" OnClick="DeleteAsync" />
+                    }
+                    else
+                    {
+                        <HxButton Color="ThemeColor.Danger" Text="Void" OnClick="VoidAsync" />
                     }
                 </div>
             </div>
-            <div class="card-body invoice-pdf-preview">
-                @if (_issueResult is not null)
-                {
-                    <embed src="@($"/tmp/{_issueResult.PreviewCacheId}")" type="application/pdf" width="100%" height="720" />
-                }
-                else
-                {
-                    <embed src="@($"/api/attachments/{_invoice.PdfAttachmentId}/download")" type="application/pdf" width="100%" height="720" />
-                }
-            </div>
-        </div>
-    }
 
-    @if (_invoice.Status == InvoiceStatus.Draft)
-    {
-        <InvoiceEditorComponent Invoice="_invoice" OnEdited="OnEdited" OnIssued="OnIssued" />
-    }
-    else
-    {
-        <InvoiceReadOnlyComponent Invoice="_invoice" />
-    }
+            <div class="inv-title-row @(_invoice.Status == InvoiceStatus.Draft ? "mb-3" : "")">
+                <InputText class="form-control inv-title-input"
+                           placeholder="Untitled invoice"
+                           @bind-Value="_invoice.Title"
+                           @oninput="e => _debouncer.Debounce(async Task () => { _invoice!.Title = e.Value?.ToString() ?? string.Empty; await SaveTitleAsync(); })" />
+            </div>
+
+            @if (_invoice.Status != InvoiceStatus.Draft)
+            {
+                <ul class="nav nav-tabs inv-tabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button type="button" class="nav-link @(_selectedTab == "invoice" ? "active" : "")"
+                                role="tab" aria-selected="@(_selectedTab == "invoice" ? "true" : "false")" @onclick='() => SelectTab("invoice")'>Invoice</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button type="button" class="nav-link @(_selectedTab == "pdf" ? "active" : "")"
+                                role="tab" aria-selected="@(_selectedTab == "pdf" ? "true" : "false")" @onclick='() => SelectTab("pdf")'>PDF</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button type="button" class="nav-link @(_selectedTab == "xml" ? "active" : "")"
+                                role="tab" aria-selected="@(_selectedTab == "xml" ? "true" : "false")" @onclick='() => SelectTab("xml")'>ZUGFeRD XML</button>
+                    </li>
+                </ul>
+            }
+        </div>
+
+        <div class="inv-content">
+            @if (_loadError is not null)
+            {
+                <div class="mb-3">
+                    <HxAlert Color="ThemeColor.Danger">@_loadError</HxAlert>
+                </div>
+            }
+
+            @if (_invoice.Status == InvoiceStatus.Draft)
+            {
+                <InvoiceEditorComponent Invoice="_invoice" OnEdited="OnEdited" OnIssued="OnIssued" />
+            }
+            else if (_selectedTab == "invoice")
+            {
+                <InvoiceReadOnlyComponent Invoice="_invoice" />
+            }
+            else if (_selectedTab == "pdf")
+            {
+                <div class="card">
+                    <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+                        <span>Invoice PDF (@_invoice.Number)</span>
+                        <a class="btn btn-outline-primary btn-sm" href="@($"/api/attachments/{_invoice.PdfAttachmentId}/download")" target="_blank">Download PDF</a>
+                    </div>
+                    <div class="card-body invoice-pdf-preview">
+                        @if (_issueResult is not null)
+                        {
+                            <embed src="@($"/tmp/{_issueResult.PreviewCacheId}")" type="application/pdf" width="100%" height="720" />
+                        }
+                        else
+                        {
+                            <embed src="@($"/api/attachments/{_invoice.PdfAttachmentId}/download")" type="application/pdf" width="100%" height="720" />
+                        }
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="card">
+                    <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+                        <span>ZUGFeRD XML (@_invoice.Number)</span>
+                        @if (_invoice.XmlAttachmentId is not null)
+                        {
+                            <a class="btn btn-outline-primary btn-sm" href="@($"/api/attachments/{_invoice.XmlAttachmentId}/download")" target="_blank">Download XML (ZUGFeRD)</a>
+                        }
+                    </div>
+                    <div class="card-body">
+                        @if (_invoice.XmlAttachmentId is not null)
+                        {
+                            <iframe src="@($"/api/attachments/{_invoice.XmlAttachmentId}/download")" width="100%" height="720"></iframe>
+                        }
+                        else
+                        {
+                            <p class="text-muted mb-0">No ZUGFeRD XML available for this invoice.</p>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
 }

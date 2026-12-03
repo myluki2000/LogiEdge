@@ -81,6 +81,24 @@ public class InvoiceService(
         return invoice is null ? null : ToDto(invoice);
     }
 
+    /// <summary>
+    /// Sets the user-facing title of an invoice in any status (draft, issued, voided). The title is a
+    /// memory aid only and is intentionally not emitted to ZUGFeRD XML or PDF output.
+    /// </summary>
+    public async Task SetTitleAsync(Guid invoiceId, string title)
+    {
+        await using InvoicingDbContext db = await dbContextFactory.CreateDbContextAsync();
+
+        Invoice? invoice = await db.Invoices.AsTracking()
+            .FirstOrDefaultAsync(i => i.Id == invoiceId);
+        if (invoice is null)
+            throw new InvalidOperationException($"Invoice {invoiceId} does not exist.");
+
+        invoice.Title = title;
+
+        await db.SaveChangesAsync();
+    }
+
     /// <summary>Replaces buyer info, lines (renumbered 1..n), adjustments, terms, prepaid and notes. DRAFT only.</summary>
     public async Task<InvoiceDto> UpdateAsync(Guid id, UpdateInvoiceRequest request)
     {
@@ -206,6 +224,7 @@ public class InvoiceService(
                 Kind = i.Kind,
                 Status = i.Status,
                 Number = i.Number,
+                Title = i.Title,
                 IssuedAtUtc = i.IssuedAtUtc,
                 BuyerName = i.BuyerName,
                 Currency = i.Currency,
@@ -705,6 +724,7 @@ public class InvoiceService(
         Status = invoice.Status,
         Number = invoice.Number,
         IssuedAtUtc = invoice.IssuedAtUtc,
+        Title = invoice.Title,
         OrderReference = invoice.OrderReference,
         OriginalInvoiceNumber = invoice.OriginalInvoiceNumber,
         Currency = invoice.Currency,
