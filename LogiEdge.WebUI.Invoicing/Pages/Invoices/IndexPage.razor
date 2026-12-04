@@ -1,11 +1,14 @@
 @page "/invoices"
 
+@using LogiEdge.CustomerService.Dto
+@using LogiEdge.CustomerService.Services
 @using LogiEdge.Service.Invoicing.Data
 @using LogiEdge.Service.Invoicing.Dto
 @using LogiEdge.Service.Invoicing.Services
 @using LogiEdge.WebUI.Invoicing.Components
 
 @inject InvoiceService InvoiceService
+@inject CustomerManagementService CustomerService
 @inject NavigationManager NavigationManager
 @inject IHxMessageBoxService MessageBox
 
@@ -16,6 +19,11 @@
     private MergeInvoicesPreviewDto? _mergePreview;
     private List<Guid> _keptAdjustmentIds = [];
     private HxModal? _mergeModal;
+
+    private List<CustomerDto>? _customers;
+    private HashSet<Guid> _customerFilters = [];
+    private HashSet<InvoiceStatus> _statusFilters = [];
+    private HashSet<InvoiceKind> _kindFilters = [];
 
     protected override async Task OnInitializedAsync()
     {
@@ -31,6 +39,58 @@
     }
 
     private string CreatedDate(DateTime utc) => utc.ToLocalTime().ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
+    // --- Filter ------------------------------------------------------------------
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await base.OnParametersSetAsync();
+        if (_customers is null)
+            _customers = await CustomerService.GetCustomersAsync();
+    }
+
+    /// <summary>Client-side filter over the loaded list; empty customer/status/kind sets pass all rows through.</summary>
+    private List<InvoiceListEntryDto> FilteredInvoices
+    {
+        get
+        {
+            if (_invoices is null)
+                return [];
+
+            return _invoices
+                .Where(i => _customerFilters.Count == 0 || (i.CustomerId is { } customerId && _customerFilters.Contains(customerId)))
+                .Where(i => _statusFilters.Count == 0 || _statusFilters.Contains(i.Status))
+                .Where(i => _kindFilters.Count == 0 || _kindFilters.Contains(i.Kind))
+                .ToList();
+        }
+    }
+
+    private void ToggleStatusFilter(InvoiceStatus status)
+    {
+        if (!_statusFilters.Add(status))
+            _statusFilters.Remove(status);
+    }
+
+    private void ToggleKindFilter(InvoiceKind kind)
+    {
+        if (!_kindFilters.Add(kind))
+            _kindFilters.Remove(kind);
+    }
+
+    private void ToggleCustomerFilter(Guid customerId)
+    {
+        if (!_customerFilters.Add(customerId))
+            _customerFilters.Remove(customerId);
+    }
+
+    private bool AnyFilterActive => _customerFilters.Count > 0 || _statusFilters.Count > 0 || _kindFilters.Count > 0;
+
+    private void ClearFilters()
+    {
+        _customerFilters.Clear();
+        _statusFilters.Clear();
+        _kindFilters.Clear();
+    }
 
     // --- Delete ------------------------------------------------------------------
 
@@ -224,56 +284,112 @@
     }
     else
     {
+        List<InvoiceListEntryDto> filteredInvoices = FilteredInvoices;
+
+        <div class="inv-toolbar d-flex align-items-center flex-wrap gap-2">
+            <span class="d-inline-flex align-items-center flex-wrap gap-1">
+                <span class="inv-toolbar-label">Customer</span>
+                @foreach (CustomerDto customer in _customers ?? [])
+                {
+                    <span class="badge rounded-pill filter-toggle @(_customerFilters.Contains(customer.Id) ? "checked" : "")"
+                          @onclick="() => ToggleCustomerFilter(customer.Id)">
+                        @customer.ShortName
+                    </span>
+                }
+            </span>
+
+            <span class="d-inline-flex align-items-center flex-wrap gap-1">
+                <span class="inv-toolbar-label">Status</span>
+                @foreach (InvoiceStatus status in Enum.GetValues<InvoiceStatus>())
+                {
+                    <span class="badge rounded-pill filter-toggle @(_statusFilters.Contains(status) ? "checked" : "")"
+                          @onclick="() => ToggleStatusFilter(status)">
+                        @status
+                    </span>
+                }
+            </span>
+
+            <span class="d-inline-flex align-items-center flex-wrap gap-1">
+                <span class="inv-toolbar-label">Kind</span>
+                @foreach (InvoiceKind kind in Enum.GetValues<InvoiceKind>())
+                {
+                    <span class="badge rounded-pill filter-toggle @(_kindFilters.Contains(kind) ? "checked" : "")"
+                          @onclick="() => ToggleKindFilter(kind)">
+                        @InvoiceUiHelpers.KindLabel(kind)
+                    </span>
+                }
+            </span>
+
+            @if (AnyFilterActive)
+            {
+                <span class="filter-badge" title="Clear all filters" @onclick="ClearFilters">
+                    <span>Clear filters</span>
+                    <span class="btn-filter btn-filter-remove material-symbols-rounded">close</span>
+                </span>
+            }
+        </div>
+
         <div class="card">
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead>
-                        <tr>
-                            <th></th>
-                            <th>Title</th>
-                            <th>Number</th>
-                            <th>Buyer</th>
-                            <th>Kind</th>
-                            <th>Status</th>
-                            <th class="text-end">Grand total</th>
-                            <th>Created</th>
-                            <th></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (InvoiceListEntryDto invoice in _invoices)
-                        {
-                            <tr class="@(_selectedIds.Contains(invoice.Id) ? "selected" : "")">
-                                <td>
-                                    <input type="checkbox"
-                                           disabled="@(invoice.Status != InvoiceStatus.Draft)"
-                                           checked="@_selectedIds.Contains(invoice.Id)"
-                                           @onchange="args => ToggleSelection(invoice.Id, (bool)(args.Value ?? false))" />
-                                </td>
-                                <td>@(invoice.Title.Length > 0 ? invoice.Title : "—")</td>
-                                <td>
-                                    <a href="@(RouteTo<InvoicePage>("Id", invoice.Id))" class="font-monospace">
-                                        @(invoice.Number ?? "—")
-                                    </a>
-                                </td>
-                                <td>@invoice.BuyerName</td>
-                                <td>@InvoiceUiHelpers.KindLabel(invoice.Kind)</td>
-                                <td><span class="badge @InvoiceUiHelpers.StatusBadgeClass(invoice.Status)">@invoice.Status</span></td>
-                                <td class="text-end">@(invoice.GrandTotalAmount is { } total
-                                    ? InvoiceUiHelpers.FormatAmount(total, invoice.Currency)
-                                    : "—")</td>
-                                <td>@CreatedDate(invoice.CreatedAtUtc)</td>
-                                <td>
-                                    <HxButton Icon="BootstrapIcon.Trash" Outline="true" Color="ThemeColor.Danger" Size="ButtonSize.Small"
-                                              Disabled="@(invoice.Status != InvoiceStatus.Draft)"
-                                              Tooltip="@(invoice.Status == InvoiceStatus.Draft ? "Delete this draft invoice." : "Only draft invoices can be deleted.")"
-                                              OnClick="@(() => BtnDeleteInvoiceOnClick(invoice))" />
-                                </td>
+            @if (filteredInvoices.Count == 0)
+            {
+                <div class="card-body text-center">
+                    <span class="material-symbols-rounded d-block mb-2" style="font-size: 40px; color: #adb5bd;">receipt_long</span>
+                    <h5>No matching invoices</h5>
+                    <p class="text-muted mb-0">No invoices match the current filters.</p>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th></th>
+                                <th>Title</th>
+                                <th>Number</th>
+                                <th>Buyer</th>
+                                <th>Kind</th>
+                                <th>Status</th>
+                                <th class="text-end">Grand total</th>
+                                <th>Created</th>
+                                <th></th>
                             </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
+                        </thead>
+                        <tbody>
+                            @foreach (InvoiceListEntryDto invoice in filteredInvoices)
+                            {
+                                <tr class="@(_selectedIds.Contains(invoice.Id) ? "selected" : "")">
+                                    <td>
+                                        <input type="checkbox"
+                                               disabled="@(invoice.Status != InvoiceStatus.Draft)"
+                                               checked="@_selectedIds.Contains(invoice.Id)"
+                                               @onchange="args => ToggleSelection(invoice.Id, (bool)(args.Value ?? false))" />
+                                    </td>
+                                    <td>@(invoice.Title.Length > 0 ? invoice.Title : "—")</td>
+                                    <td>
+                                        <a href="@(RouteTo<InvoicePage>("Id", invoice.Id))" class="font-monospace">
+                                            @(invoice.Number ?? "—")
+                                        </a>
+                                    </td>
+                                    <td>@invoice.BuyerName</td>
+                                    <td>@InvoiceUiHelpers.KindLabel(invoice.Kind)</td>
+                                    <td><span class="badge @InvoiceUiHelpers.StatusBadgeClass(invoice.Status)">@invoice.Status</span></td>
+                                    <td class="text-end">@(invoice.GrandTotalAmount is { } total
+                                        ? InvoiceUiHelpers.FormatAmount(total, invoice.Currency)
+                                        : "—")</td>
+                                    <td>@CreatedDate(invoice.CreatedAtUtc)</td>
+                                    <td>
+                                        <HxButton Icon="BootstrapIcon.Trash" Outline="true" Color="ThemeColor.Danger" Size="ButtonSize.Small"
+                                                  Disabled="@(invoice.Status != InvoiceStatus.Draft)"
+                                                  Tooltip="@(invoice.Status == InvoiceStatus.Draft ? "Delete this draft invoice." : "Only draft invoices can be deleted.")"
+                                                  OnClick="@(() => BtnDeleteInvoiceOnClick(invoice))" />
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
         </div>
     }
 

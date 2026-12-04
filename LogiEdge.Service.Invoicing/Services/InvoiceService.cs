@@ -225,6 +225,7 @@ public class InvoiceService(
                 Status = i.Status,
                 Number = i.Number,
                 Title = i.Title,
+                CustomerId = i.CustomerId,
                 IssuedAtUtc = i.IssuedAtUtc,
                 BuyerName = i.BuyerName,
                 Currency = i.Currency,

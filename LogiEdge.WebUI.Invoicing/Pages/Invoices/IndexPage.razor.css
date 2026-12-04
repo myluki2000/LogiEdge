@@ -7,3 +7,88 @@
 .invoices-index-page tbody tr.selected:hover {
     background-color: #dbe9f9;
 }
+
+/* Filter toolbar above the table (mirrors the warehouse item-table .wit-toolbar) */
+
+.inv-toolbar {
+    margin-bottom: 6px;
+}
+
+.inv-toolbar-label {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--bs-secondary-color, #6c757d);
+}
+
+/* Filter badge pill (used by the clear-filters button; mirrors warehouse PropertyFilterBadgeComponent) */
+
+.filter-badge {
+    border-style: solid;
+    border-width: 1px;
+    border-color: #c5cdfd;
+    color: var(--bs-gray-800);
+    cursor: pointer;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    padding: 0.05rem 0.3rem 0.05rem 0.55rem;
+    margin: 2px 0;
+    display: inline-flex;
+    align-items: center;
+    border-radius: 50px;
+    font-weight: 400;
+    user-select: none;
+}
+
+.filter-badge .btn-filter {
+    cursor: pointer;
+    font-size: 1.1em;
+    line-height: 1;
+    padding: 1px 2px;
+    margin-left: 2px;
+    border-radius: 50%;
+    filter: grayscale(40%);
+}
+
+.filter-badge .btn-filter:hover {
+    background-color: var(--bs-gray-500);
+    filter: grayscale(0%);
+}
+
+.filter-badge .btn-filter-remove {
+    color: var(--bs-red);
+}
+
+/* Status/kind toggle pills (mirrors warehouse BadgeCheckboxComponent .badge.checked) */
+
+.filter-toggle {
+    border-style: solid;
+    border-width: 1px;
+    border-color: #c5cdfd;
+    color: var(--bs-gray-800);
+    cursor: pointer;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    padding: 0.05rem 0.55rem;
+    margin: 2px 0;
+    display: inline-flex;
+    align-items: center;
+    border-radius: 50px;
+    font-weight: 400;
+    user-select: none;
+}
+
+.filter-toggle:hover {
+    background-color: #f1f3f5;
+}
+
+.filter-toggle.checked {
+    color: var(--bs-gray-900);
+    border-color: transparent;
+    background: linear-gradient(135deg, rgba(222, 213, 242, 1) 0%, rgba(157, 142, 230, 1) 70%);
+}
+
+.filter-toggle.checked:hover {
+    background: linear-gradient(135deg, rgba(210, 200, 238, 1) 0%, rgba(146, 130, 224, 1) 70%);
+}
