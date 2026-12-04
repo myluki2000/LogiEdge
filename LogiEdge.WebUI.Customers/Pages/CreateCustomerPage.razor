@@ -2,6 +2,7 @@
 
 @using LogiEdge.CustomerService.Dto
 @using LogiEdge.CustomerService.Services
+@using LogiEdge.Shared.Utility
 @using LogiEdge.WebUI.Shared.Shared
 @using System.Text.RegularExpressions
 
@@ -20,7 +21,7 @@
     private string _billingHouseNumber = string.Empty;
     private string _billingZipCode = string.Empty;
     private string _billingCity = string.Empty;
-    private string _billingCountry = string.Empty;
+    private string _billingCountry = "DE";
 
     private string? _feedbackError;
 
@@ -74,6 +75,15 @@
     }
 
     private static string? NullIfEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    /// <summary>Country dropdown options; an unknown stored code (e.g. legacy data) stays selectable.</summary>
+    private static List<(string Code, string Name)> CountryOptions(string? current)
+    {
+        List<(string Code, string Name)> options = [.. CountryCodes.Options];
+        if (!string.IsNullOrWhiteSpace(current) && !options.Any(o => o.Code == current))
+            options.Add((current!.Trim(), current.Trim() + " (other)"));
+        return options;
+    }
 }
 
 <div class="create-customer-page">
@@ -134,8 +144,13 @@
                     <HxInputText @bind-Value="_billingCity" Placeholder="e.g. Berlin" />
                 </div>
                 <div class="col-md-5">
-                    <label class="form-label">Country</label>
-                    <HxInputText @bind-Value="_billingCountry" Placeholder="e.g. Germany" />
+                    <label class="form-label">Country (ISO code)</label>
+                    <InputSelect @bind-Value="_billingCountry" class="form-select">
+                        @foreach ((string isoCode, string name) in CountryOptions(_billingCountry))
+                        {
+                            <option value="@isoCode">@name (@isoCode)</option>
+                        }
+                    </InputSelect>
                 </div>
             </div>
 

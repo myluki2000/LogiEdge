@@ -2,6 +2,7 @@
 
 @using LogiEdge.CustomerService.Dto
 @using LogiEdge.CustomerService.Services
+@using LogiEdge.Shared.Utility
 @using LogiEdge.WebUI.Shared.Shared
 
 @inject CustomerManagementService CustomerService
@@ -142,6 +143,22 @@
 
     private static string? NullIfEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
+    /// <summary>Country dropdown options; an unknown stored code (e.g. legacy data) stays selectable.</summary>
+    private static List<(string Code, string Name)> CountryOptions(string? current)
+    {
+        List<(string Code, string Name)> options = [.. CountryCodes.Options];
+        if (!string.IsNullOrWhiteSpace(current) && !options.Any(o => o.Code == current))
+            options.Add((current!.Trim(), current.Trim() + " (other)"));
+        return options;
+    }
+
+    /// <summary>Stored ISO country code with its display name, e.g. "DE (Deutschland)".</summary>
+    private static string CountryDisplay(string? code)
+    {
+        string? name = CountryCodes.NameFor(code);
+        return name == null ? code ?? string.Empty : $"{code} ({name})";
+    }
+
     private bool HasBillingChanges
     {
         get
@@ -169,7 +186,7 @@
         _billingHouseNumber = billing?.HouseNumber ?? string.Empty;
         _billingZipCode = billing?.ZipCode ?? string.Empty;
         _billingCity = billing?.City ?? string.Empty;
-        _billingCountry = billing?.Country ?? string.Empty;
+        _billingCountry = string.IsNullOrWhiteSpace(billing?.Country) ? "DE" : billing!.Country;
     }
 
     private AddressDto? BuildBillingAddress()
@@ -277,7 +294,7 @@
         _newDeliveryHouseNumber = string.Empty;
         _newDeliveryZipCode = string.Empty;
         _newDeliveryCity = string.Empty;
-        _newDeliveryCountry = string.Empty;
+        _newDeliveryCountry = "DE";
     }
 
     private void ClearEditFields()
@@ -575,8 +592,13 @@ else
                                 <HxInputText @bind-Value="_billingCity" Placeholder="e.g. Berlin" />
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label">Country</label>
-                                <HxInputText @bind-Value="_billingCountry" Placeholder="e.g. Germany" />
+                                <label class="form-label">Country (ISO code)</label>
+                                <InputSelect @bind-Value="_billingCountry" class="form-select">
+                                    @foreach ((string isoCode, string name) in CountryOptions(_billingCountry))
+                                    {
+                                        <option value="@isoCode">@name (@isoCode)</option>
+                                    }
+                                </InputSelect>
                             </div>
                         </div>
 
@@ -648,8 +670,13 @@ else
                                         <HxInputText @bind-Value="_newDeliveryCity" Placeholder="e.g. Berlin" />
                                     </div>
                                     <div class="col-md-4">
-                                        <label class="form-label">Country</label>
-                                        <HxInputText @bind-Value="_newDeliveryCountry" Placeholder="e.g. Germany" />
+                                        <label class="form-label">Country (ISO code)</label>
+                                        <InputSelect @bind-Value="_newDeliveryCountry" class="form-select">
+                                            @foreach ((string isoCode, string name) in CountryOptions(_newDeliveryCountry))
+                                            {
+                                                <option value="@isoCode">@name (@isoCode)</option>
+                                            }
+                                        </InputSelect>
                                     </div>
                                 </div>
                                 <div class="d-flex gap-2 customer-form-actions mt-3">
@@ -702,8 +729,13 @@ else
                                             <HxInputText @bind-Value="_editCity" Placeholder="e.g. Berlin" />
                                         </div>
                                         <div class="col-md-4">
-                                            <label class="form-label">Country</label>
-                                            <HxInputText @bind-Value="_editCountry" Placeholder="e.g. Germany" />
+                                            <label class="form-label">Country (ISO code)</label>
+                                            <InputSelect @bind-Value="_editCountry" class="form-select">
+                                                @foreach ((string isoCode, string name) in CountryOptions(_editCountry))
+                                                {
+                                                    <option value="@isoCode">@name (@isoCode)</option>
+                                                }
+                                            </InputSelect>
                                         </div>
                                     </div>
                                     <div class="d-flex gap-2 customer-form-actions mt-3">
@@ -750,7 +782,7 @@ else
                                             </HxButton>
                                         </div>
                                     </div>
-                                    <div class="text-muted small mt-1">@address.ZipCode @address.City, @address.Country</div>
+                                    <div class="text-muted small mt-1">@address.ZipCode @address.City, @CountryDisplay(address.Country)</div>
                                 </div>
                             }
                         }

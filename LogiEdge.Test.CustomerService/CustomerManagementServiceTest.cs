@@ -42,6 +42,25 @@ namespace LogiEdge.Test.CustomerService
         }
 
         [Fact]
+        public async Task CreateCustomer_WithIsoCountryCode_RoundTripsThroughGetCustomerByIdAsync()
+        {
+            AddressDto billing = new()
+            {
+                Street = "Main Street",
+                ZipCode = "10115",
+                City = "Berlin",
+                Country = "DE",
+            };
+
+            CustomerDto customer = await _service.CreateCustomer("Iso Code Co.", "ISO", "ISOC", billingAddress: billing);
+
+            CustomerDto? reloaded = await _service.GetCustomerByIdAsync(customer.Id);
+
+            Assert.NotNull(reloaded!.BillingAddress);
+            Assert.Equal("DE", reloaded.BillingAddress!.Country);
+        }
+
+        [Fact]
         public async Task UpdateCustomer_RenamesBothNames_KeepsAbbreviation()
         {
             CustomerDto customer = await _service.CreateCustomer("Old Canonical Name", "Old Short Name", "UPD");

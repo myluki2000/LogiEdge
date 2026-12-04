@@ -1,5 +1,6 @@
 using System.Globalization;
 using LogiEdge.Service.Invoicing.Data;
+using LogiEdge.Shared.Utility;
 
 namespace LogiEdge.WebUI.Invoicing.Components
 {
@@ -113,43 +114,8 @@ namespace LogiEdge.WebUI.Invoicing.Components
 
         public static string KindLabel(InvoiceKind kind) => kind == InvoiceKind.CreditNote ? "Credit note" : "Invoice";
 
-        /// <summary>ISO 3166-1 alpha-2 options for the manual country override (mirrors Utility/CountryCodes).</summary>
-        public static readonly (string Code, string Name)[] CountryOptions =
-        [
-            ("DE", "Germany"),
-            ("AT", "Austria"),
-            ("CH", "Switzerland"),
-            ("NL", "Netherlands"),
-            ("BE", "Belgium"),
-            ("FR", "France"),
-            ("LU", "Luxembourg"),
-            ("IT", "Italy"),
-            ("ES", "Spain"),
-            ("PL", "Poland"),
-            ("CZ", "Czechia"),
-            ("SK", "Slovakia"),
-            ("HU", "Hungary"),
-            ("RO", "Romania"),
-            ("BG", "Bulgaria"),
-            ("SI", "Slovenia"),
-            ("HR", "Croatia"),
-            ("RS", "Serbia"),
-            ("BA", "Bosnia and Herzegovina"),
-            ("ME", "Montenegro"),
-            ("MK", "North Macedonia"),
-            ("AL", "Albania"),
-            ("GR", "Greece"),
-            ("PT", "Portugal"),
-            ("DK", "Denmark"),
-            ("SE", "Sweden"),
-            ("NO", "Norway"),
-            ("FI", "Finland"),
-            ("IS", "Iceland"),
-            ("LI", "Liechtenstein"),
-            ("IE", "Ireland"),
-            ("GB", "United Kingdom"),
-            ("XX", "Foreign country (non-EU)"),
-        ];
+        /// <summary>ISO 3166-1 alpha-2 options for the manual country override (backed by the shared CountryCodes resolver).</summary>
+        public static readonly (string Code, string Name)[] CountryOptions = [.. CountryCodes.Options];
 
         /// <summary>Country select options, including a value not present in the static list (e.g. legacy data).</summary>
         public static List<(string Code, string Name)> CountryOptionsIncluding(string? current)

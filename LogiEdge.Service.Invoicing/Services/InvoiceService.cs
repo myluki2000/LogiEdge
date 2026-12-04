@@ -4,7 +4,7 @@ using LogiEdge.Service.Invoicing.Calculation;
 using LogiEdge.Service.Invoicing.Data;
 using LogiEdge.Service.Invoicing.Dto;
 using LogiEdge.Service.Invoicing.Persistence;
-using LogiEdge.Service.Invoicing.Utility;
+using LogiEdge.Shared.Utility;
 using Microsoft.EntityFrameworkCore;
 
 namespace LogiEdge.Service.Invoicing.Services;
