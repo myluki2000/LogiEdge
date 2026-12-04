@@ -152,10 +152,10 @@
         return options;
     }
 
-    /// <summary>Stored ISO country code with its display name, e.g. "DE (Deutschland)".</summary>
+    /// <summary>Stored ISO country code with its display name, e.g. "DE (Germany)".</summary>
     private static string CountryDisplay(string? code)
     {
-        string? name = CountryCodes.NameFor(code);
+        string? name = CountryCodes.DisplayName(code);
         return name == null ? code ?? string.Empty : $"{code} ({name})";
     }
 
