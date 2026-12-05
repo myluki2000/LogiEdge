@@ -62,6 +62,9 @@ public class UpdateInvoiceRequest
 
 public class InvoiceLineUpdateDto
 {
+    /// <summary>Stable line key supplied by the editor: existing invoice lines are updated in place, unknown ids are created with this id.</summary>
+    public required Guid Id { get; set; }
+
     public required string Description { get; set; }
     public string? Detail { get; set; }
     public decimal Quantity { get; set; } = 1m;

@@ -238,7 +238,7 @@ public class InvoiceIssuingServiceTests : IAsyncLifetime
             BuyerCountryCode = created.BuyerCountryCode,
             BuyerVatId = created.BuyerVatId,
             PerformanceDate = new DateOnly(2026, 11, 18),
-            Lines = [new() { Description = "Regal R1", Quantity = 2m, NetUnitPrice = 1000m, VatRate = 19m }],
+            Lines = [new() { Id = Guid.NewGuid(), Description = "Regal R1", Quantity = 2m, NetUnitPrice = 1000m, VatRate = 19m }],
         });
 
         return created.Id;
@@ -272,6 +272,7 @@ public class InvoiceIssuingServiceTests : IAsyncLifetime
             [
                 new()
                 {
+                    Id = Guid.NewGuid(),
                     Description = "Regal R1",
                     Quantity = 2m,
                     NetUnitPrice = 1000m,

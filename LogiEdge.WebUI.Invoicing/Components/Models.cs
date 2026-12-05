@@ -10,18 +10,56 @@ namespace LogiEdge.WebUI.Invoicing.Components
         /// <summary>Stable UI key: the server line id once saved, a fresh Guid while unsaved.</summary>
         public Guid Key { get; init; } = Guid.NewGuid();
 
-        /// <summary>Raised when a totals-relevant value changes (wired by the editor to recompute live totals).</summary>
+        /// <summary>Raised whenever any editable property changes (wired by the editor to recompute live totals and enqueue an auto-save).</summary>
         public Action? Changed { get; set; }
 
         private decimal _quantity = 1m;
         private decimal _netUnitPrice;
         private decimal _vatRate = 19m;
+        private string _description = string.Empty;
+        private string? _detail;
+        private DateOnly? _performanceDate;
+        private string _unitCode = "H87";
 
-        public string Description { get; set; } = string.Empty;
-        public string? Detail { get; set; }
+        public string Description
+        {
+            get => _description;
+            set
+            {
+                if (_description != value)
+                {
+                    _description = value ?? string.Empty;
+                    Changed?.Invoke();
+                }
+            }
+        }
+
+        public string? Detail
+        {
+            get => _detail;
+            set
+            {
+                if (_detail != value)
+                {
+                    _detail = value;
+                    Changed?.Invoke();
+                }
+            }
+        }
 
         /// <summary>Optional line-level performance date (Leistungsdatum); emitted as Factur-X BT-X-85 when set.</summary>
-        public DateOnly? PerformanceDate { get; set; }
+        public DateOnly? PerformanceDate
+        {
+            get => _performanceDate;
+            set
+            {
+                if (_performanceDate != value)
+                {
+                    _performanceDate = value;
+                    Changed?.Invoke();
+                }
+            }
+        }
 
         public decimal Quantity
         {
@@ -36,7 +74,18 @@ namespace LogiEdge.WebUI.Invoicing.Components
             }
         }
 
-        public string UnitCode { get; set; } = "H87";
+        public string UnitCode
+        {
+            get => _unitCode;
+            set
+            {
+                if (_unitCode != value)
+                {
+                    _unitCode = value ?? string.Empty;
+                    Changed?.Invoke();
+                }
+            }
+        }
 
         public decimal NetUnitPrice
         {

@@ -163,7 +163,7 @@ else
                 }
 
                 <div class="d-flex align-items-center gap-2 flex-wrap inv-actions">
-                    <DebouncerComponent @ref="_debouncer" DelayMilliseconds="1000" class="inv-save-status" />
+                    <DebouncerComponent @ref="_debouncer" DelayMilliseconds="500" class="inv-save-status" />
                     @if (_invoice.Status == InvoiceStatus.Draft)
                     {
                         <HxButton Color="ThemeColor.Danger" Text="Delete" OnClick="DeleteAsync" />
@@ -211,7 +211,7 @@ else
 
             @if (_invoice.Status == InvoiceStatus.Draft)
             {
-                <InvoiceEditorComponent Invoice="_invoice" OnEdited="OnEdited" OnIssued="OnIssued" />
+                <InvoiceEditorComponent Invoice="_invoice" Debouncer="_debouncer" OnEdited="OnEdited" OnIssued="OnIssued" />
             }
             else if (_selectedTab == "invoice")
             {

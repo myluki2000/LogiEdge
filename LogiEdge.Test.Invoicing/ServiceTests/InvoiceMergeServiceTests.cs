@@ -90,7 +90,7 @@ public class InvoiceMergeServiceTests : IAsyncLifetime
 
         // Line-level adjustments do not participate in the comparison.
         InvoiceDto a = await CreateDraftAsync(
-            lines: [new() { Description = "L", NetUnitPrice = 100m, VatRate = 19m, Adjustments = [new() { Percent = 5m, Reason = "Zeilenrabatt" }] }],
+            lines: [new() { Id = Guid.NewGuid(), Description = "L", NetUnitPrice = 100m, VatRate = 19m, Adjustments = [new() { Percent = 5m, Reason = "Zeilenrabatt" }] }],
             documentAdjustments: [DocAdj(AdjustmentType.Allowance, "Rabatt", percent: 10m)]);
         InvoiceDto b = await CreateDraftAsync(
             lines: [Line("L")],
@@ -104,12 +104,12 @@ public class InvoiceMergeServiceTests : IAsyncLifetime
         Guid blockId = Guid.NewGuid();
         InvoiceDto a = await CreateDraftAsync(lines:
         [
-            new() { Description = "A-1", Quantity = 2m, NetUnitPrice = 100m, VatRate = 19m, Adjustments = [new() { Percent = 10m, Reason = "Rabatt A" }] },
+            new() { Id = Guid.NewGuid(), Description = "A-1", Quantity = 2m, NetUnitPrice = 100m, VatRate = 19m, Adjustments = [new() { Percent = 10m, Reason = "Rabatt A" }] },
             Line("A-2", 1, 50m, 7m),
         ]);
         InvoiceDto b = await CreateDraftAsync(lines:
         [
-            new() { Description = "B-1", Quantity = 3m, NetUnitPrice = 10m, VatRate = 19m, BuildingBlockPositionId = blockId },
+            new() { Id = Guid.NewGuid(), Description = "B-1", Quantity = 3m, NetUnitPrice = 10m, VatRate = 19m, BuildingBlockPositionId = blockId },
         ]);
 
         InvoiceDto merged = await invoices.MergeDraftsAsync([a.Id, b.Id]);
@@ -452,7 +452,7 @@ public class InvoiceMergeServiceTests : IAsyncLifetime
     public async Task MergeDrafts_UnknownKeptAdjustmentId_ThrowsArgumentException()
     {
         InvoiceDto a = await CreateDraftAsync(
-            lines: [new() { Description = "A-1", NetUnitPrice = 100m, VatRate = 19m, Adjustments = [new() { Percent = 5m, Reason = "Zeilenrabatt" }] }],
+            lines: [new() { Id = Guid.NewGuid(), Description = "A-1", NetUnitPrice = 100m, VatRate = 19m, Adjustments = [new() { Percent = 5m, Reason = "Zeilenrabatt" }] }],
             documentAdjustments: [DocAdj(AdjustmentType.Allowance, "Rabatt", percent: 10m)]);
         InvoiceDto b = await CreateDraftAsync(lines: [Line("B-1")]);
 
@@ -470,6 +470,7 @@ public class InvoiceMergeServiceTests : IAsyncLifetime
 
     private static InvoiceLineUpdateDto Line(string description, decimal quantity = 1m, decimal netUnitPrice = 100m, decimal vatRate = 19m) => new()
     {
+        Id = Guid.NewGuid(),
         Description = description,
         Quantity = quantity,
         NetUnitPrice = netUnitPrice,

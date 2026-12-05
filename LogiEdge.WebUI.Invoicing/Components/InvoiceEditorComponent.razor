@@ -2,6 +2,7 @@
 @using LogiEdge.Service.Invoicing.Data
 @using LogiEdge.Service.Invoicing.Dto
 @using LogiEdge.Service.Invoicing.Services
+@using LogiEdge.WebUI.Shared.Components
 @using System.Text.RegularExpressions
 
 @inject InvoiceService InvoiceService
@@ -26,27 +27,27 @@
             <div class="row g-3">
                 <div class="col-md-6">
                     <label class="form-label">Name</label>
-                    <InputText @bind-Value="_buyerName" class="form-control" Placeholder="Buyer name (required)" />
+                    <InputText @bind-Value="_buyerName" class="form-control" Placeholder="Buyer name (required before issuing)" @oninput="@(() => DebounceSave())" />
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">Street</label>
-                    <InputText @bind-Value="_buyerStreet" class="form-control" Placeholder="Street (required)" />
+                    <InputText @bind-Value="_buyerStreet" class="form-control" Placeholder="Street (required before issuing)" @oninput="@(() => DebounceSave())" />
                 </div>
                 <div class="col-md-2">
                     <label class="form-label">House number</label>
-                    <InputText @bind-Value="_buyerHouseNumber" class="form-control" Placeholder="e.g. 12" />
+                    <InputText @bind-Value="_buyerHouseNumber" class="form-control" Placeholder="e.g. 12" @oninput="@(() => DebounceSave())" />
                 </div>
                 <div class="col-md-2">
                     <label class="form-label">Zip code</label>
-                    <InputText @bind-Value="_buyerZipCode" class="form-control" Placeholder="Zip (required)" />
+                    <InputText @bind-Value="_buyerZipCode" class="form-control" Placeholder="Zip (required before issuing)" @oninput="@(() => DebounceSave())" />
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">City</label>
-                    <InputText @bind-Value="_buyerCity" class="form-control" Placeholder="City (required)" />
+                    <InputText @bind-Value="_buyerCity" class="form-control" Placeholder="City (required before issuing)" @oninput="@(() => DebounceSave())" />
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Country (ISO code)</label>
-                    <InputSelect @bind-Value="_buyerCountryCode" class="form-select">
+                    <InputSelect @bind-Value="_buyerCountryCode" class="form-select" @onchange="@(() => DebounceSave())">
                         @foreach ((string isoCode, string name) in InvoiceUiHelpers.CountryOptionsIncluding(_buyerCountryCode))
                         {
                             <option value="@isoCode">@name (@isoCode)</option>
@@ -55,7 +56,7 @@
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">VAT ID</label>
-                    <InputText @bind-Value="_buyerVatId" class="form-control" Placeholder="e.g. DE123456789" />
+                    <InputText @bind-Value="_buyerVatId" class="form-control" Placeholder="e.g. DE123456789" @oninput="@(() => DebounceSave())" />
                 </div>
             </div>
         </div>
@@ -68,40 +69,40 @@
             <div class="row g-3">
                 <div class="col-md-4">
                     <label class="form-label">Order reference</label>
-                    <InputText @bind-Value="_orderReference" class="form-control" Placeholder="Buyer order reference (BT-92)" />
+                    <InputText @bind-Value="_orderReference" class="form-control" Placeholder="Buyer order reference (BT-92)" @oninput="@(() => DebounceSave())" />
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">Performance date</label>
-                    <InputDate @bind-Value="_performanceDate" class="form-control" />
+                    <InputDate @bind-Value="_performanceDate" class="form-control" @oninput="@(() => DebounceSave())" @onchange="@(() => DebounceSave())" />
                     <div class="form-text">Service or delivery date (BT-72); required before issuing.</div>
                 </div>
                 @if (Invoice.Kind == InvoiceKind.CreditNote)
                 {
                     <div class="col-md-4">
                         <label class="form-label">Original invoice number</label>
-                        <InputText @bind-Value="_originalInvoiceNumber" class="form-control" Placeholder="Number of the original invoice (BT-25)" />
+                        <InputText @bind-Value="_originalInvoiceNumber" class="form-control" Placeholder="Number of the original invoice (BT-25)" @oninput="@(() => DebounceSave())" />
                     </div>
                 }
             </div>
             <div class="row g-3">
                 <div class="col-md-4">
                     <label class="form-label">Payment means</label>
-                    <InputText @bind-Value="_paymentMeansCode" class="form-control" Placeholder="e.g. 58" />
+                    <InputText @bind-Value="_paymentMeansCode" class="form-control" Placeholder="e.g. 58" @oninput="@(() => DebounceSave())" />
                     <div class="form-text">UN/ECE 51 code: 58 = credit transfer, 30 = cash.</div>
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">Prepaid (@Invoice.Currency)</label>
-                    <InputNumber @bind-Value="PrepaidAmount" Step="0.01" class="form-control" />
+                    <InputNumber @bind-Value="PrepaidAmount" Step="0.01" class="form-control" @oninput="@(() => DebounceSave())" @onchange="@(() => DebounceSave())" />
                 </div>
             </div>
             <div class="row g-3">
                 <div class="col-12">
                     <label class="form-label">Payment terms</label>
-                    <InputText @bind-Value="_paymentTermsText" class="form-control" Placeholder='e.g. "Payable within 30 days net"' />
+                    <InputText @bind-Value="_paymentTermsText" class="form-control" Placeholder='e.g. "Payable within 30 days net"' @oninput="@(() => DebounceSave())" />
                 </div>
                 <div class="col-12">
                     <label class="form-label">Notes</label>
-                    <InputTextArea @bind-Value="_notes" rows="2" class="form-control" Placeholder="Free-text notes (BT-22)" />
+                    <InputTextArea @bind-Value="_notes" rows="2" class="form-control" Placeholder="Free-text notes (BT-22)" @oninput="@(() => DebounceSave())" />
                 </div>
             </div>
         </div>
@@ -243,7 +244,7 @@
         <div class="card-body">
             <AdjustmentEditorSection Adjustments="_documentAdjustments"
                                      ShowVatRateField="true"
-                                     OnChanged="@(_ => RecomputeTotals())"
+                                     OnChanged="@(_ => { RecomputeTotals(); DebounceSave(); })"
                                      OnInsertFromBlockClick="() => OpenAdjustmentBlocksAsync(null)" />
         </div>
     </div>
@@ -253,7 +254,6 @@
 
     <!-- Actions -->
     <div class="d-flex gap-2 flex-wrap mt-4">
-        <HxButton Color="ThemeColor.Primary" Text="Save" OnClick="SaveAsync" />
         <HxButton Color="ThemeColor.Success" Text="Generate & issue" Enabled="@(!_issuing)" OnClick="IssueAsync" />
     </div>
     @if (_issueError is not null)
@@ -331,7 +331,7 @@
             {
                 <AdjustmentEditorSection Adjustments="line.Adjustments"
                                          AllowEditing="true"
-                                         OnChanged="@(_ => RecomputeTotals())" />
+                                         OnChanged="@(_ => { RecomputeTotals(); DebounceSave(); })" />
 
                 <div class="border rounded p-2 mt-3">
                     <h6 class="mb-2">From building blocks</h6>
@@ -542,8 +542,16 @@
     /// <summary>Raised after a successful issue (the page switches to the read-only view with artifacts).</summary>
     [Parameter] public EventCallback<InvoiceIssueResult> OnIssued { get; set; }
 
+    /// <summary>Shared debouncer owned by the page: auto-saves are enqueued here; explicit saves, block inserts and issue flush it first.</summary>
+    [Parameter] public required DebouncerComponent Debouncer { get; set; }
+
     private InvoiceDto? _initializedFrom;
     private HashSet<Guid> _savedLineKeys = [];
+
+    // Auto-save bookkeeping: the state version is bumped on every edit; a queued persist only writes when the
+    // version has advanced past the last successful persist, so duplicate queued actions become no-ops.
+    private int _stateVersion;
+    private int _lastPersistedVersion = -1;
 
     // Buyer snapshot.
     private string _buyerName = string.Empty;
@@ -618,6 +626,7 @@
     // column all derive from it.
     private Guid? _dragLineKey;
     private int? _dropZoneIndex;
+    private bool _orderDirty;
 
     private static readonly Regex LinePositionPattern = new("Line at position (\\d+)", RegexOptions.Compiled);
 
@@ -665,7 +674,7 @@
                         .Select(ToAdjustmentEditModel)
                         .ToList(),
                 };
-                model.Changed = RecomputeTotals;
+                model.Changed = OnLineModelChanged;
                 return model;
             })
             .ToList();
@@ -677,6 +686,7 @@
 
         _savedLineKeys = [.. dto.Lines.Select(line => line.Id)];
         _initializedFrom = dto;
+        _lastPersistedVersion = _stateVersion; // state was just rebuilt from server truth — nothing pending
         RecomputeTotals();
     }
 
@@ -786,15 +796,17 @@
 
     private void AddLine()
     {
-        InvoiceLineEditModel line = new() { Changed = RecomputeTotals };
+        InvoiceLineEditModel line = new() { Changed = OnLineModelChanged };
         _lines.Add(line);
         RecomputeTotals();
+        DebounceSave(); // structural change: no property of the new model fired yet
     }
 
     private void RemoveLine(InvoiceLineEditModel line)
     {
         _lines.Remove(line);
         RecomputeTotals();
+        DebounceSave();
     }
 
     // --- Drag & drop reordering --------------------------------------------------
@@ -827,6 +839,7 @@
         InvoiceLineEditModel dragged = _lines[fromIndex];
         _lines.RemoveAt(fromIndex);
         _lines.Insert(targetIndex, dragged);
+        _orderDirty = true; // persist once at drag end — never per hover
         RecomputeTotals(); // positions feed the engine ("Line at position N") and per-line amounts
     }
 
@@ -834,12 +847,17 @@
     {
         _dragLineKey = null;
         _dropZoneIndex = null;
+
+        if (_orderDirty)
+        {
+            _orderDirty = false;
+            DebounceSave();
+        }
     }
 
     private void SetLineVatRate(InvoiceLineEditModel line, decimal rate)
     {
         line.VatRate = rate;
-        RecomputeTotals();
     }
 
     private static string VatQuickPickClass(decimal quickPick, decimal current) =>
@@ -862,7 +880,7 @@
         if (_detailLine is not { } line)
             return;
         line.Detail = NullIfEmpty(_detailDraft);
-        RecomputeTotals(); // Detail does not affect the totals, but every model mutation goes through the recalc path.
+        // The assignment fires the model's Changed callback (recompute + auto-save) — "Ok" acts like a keystroke.
         await _detailModal.HideAsync();
     }
 
@@ -887,11 +905,12 @@
 
     /// <summary>Removes one specific adjustment from the band's stack (no modal round-trip). Immediate, without
     /// confirmation — same convention as RemoveLine and AdjustmentEditorSection.RemoveAsync: editor-local edit
-    /// state that is only persisted by "Save".</summary>
+    /// state that is persisted via auto-save.</summary>
     private void RemoveLineAdjustment(InvoiceLineEditModel line, InvoiceAdjustmentEditModel adjustment)
     {
         line.Adjustments.Remove(adjustment);
         RecomputeTotals();
+        DebounceSave();
     }
 
     private string LineAmountText(InvoiceLineEditModel line)
@@ -970,30 +989,48 @@
 
     // --- Save / persist ----------------------------------------------------------
 
-    private async Task SaveAsync()
+    // --- Auto-save ----------------------------------------------------------------
+
+    /// <summary>Called by every line model on any property change: recompute live totals and enqueue an auto-save.</summary>
+    private void OnLineModelChanged()
     {
-        _feedbackSuccess = null;
-        if (!await PersistCurrentStateAsync())
-            return;
-        _feedbackSuccess = "Invoice saved.";
+        RecomputeTotals();
+        DebounceSave();
     }
 
-    /// <summary>Persists the current edit state (full replace). Returns false on failure (error shown).</summary>
+    /// <summary>Enqueues a debounced auto-save of the whole edit state. Duplicate enqueues are cheap: the queued
+    /// action only writes when the state version has advanced past the last successful persist.</summary>
+    private void DebounceSave()
+    {
+        _stateVersion++;
+        // The debouncer may drain on a threadpool thread; marshal the persist back to the renderer.
+        Debouncer.Debounce(() => InvokeAsync(PersistStateAsync));
+    }
+
+    /// <summary>Debounced auto-save action: persists the current edit state unless it is already persisted.</summary>
+    private async Task PersistStateAsync()
+    {
+        int versionAtRun = _stateVersion;
+        if (versionAtRun == _lastPersistedVersion)
+            return;
+
+        if (!await PersistCurrentStateAsync())
+            return; // failure: feedback shown, retried on the next change
+
+        _lastPersistedVersion = versionAtRun;
+    }
+
+    /// <summary>Persists the current edit state and adopts the response without rebuilding the edit models
+    /// (local state stays authoritative; line keys are stable thanks to UpdateAsync syncing by id).
+    /// Returns false on failure (error shown).</summary>
     private async Task<bool> PersistCurrentStateAsync()
     {
         _feedbackError = null;
 
-        if (!ValidateBuyerFields(out string? validationError))
-        {
-            _feedbackError = validationError;
-            StateHasChanged();
-            return false;
-        }
-
         try
         {
             InvoiceDto updated = await InvoiceService.UpdateAsync(Invoice.Id, BuildUpdateRequest());
-            InitializeFrom(updated);
+            AdoptDto(updated);
             await OnEdited.InvokeAsync(updated);
             return true;
         }
@@ -1005,15 +1042,13 @@
         }
     }
 
-    private bool ValidateBuyerFields(out string? error)
+    /// <summary>Adopts a freshly persisted DTO without rebuilding the edit models: only the "initialized from"
+    /// reference and the saved-line key set are refreshed, so the OnParametersSet re-init guard and the unsaved
+    /// badges stay correct while local state (and its line keys) remains authoritative.</summary>
+    private void AdoptDto(InvoiceDto dto)
     {
-        if (string.IsNullOrWhiteSpace(_buyerName)) { error = "Buyer name is required."; return false; }
-        if (string.IsNullOrWhiteSpace(_buyerStreet)) { error = "Buyer street is required."; return false; }
-        if (string.IsNullOrWhiteSpace(_buyerZipCode)) { error = "Buyer zip code is required."; return false; }
-        if (string.IsNullOrWhiteSpace(_buyerCity)) { error = "Buyer city is required."; return false; }
-        if (string.IsNullOrWhiteSpace(_buyerCountryCode)) { error = "Buyer country code is required."; return false; }
-        error = null;
-        return true;
+        _initializedFrom = dto;
+        _savedLineKeys = [.. dto.Lines.Select(line => line.Id)];
     }
 
     private UpdateInvoiceRequest BuildUpdateRequest() => new()
@@ -1035,6 +1070,7 @@
         Lines = _lines
             .Select(line => new InvoiceLineUpdateDto
             {
+                Id = line.Key,
                 Description = line.Description.Trim(),
                 Detail = NullIfEmpty(line.Detail),
                 PerformanceDate = line.PerformanceDate,
@@ -1074,6 +1110,7 @@
 
     private async Task InsertPositionFromBlockAsync(Guid blockId)
     {
+        await Debouncer.FlushAsync(); // queued auto-saves must land before the server-side insert
         if (!await PersistCurrentStateAsync())
             return;
         try
@@ -1120,6 +1157,7 @@
         int? targetPosition = _adjustmentInsertLine is { } target ? _lines.IndexOf(target) + 1 : null;
         int? adjustmentsPosition = _adjustmentsLine is { } open ? _lines.IndexOf(open) + 1 : null;
 
+        await Debouncer.FlushAsync(); // queued auto-saves must land before the server-side insert
         if (!await PersistCurrentStateAsync())
             return;
         try
@@ -1169,7 +1207,8 @@
         StateHasChanged();
         try
         {
-            // Persist unsaved edits first so the issue pipeline works on the latest state.
+            // Let queued auto-saves land, then persist unsaved edits so the issue pipeline works on the latest state.
+            await Debouncer.FlushAsync();
             if (!await PersistCurrentStateAsync())
             {
                 _issuing = false;

@@ -99,11 +99,9 @@ public class InvoiceService(
         await db.SaveChangesAsync();
     }
 
-    /// <summary>Replaces buyer info, lines (renumbered 1..n), adjustments, terms, prepaid and notes. DRAFT only.</summary>
+    /// <summary>Replaces buyer info, terms, prepaid and notes. Lines are synced by id (existing lines updated in place, new lines created with the client-supplied id, missing lines removed); adjustments are replaced wholesale. DRAFT only.</summary>
     public async Task<InvoiceDto> UpdateAsync(Guid id, UpdateInvoiceRequest request)
     {
-        ValidateBuyerFields(request.BuyerName, request.BuyerStreet, request.BuyerZipCode, request.BuyerCity, request.BuyerCountryCode);
-
         List<AdjustmentValueDto> allAdjustments = [.. request.Lines.SelectMany(l => l.Adjustments), .. request.DocumentAdjustments];
         foreach (AdjustmentValueDto adjustment in allAdjustments)
             ValidateSingleAdjustment(adjustment.Amount, adjustment.Percent, $"Adjustment '{adjustment.Reason}'");
@@ -135,31 +133,67 @@ public class InvoiceService(
         invoice.PaymentMeansCode = request.PaymentMeansCode;
         invoice.PrepaidAmount = request.PrepaidAmount;
 
-        // Replace all adjustments (line- and document-level) and lines wholesale.
+        // Replace all adjustments (line- and document-level) wholesale.
         foreach (InvoiceAdjustment existing in invoice.Adjustments)
             db.InvoiceAdjustments.Remove(existing);
         invoice.Adjustments.Clear();
 
-        foreach (InvoiceLine existing in invoice.Lines)
-            db.InvoiceLines.Remove(existing);
-        invoice.Lines.Clear();
+        Dictionary<Guid, InvoiceLine> existingLinesById = invoice.Lines.ToDictionary(line => line.Id);
+        HashSet<Guid> requestedLineIds = request.Lines.Select(line => line.Id).ToHashSet();
+
+        foreach (InvoiceLine existing in invoice.Lines.ToList())
+        {
+            if (!requestedLineIds.Contains(existing.Id))
+            {
+                db.InvoiceLines.Remove(existing);
+                invoice.Lines.Remove(existing);
+            }
+            else
+            {
+                // Adjustments are replaced wholesale; detach the removed entities before new ones are attached.
+                existing.Adjustments.Clear();
+            }
+        }
 
         int position = 1;
         foreach (InvoiceLineUpdateDto lineDto in request.Lines)
         {
-            InvoiceLine line = new()
+            InvoiceLine target;
+            if (existingLinesById.TryGetValue(lineDto.Id, out InvoiceLine? existingLine))
             {
-                Position = position++,
-                Description = lineDto.Description,
-                Detail = lineDto.Detail,
-                Quantity = lineDto.Quantity,
-                UnitCode = lineDto.UnitCode,
-                NetUnitPrice = lineDto.NetUnitPrice,
-                VatRate = lineDto.VatRate,
-                VatCategory = lineDto.VatCategory,
-                PerformanceDate = lineDto.PerformanceDate,
-                BuildingBlockPositionId = lineDto.BuildingBlockPositionId,
-            };
+                target = existingLine;
+                target.Position = position++;
+                target.Description = lineDto.Description;
+                target.Detail = lineDto.Detail;
+                target.Quantity = lineDto.Quantity;
+                target.UnitCode = lineDto.UnitCode;
+                target.NetUnitPrice = lineDto.NetUnitPrice;
+                target.VatRate = lineDto.VatRate;
+                target.VatCategory = lineDto.VatCategory;
+                target.PerformanceDate = lineDto.PerformanceDate;
+                target.BuildingBlockPositionId = lineDto.BuildingBlockPositionId;
+            }
+            else
+            {
+                target = new InvoiceLine
+                {
+                    Id = lineDto.Id,
+                    Position = position++,
+                    Description = lineDto.Description,
+                    Detail = lineDto.Detail,
+                    Quantity = lineDto.Quantity,
+                    UnitCode = lineDto.UnitCode,
+                    NetUnitPrice = lineDto.NetUnitPrice,
+                    VatRate = lineDto.VatRate,
+                    VatCategory = lineDto.VatCategory,
+                    PerformanceDate = lineDto.PerformanceDate,
+                    BuildingBlockPositionId = lineDto.BuildingBlockPositionId,
+                };
+                // Explicit Add: a navigation-only attach would make EF infer Modified from the
+                // non-default client key and UPDATE a row that does not exist yet.
+                db.InvoiceLines.Add(target);
+                invoice.Lines.Add(target);
+            }
 
             foreach (AdjustmentValueDto adjustment in lineDto.Adjustments)
             {
@@ -172,11 +206,9 @@ public class InvoiceService(
                     Percent = adjustment.Percent,
                     Reason = adjustment.Reason,
                 };
-                line.Adjustments.Add(lineAdjustment);
+                target.Adjustments.Add(lineAdjustment);
                 invoice.Adjustments.Add(lineAdjustment);
             }
-
-            invoice.Lines.Add(line);
         }
 
         foreach (AdjustmentValueDto adjustment in request.DocumentAdjustments)
@@ -514,6 +546,17 @@ public class InvoiceService(
 
         if (invoice.PerformanceDate is null)
             throw new InvoiceCalculationException("Performance date is required (set it on the invoice).");
+
+        if (string.IsNullOrWhiteSpace(invoice.BuyerName))
+            throw new InvoiceCalculationException("Buyer name is required (set it in the buyer card).");
+        if (string.IsNullOrWhiteSpace(invoice.BuyerStreet))
+            throw new InvoiceCalculationException("Buyer street is required (set it in the buyer card).");
+        if (string.IsNullOrWhiteSpace(invoice.BuyerZipCode))
+            throw new InvoiceCalculationException("Buyer zip code is required (set it in the buyer card).");
+        if (string.IsNullOrWhiteSpace(invoice.BuyerCity))
+            throw new InvoiceCalculationException("Buyer city is required (set it in the buyer card).");
+        if (string.IsNullOrWhiteSpace(invoice.BuyerCountryCode))
+            throw new InvoiceCalculationException("Buyer country code is required (set it in the buyer card).");
 
         // Runs the engine's own validation (signs, XOR, rates); rethrows its user-facing messages.
         InvoiceCalculator.Calculate(InvoiceCalculationMapper.ToCalculationInput(invoice));

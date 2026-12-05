@@ -120,13 +120,14 @@ public class InvoiceServiceTests : IAsyncLifetime
             [
                 new()
                 {
+                    Id = Guid.NewGuid(),
                     Description = "Zeile A",
                     Quantity = 2m,
                     NetUnitPrice = 100m,
                     VatRate = 19m,
                     Adjustments = [new() { Percent = 10m, Reason = "Rabatt" }],
                 },
-                new() { Description = "Zeile B", NetUnitPrice = 50m, VatRate = 7m },
+                new() { Id = Guid.NewGuid(), Description = "Zeile B", NetUnitPrice = 50m, VatRate = 7m },
             ],
             DocumentAdjustments = [new() { Type = AdjustmentType.Charge, Amount = 5m, Reason = "Verpackung", VatRate = 19m }],
         });
@@ -148,6 +149,83 @@ public class InvoiceServiceTests : IAsyncLifetime
         InvoiceDto? reloaded = await invoices.GetAsync(created.Id);
         Assert.NotNull(reloaded);
         Assert.Equal(2, reloaded!.Lines.Count);
+    }
+
+    [Fact]
+    public async Task UpdateDraft_ExistingLineKeepsItsIdAcrossUpdates()
+    {
+        InvoiceDto created = await invoices.CreateAsync(AdHocRequest());
+        Guid lineA = Guid.NewGuid();
+        Guid lineB = Guid.NewGuid();
+
+        InvoiceDto firstUpdate = await invoices.UpdateAsync(created.Id, new UpdateInvoiceRequest
+        {
+            BuyerName = created.BuyerName,
+            BuyerStreet = created.BuyerStreet,
+            BuyerZipCode = created.BuyerZipCode,
+            BuyerCity = created.BuyerCity,
+            BuyerCountryCode = created.BuyerCountryCode,
+            Lines = [new() { Id = lineA, Description = "Zeile A", NetUnitPrice = 100m, VatRate = 19m }],
+        });
+        Assert.Equal(lineA, Assert.Single(firstUpdate.Lines).Id);
+
+        InvoiceDto secondUpdate = await invoices.UpdateAsync(created.Id, new UpdateInvoiceRequest
+        {
+            BuyerName = created.BuyerName,
+            BuyerStreet = created.BuyerStreet,
+            BuyerZipCode = created.BuyerZipCode,
+            BuyerCity = created.BuyerCity,
+            BuyerCountryCode = created.BuyerCountryCode,
+            Lines =
+            [
+                new() { Id = lineA, Description = "Zeile A geändert", NetUnitPrice = 100m, VatRate = 19m },
+                new() { Id = lineB, Description = "Zeile B", NetUnitPrice = 50m, VatRate = 7m },
+            ],
+        });
+
+        Assert.Equal([lineA, lineB], secondUpdate.Lines.Select(l => l.Id));
+        Assert.Equal([1, 2], secondUpdate.Lines.Select(l => l.Position));
+        Assert.Equal(["Zeile A geändert", "Zeile B"], secondUpdate.Lines.Select(l => l.Description));
+    }
+
+    [Fact]
+    public async Task UpdateDraft_SyncsLinesById_RemovesMissingAndAdoptsNewIds()
+    {
+        InvoiceDto created = await invoices.CreateAsync(AdHocRequest());
+        Guid lineA = Guid.NewGuid();
+        Guid lineB = Guid.NewGuid();
+        Guid lineC = Guid.NewGuid();
+
+        await invoices.UpdateAsync(created.Id, new UpdateInvoiceRequest
+        {
+            BuyerName = created.BuyerName,
+            BuyerStreet = created.BuyerStreet,
+            BuyerZipCode = created.BuyerZipCode,
+            BuyerCity = created.BuyerCity,
+            BuyerCountryCode = created.BuyerCountryCode,
+            Lines =
+            [
+                new() { Id = lineA, Description = "Zeile A", NetUnitPrice = 100m, VatRate = 19m },
+                new() { Id = lineB, Description = "Zeile B", NetUnitPrice = 50m, VatRate = 7m },
+            ],
+        });
+
+        InvoiceDto synced = await invoices.UpdateAsync(created.Id, new UpdateInvoiceRequest
+        {
+            BuyerName = created.BuyerName,
+            BuyerStreet = created.BuyerStreet,
+            BuyerZipCode = created.BuyerZipCode,
+            BuyerCity = created.BuyerCity,
+            BuyerCountryCode = created.BuyerCountryCode,
+            Lines =
+            [
+                new() { Id = lineB, Description = "Zeile B", NetUnitPrice = 50m, VatRate = 7m },
+                new() { Id = lineC, Description = "Zeile C", NetUnitPrice = 25m, VatRate = 19m },
+            ],
+        });
+
+        Assert.Equal([lineB, lineC], synced.Lines.Select(l => l.Id));
+        Assert.Equal([1, 2], synced.Lines.Select(l => l.Position));
     }
 
     [Fact]
@@ -183,13 +261,14 @@ public class InvoiceServiceTests : IAsyncLifetime
             [
                 new()
                 {
+                    Id = Guid.NewGuid(),
                     Description = "Zeile A",
                     Quantity = 2m,
                     NetUnitPrice = 100m,
                     VatRate = 19m,
                     Adjustments = [new() { Percent = 10m, Reason = "Rabatt" }],
                 },
-                new() { Description = "Zeile B", NetUnitPrice = 50m, VatRate = 19m },
+                new() { Id = Guid.NewGuid(), Description = "Zeile B", NetUnitPrice = 50m, VatRate = 19m },
             ],
             DocumentAdjustments = [new() { Amount = 5m, Reason = "Skonto" }],
         });
@@ -281,7 +360,7 @@ public class InvoiceServiceTests : IAsyncLifetime
             BuyerCity = created.BuyerCity,
             BuyerCountryCode = created.BuyerCountryCode,
             PerformanceDate = new DateOnly(2026, 11, 18),
-            Lines = [new() { Description = "Komplett ersetzt", NetUnitPrice = 1m, VatRate = 0m }],
+            Lines = [new() { Id = Guid.NewGuid(), Description = "Komplett ersetzt", NetUnitPrice = 1m, VatRate = 0m }],
         });
 
         // The block is untouched: same values and the same embedded adjustment ids.
@@ -313,7 +392,7 @@ public class InvoiceServiceTests : IAsyncLifetime
             BuyerCity = created.BuyerCity,
             BuyerCountryCode = created.BuyerCountryCode,
             PerformanceDate = new DateOnly(2026, 11, 18),
-            Lines = [new() { Description = "Zeile", NetUnitPrice = 100m, VatRate = 19m }],
+            Lines = [new() { Id = Guid.NewGuid(), Description = "Zeile", NetUnitPrice = 100m, VatRate = 19m }],
         });
 
         InvoiceDto withDocumentAdjustment = await invoices.InsertAdjustmentFromBlockAsync(created.Id, block.Id);
@@ -338,7 +417,7 @@ public class InvoiceServiceTests : IAsyncLifetime
             BuyerCity = created.BuyerCity,
             BuyerCountryCode = created.BuyerCountryCode,
             PerformanceDate = new DateOnly(2026, 11, 18),
-            Lines = [new() { Description = "Zeile", NetUnitPrice = 100m, VatRate = 19m }],
+            Lines = [new() { Id = Guid.NewGuid(), Description = "Zeile", NetUnitPrice = 100m, VatRate = 19m }],
         });
 
         BuildingBlockAdjustmentDto? reloadedBlock = await blocks.GetAdjustmentAsync(block.Id);
@@ -389,12 +468,14 @@ public class InvoiceServiceTests : IAsyncLifetime
             BuyerCity = created.BuyerCity,
             BuyerCountryCode = created.BuyerCountryCode,
             PerformanceDate = new DateOnly(2026, 11, 18),
-            Lines = [new() { Description = "Zeile", NetUnitPrice = 100m, VatRate = 19m }],
+            Lines = [new() { Id = Guid.NewGuid(), Description = "Zeile", NetUnitPrice = 100m, VatRate = 19m }],
         });
 
         // Simulate a draft that never got a performance date (e.g. created before the field existed).
         await using InvoicingDbContext ctx = await db.Invoicing.CreateDbContextAsync();
-        Invoice invoice = await ctx.Invoices.AsTracking().FirstAsync(i => i.Id == created.Id);
+        Invoice invoice = await ctx.Invoices.AsTracking()
+            .Include(i => i.Lines)
+            .FirstAsync(i => i.Id == created.Id);
         invoice.PerformanceDate = null;
         await ctx.SaveChangesAsync();
 
@@ -415,7 +496,7 @@ public class InvoiceServiceTests : IAsyncLifetime
             BuyerZipCode = created.BuyerZipCode,
             BuyerCity = created.BuyerCity,
             BuyerCountryCode = created.BuyerCountryCode,
-            Lines = [new() { Description = "Zeile", NetUnitPrice = 100m, VatRate = 19m }],
+            Lines = [new() { Id = Guid.NewGuid(), Description = "Zeile", NetUnitPrice = 100m, VatRate = 19m }],
         });
         Assert.Null(updated.PerformanceDate);
 
@@ -427,6 +508,34 @@ public class InvoiceServiceTests : IAsyncLifetime
 
         InvoiceCalculationException exception = Assert.Throws<InvoiceCalculationException>(() => invoices.ValidateForIssue(invoice));
         Assert.Contains("Performance date", exception.Message);
+    }
+
+    [Fact]
+    public async Task UpdateDraft_MissingBuyerFields_Succeeds_ButIssueValidationFails()
+    {
+        InvoiceDto created = await invoices.CreateAsync(AdHocRequest());
+
+        // Saving with incomplete buyer fields is allowed — drafts may be incomplete.
+        InvoiceDto updated = await invoices.UpdateAsync(created.Id, new UpdateInvoiceRequest
+        {
+            BuyerName = string.Empty,
+            BuyerStreet = string.Empty,
+            BuyerZipCode = string.Empty,
+            BuyerCity = string.Empty,
+            BuyerCountryCode = string.Empty,
+            PerformanceDate = new DateOnly(2026, 11, 18),
+            Lines = [new() { Id = Guid.NewGuid(), Description = "Zeile", NetUnitPrice = 100m, VatRate = 19m }],
+        });
+        Assert.Equal(string.Empty, updated.BuyerName);
+
+        // ...but issuing requires them.
+        await using InvoicingDbContext ctx = await db.Invoicing.CreateDbContextAsync();
+        Invoice invoice = await ctx.Invoices.AsTracking()
+            .Include(i => i.Lines)
+            .FirstAsync(i => i.Id == created.Id);
+
+        InvoiceCalculationException exception = Assert.Throws<InvoiceCalculationException>(() => invoices.ValidateForIssue(invoice));
+        Assert.Contains("Buyer name", exception.Message);
     }
 
     // --- Helpers ------------------------------------------------------------------
