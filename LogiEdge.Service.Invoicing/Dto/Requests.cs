@@ -70,6 +70,9 @@ public class InvoiceLineUpdateDto
     public decimal VatRate { get; set; }
     public VatCategory VatCategory { get; set; } = VatCategory.Standard;
 
+    /// <summary>Optional line-level performance date (Leistungsdatum); emitted as Factur-X BT-X-85 when set.</summary>
+    public DateOnly? PerformanceDate { get; set; }
+
     /// <summary>Provenance pointer when the line was inserted from a building block (preserved on round-trip).</summary>
     public Guid? BuildingBlockPositionId { get; set; }
 

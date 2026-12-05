@@ -71,6 +71,8 @@ public class InvoiceLineDto
     public decimal NetUnitPrice { get; set; }
     public decimal VatRate { get; set; }
     public VatCategory VatCategory { get; set; }
+    /// <summary>Optional line-level performance date (Leistungsdatum); emitted as Factur-X BT-X-85 when set.</summary>
+    public DateOnly? PerformanceDate { get; set; }
     public Guid? BuildingBlockPositionId { get; set; }
 }
 

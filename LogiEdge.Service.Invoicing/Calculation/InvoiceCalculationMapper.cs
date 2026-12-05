@@ -85,6 +85,7 @@ public static class InvoiceCalculationMapper
                     Position = line.Position,
                     Description = line.Description,
                     Detail = line.Detail,
+                    PerformanceDate = line.PerformanceDate,
                     Quantity = line.Quantity,
                     UnitCode = line.UnitCode,
                     NetUnitPrice = line.NetUnitPrice,

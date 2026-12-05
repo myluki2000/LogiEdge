@@ -157,6 +157,7 @@ public class InvoiceService(
                 NetUnitPrice = lineDto.NetUnitPrice,
                 VatRate = lineDto.VatRate,
                 VatCategory = lineDto.VatCategory,
+                PerformanceDate = lineDto.PerformanceDate,
                 BuildingBlockPositionId = lineDto.BuildingBlockPositionId,
             };
 
@@ -360,6 +361,7 @@ public class InvoiceService(
                     NetUnitPrice = line.NetUnitPrice,
                     VatRate = line.VatRate,
                     VatCategory = line.VatCategory,
+                    PerformanceDate = line.PerformanceDate,
                     BuildingBlockPositionId = line.BuildingBlockPositionId,
                 };
 
@@ -790,6 +792,7 @@ public class InvoiceService(
                 NetUnitPrice = l.NetUnitPrice,
                 VatRate = l.VatRate,
                 VatCategory = l.VatCategory,
+                PerformanceDate = l.PerformanceDate,
                 BuildingBlockPositionId = l.BuildingBlockPositionId,
             })
             .ToList(),

@@ -20,6 +20,9 @@ namespace LogiEdge.WebUI.Invoicing.Components
         public string Description { get; set; } = string.Empty;
         public string? Detail { get; set; }
 
+        /// <summary>Optional line-level performance date (Leistungsdatum); emitted as Factur-X BT-X-85 when set.</summary>
+        public DateOnly? PerformanceDate { get; set; }
+
         public decimal Quantity
         {
             get => _quantity;

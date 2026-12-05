@@ -10,7 +10,7 @@ public static class DefaultInvoiceTemplate
     public const string Html = """
 <!-- Default ZUGFeRD invoice template (German). Rendered client-side from the injected `data` JSON:
      InvoicePrintModel { kind, number, issueDate, performanceDate, orderReference, currency, seller{...}, buyer{...}, notes,
-       paymentTermsText, paymentMeansCode, iban, bic, lines[{position, description, detail, quantity, unitCode,
+       paymentTermsText, paymentMeansCode, iban, bic, lines[{position, description, detail, performanceDate, quantity, unitCode,
        netUnitPrice, vatRate, adjustments[{type, amount, percent, reason}]}],
        documentAdjustments[{type, amount, percent, reason}], vatCategories[{category, rate, taxBasis, vat}],
        totals{lineTotal, allowanceTotal, chargeTotal, taxBasisTotal, taxTotal, grandTotal, prepaid, duePayable} } -->
@@ -100,14 +100,15 @@ public static class DefaultInvoiceTemplate
   html.push("</div>");
 
   html.push('<table class="lines"><thead><tr>');
-  html.push("<th style=\"width:30px\">Pos.</th><th>Bezeichnung</th>");
+  html.push("<th style=\"width:30px\">Pos.</th><th class=\"center\" style=\"width:85px\">Leistungsdatum</th><th>Bezeichnung</th>");
   html.push('<th class="num" style="width:70px">Menge</th><th style="width:40px">Einheit</th>');
-  html.push('<th class="num" style="width:90px">Netto-Preis</th><th class="center" style="width:60px">USt-Satz</th>');
-  html.push('<th class="num" style="width:100px">Betrag</th></tr></thead><tbody>');
+  html.push('<th class="num" style="width:90px">Einzelpreis</th><th class="center" style="width:60px">USt-Satz</th>');
+  html.push('<th class="num" style="width:100px">Gesamtpreis</th></tr></thead><tbody>');
 
   (d.lines || []).forEach(function (line) {
     html.push("<tr>");
     html.push("<td>" + line.position + "</td>");
+    html.push('<td class="center">' + (line.performanceDate ? fmtDateOnly(line.performanceDate) : "") + "</td>");
     html.push("<td>" + esc(line.description));
     if (line.detail) html.push('<div class="detail">' + esc(line.detail) + "</div>");
     html.push("</td>");
@@ -120,7 +121,7 @@ public static class DefaultInvoiceTemplate
     (line.adjustments || []).forEach(function (adj) {
       var label = adj.type === "Charge" ? "Zuschlag" : "Rabatt";
       var value = adj.percent != null ? fmtQty(adj.percent) + " %" : fmtMoney(Math.abs(adj.amount));
-      html.push('<tr class="adjustment-row"><td></td><td colspan="5">' + label + ": " + esc(adj.reason) + " (" + value + ")</td>");
+      html.push('<tr class="adjustment-row"><td></td><td></td><td colspan="5">' + label + ": " + esc(adj.reason) + " (" + value + ")</td>");
       html.push('<td class="num">' + (adj.computedAmount != null ? fmtMoney(adj.computedAmount) : "") + "</td></tr>");
     });
   });
@@ -150,7 +151,7 @@ public static class DefaultInvoiceTemplate
   html.push("<tr><th>Zwischensumme</th><td class=\"num-cell\">" + fmtMoney(t.lineTotal) + "</td></tr>");
   if (t.allowanceTotal !== 0) html.push("<tr><th>Rabatte gesamt</th><td class=\"num-cell\">" + fmtMoney(-Math.abs(t.allowanceTotal)) + "</td></tr>");
   if (t.chargeTotal !== 0) html.push("<tr><th>Zuschl\u00e4ge gesamt</th><td class=\"num-cell\">" + fmtMoney(t.chargeTotal) + "</td></tr>");
-  html.push("<tr><th>Steuerbasis</th><td class=\"num-cell\">" + fmtMoney(t.taxBasisTotal) + "</td></tr>");
+  html.push("<tr><th>Nettobetrag</th><td class=\"num-cell\">" + fmtMoney(t.taxBasisTotal) + "</td></tr>");
   html.push("<tr><th>USt gesamt</th><td class=\"num-cell\">" + fmtMoney(t.taxTotal) + "</td></tr>");
   html.push('<tr class="grand"><th>Gesamtbetrag</th><td class="num-cell">' + fmtMoney(t.grandTotal) + "</td></tr>");
   if (t.prepaid !== 0) html.push("<tr><th>Davon bereits geleistet</th><td class=\"num-cell\">" + fmtMoney(t.prepaid) + "</td></tr>");

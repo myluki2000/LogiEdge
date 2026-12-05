@@ -107,10 +107,21 @@ public static class ZugferdXmlWriter
                     // Net price only (BT-146/147): magnitude in the price, sign carried by BilledQuantity.
                     new XElement(RamNs + "NetPriceProductTradePrice",
                         new XElement(RamNs + "ChargeAmount", Format(Math.Abs(line.NetUnitPrice), 4)))),
-                new XElement(RamNs + "SpecifiedLineTradeDelivery",
-                    QuantityElement(BilledQuantity(line), line.UnitCode)),
+                BuildLineDelivery(line),
                 BuildLineSettlement(line, result));
         }
+    }
+
+    /// <summary>Line delivery block: billed quantity plus the optional line-level delivery date (BT-X-85) when set.</summary>
+    private static XElement BuildLineDelivery(InvoiceLine line)
+    {
+        List<XElement> children = [QuantityElement(BilledQuantity(line), line.UnitCode)];
+
+        if (line.PerformanceDate is { } linePerformanceDate)
+            children.Add(new XElement(RamNs + "ActualDeliverySupplyChainEvent",
+                new XElement(RamNs + "OccurrenceDateTime", DateTimeStringElement(linePerformanceDate.ToDateTime(TimeOnly.MinValue)))));
+
+        return new XElement(RamNs + "SpecifiedLineTradeDelivery", children);
     }
 
     private static XElement BuildTradeProduct(InvoiceLine line)

@@ -386,6 +386,9 @@ namespace LogiEdge.Service.Invoicing.Migrations
                     b.Property<decimal>("NetUnitPrice")
                         .HasColumnType("numeric");
 
+                    b.Property<DateOnly?>("PerformanceDate")
+                        .HasColumnType("date");
+
                     b.Property<int>("Position")
                         .HasColumnType("integer");
 

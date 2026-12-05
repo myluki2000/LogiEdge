@@ -30,6 +30,9 @@ public class InvoiceLine
 
     public VatCategory VatCategory { get; set; } = VatCategory.Standard;
 
+    /// <summary>Optional line-level performance date (Leistungsdatum); emitted as Factur-X BT-X-85 when set.</summary>
+    public DateOnly? PerformanceDate { get; set; }
+
     /// <summary>Provenance: building block position this line was inserted from (null = free-form).</summary>
     public Guid? BuildingBlockPositionId { get; set; }
 

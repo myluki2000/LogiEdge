@@ -34,7 +34,7 @@ public class XsdValidationTests
             Assert.Fail(string.Join(Environment.NewLine, errors));
     }
 
-    private static List<string> Validate(byte[] xml)
+    internal static List<string> Validate(byte[] xml)
     {
         var schemas = new XmlSchemaSet();
         foreach (string file in SchemaFiles)

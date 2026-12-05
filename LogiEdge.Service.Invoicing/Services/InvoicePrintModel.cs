@@ -54,6 +54,8 @@ public class PrintLine
     public int Position { get; set; }
     public string Description { get; set; }
     public string? Detail { get; set; }
+    /// <summary>Optional line-level performance date (Leistungsdatum); rendered in the description cell when set.</summary>
+    public DateOnly? PerformanceDate { get; set; }
     public decimal Quantity { get; set; }
     public string UnitCode { get; set; } = "H87";
     public decimal NetUnitPrice { get; set; }
