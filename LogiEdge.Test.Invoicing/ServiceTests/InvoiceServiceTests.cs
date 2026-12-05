@@ -402,6 +402,33 @@ public class InvoiceServiceTests : IAsyncLifetime
         Assert.Contains("Performance date", exception.Message);
     }
 
+    [Fact]
+    public async Task UpdateDraft_WithoutPerformanceDate_Succeeds_ButIssueValidationFails()
+    {
+        InvoiceDto created = await invoices.CreateAsync(AdHocRequest());
+
+        // Saving without a performance date is allowed — drafts may be incomplete.
+        InvoiceDto updated = await invoices.UpdateAsync(created.Id, new UpdateInvoiceRequest
+        {
+            BuyerName = created.BuyerName,
+            BuyerStreet = created.BuyerStreet,
+            BuyerZipCode = created.BuyerZipCode,
+            BuyerCity = created.BuyerCity,
+            BuyerCountryCode = created.BuyerCountryCode,
+            Lines = [new() { Description = "Zeile", NetUnitPrice = 100m, VatRate = 19m }],
+        });
+        Assert.Null(updated.PerformanceDate);
+
+        // ...but issuing requires it.
+        await using InvoicingDbContext ctx = await db.Invoicing.CreateDbContextAsync();
+        Invoice invoice = await ctx.Invoices.AsTracking()
+            .Include(i => i.Lines)
+            .FirstAsync(i => i.Id == created.Id);
+
+        InvoiceCalculationException exception = Assert.Throws<InvoiceCalculationException>(() => invoices.ValidateForIssue(invoice));
+        Assert.Contains("Performance date", exception.Message);
+    }
+
     // --- Helpers ------------------------------------------------------------------
 
     private static CreateInvoiceRequest AdHocRequest() => new()

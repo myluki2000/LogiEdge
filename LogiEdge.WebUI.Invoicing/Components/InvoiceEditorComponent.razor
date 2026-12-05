@@ -73,7 +73,7 @@
                 <div class="col-md-4">
                     <label class="form-label">Performance date</label>
                     <InputDate @bind-Value="_performanceDate" class="form-control" />
-                    <div class="form-text">Service or delivery date (BT-72); required.</div>
+                    <div class="form-text">Service or delivery date (BT-72); required before issuing.</div>
                 </div>
                 @if (Invoice.Kind == InvoiceKind.CreditNote)
                 {
@@ -990,13 +990,6 @@
             return false;
         }
 
-        if (_performanceDate is null)
-        {
-            _feedbackError = "Performance date is required.";
-            StateHasChanged();
-            return false;
-        }
-
         try
         {
             InvoiceDto updated = await InvoiceService.UpdateAsync(Invoice.Id, BuildUpdateRequest());
@@ -1034,7 +1027,7 @@
         BuyerVatId = NullIfEmpty(_buyerVatId),
         OrderReference = NullIfEmpty(_orderReference),
         OriginalInvoiceNumber = Invoice.Kind == InvoiceKind.CreditNote ? NullIfEmpty(_originalInvoiceNumber) : null,
-        PerformanceDate = _performanceDate!.Value,
+        PerformanceDate = _performanceDate,
         Notes = NullIfEmpty(_notes),
         PaymentTermsText = NullIfEmpty(_paymentTermsText),
         PaymentMeansCode = NullIfEmpty(_paymentMeansCode),

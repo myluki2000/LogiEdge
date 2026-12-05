@@ -47,8 +47,8 @@ public class UpdateInvoiceRequest
 
     public string? OrderReference { get; set; }
     public string? OriginalInvoiceNumber { get; set; }
-    /// <summary>Delivery/performance date (Leistungsdatum) emitted as the actual delivery date (BT-72).</summary>
-    public DateOnly PerformanceDate { get; set; }
+    /// <summary>Delivery/performance date (Leistungsdatum); optional on drafts, required before issuing — emitted as the actual delivery date (BT-72).</summary>
+    public DateOnly? PerformanceDate { get; set; }
     public string? Notes { get; set; }
     public string? PaymentTermsText { get; set; }
     public string? PaymentMeansCode { get; set; }
