@@ -49,6 +49,10 @@
             {
                 <div><span class="text-muted">Original invoice number:</span> @Invoice.OriginalInvoiceNumber</div>
             }
+            @if (Invoice.PerformanceDate is not null)
+            {
+                <div><span class="text-muted">Performance date:</span> @Invoice.PerformanceDate.Value.ToString("dd.MM.yyyy")</div>
+            }
             @if (!string.IsNullOrWhiteSpace(Invoice.PaymentTermsText))
             {
                 <div><span class="text-muted">Payment terms:</span> @Invoice.PaymentTermsText</div>
@@ -66,6 +70,7 @@
                 <div><span class="text-muted">Notes:</span> @Invoice.Notes</div>
             }
             @if (string.IsNullOrWhiteSpace(Invoice.OrderReference) && string.IsNullOrWhiteSpace(Invoice.OriginalInvoiceNumber)
+                && Invoice.PerformanceDate is null
                 && string.IsNullOrWhiteSpace(Invoice.PaymentTermsText) && string.IsNullOrWhiteSpace(Invoice.PaymentMeansCode)
                 && Invoice.PrepaidAmount == 0m && string.IsNullOrWhiteSpace(Invoice.Notes))
             {

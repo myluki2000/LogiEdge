@@ -1,5 +1,6 @@
 using LogiEdge.CustomerService.Data;
 using LogiEdge.CustomerService.Persistence;
+using LogiEdge.Service.Invoicing.Calculation;
 using LogiEdge.Service.Invoicing.Data;
 using LogiEdge.Service.Invoicing.Dto;
 using LogiEdge.Service.Invoicing.Persistence;
@@ -110,6 +111,7 @@ public class InvoiceServiceTests : IAsyncLifetime
             BuyerZipCode = "12345",
             BuyerCity = "Neustadt",
             BuyerCountryCode = "DE",
+            PerformanceDate = new DateOnly(2026, 11, 18),
             Notes = "Danke für den Auftrag",
             PaymentTermsText = "Sofort fällig",
             PaymentMeansCode = "30",
@@ -158,6 +160,7 @@ public class InvoiceServiceTests : IAsyncLifetime
             () => invoices.UpdateAsync(created.Id, new UpdateInvoiceRequest
             {
                 BuyerName = "X", BuyerStreet = "Y", BuyerZipCode = "1", BuyerCity = "Z", BuyerCountryCode = "DE",
+                PerformanceDate = new DateOnly(2026, 11, 18),
             }));
         await Assert.ThrowsAsync<InvalidOperationException>(() => invoices.DeleteAsync(created.Id));
         await Assert.ThrowsAsync<InvalidOperationException>(
@@ -175,6 +178,7 @@ public class InvoiceServiceTests : IAsyncLifetime
             BuyerZipCode = created.BuyerZipCode,
             BuyerCity = created.BuyerCity,
             BuyerCountryCode = created.BuyerCountryCode,
+            PerformanceDate = new DateOnly(2026, 11, 18),
             Lines =
             [
                 new()
@@ -276,6 +280,7 @@ public class InvoiceServiceTests : IAsyncLifetime
             BuyerZipCode = created.BuyerZipCode,
             BuyerCity = created.BuyerCity,
             BuyerCountryCode = created.BuyerCountryCode,
+            PerformanceDate = new DateOnly(2026, 11, 18),
             Lines = [new() { Description = "Komplett ersetzt", NetUnitPrice = 1m, VatRate = 0m }],
         });
 
@@ -307,6 +312,7 @@ public class InvoiceServiceTests : IAsyncLifetime
             BuyerZipCode = created.BuyerZipCode,
             BuyerCity = created.BuyerCity,
             BuyerCountryCode = created.BuyerCountryCode,
+            PerformanceDate = new DateOnly(2026, 11, 18),
             Lines = [new() { Description = "Zeile", NetUnitPrice = 100m, VatRate = 19m }],
         });
 
@@ -331,6 +337,7 @@ public class InvoiceServiceTests : IAsyncLifetime
             BuyerZipCode = created.BuyerZipCode,
             BuyerCity = created.BuyerCity,
             BuyerCountryCode = created.BuyerCountryCode,
+            PerformanceDate = new DateOnly(2026, 11, 18),
             Lines = [new() { Description = "Zeile", NetUnitPrice = 100m, VatRate = 19m }],
         });
 
@@ -368,6 +375,31 @@ public class InvoiceServiceTests : IAsyncLifetime
         Assert.Equal("Q4 Sonderrechnung Musterkunde", fetched!.Title);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => invoices.SetTitleAsync(Guid.NewGuid(), "Kein Beleg"));
+    }
+
+    [Fact]
+    public async Task ValidateForIssue_MissingPerformanceDate_Throws()
+    {
+        InvoiceDto created = await invoices.CreateAsync(AdHocRequest());
+        await invoices.UpdateAsync(created.Id, new UpdateInvoiceRequest
+        {
+            BuyerName = created.BuyerName,
+            BuyerStreet = created.BuyerStreet,
+            BuyerZipCode = created.BuyerZipCode,
+            BuyerCity = created.BuyerCity,
+            BuyerCountryCode = created.BuyerCountryCode,
+            PerformanceDate = new DateOnly(2026, 11, 18),
+            Lines = [new() { Description = "Zeile", NetUnitPrice = 100m, VatRate = 19m }],
+        });
+
+        // Simulate a draft that never got a performance date (e.g. created before the field existed).
+        await using InvoicingDbContext ctx = await db.Invoicing.CreateDbContextAsync();
+        Invoice invoice = await ctx.Invoices.AsTracking().FirstAsync(i => i.Id == created.Id);
+        invoice.PerformanceDate = null;
+        await ctx.SaveChangesAsync();
+
+        InvoiceCalculationException exception = Assert.Throws<InvoiceCalculationException>(() => invoices.ValidateForIssue(invoice));
+        Assert.Contains("Performance date", exception.Message);
     }
 
     // --- Helpers ------------------------------------------------------------------

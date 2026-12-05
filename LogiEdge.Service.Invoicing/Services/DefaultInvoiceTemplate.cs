@@ -9,7 +9,7 @@ public static class DefaultInvoiceTemplate
 {
     public const string Html = """
 <!-- Default ZUGFeRD invoice template (German). Rendered client-side from the injected `data` JSON:
-     InvoicePrintModel { kind, number, issueDate, orderReference, currency, seller{...}, buyer{...}, notes,
+     InvoicePrintModel { kind, number, issueDate, performanceDate, orderReference, currency, seller{...}, buyer{...}, notes,
        paymentTermsText, paymentMeansCode, iban, bic, lines[{position, description, detail, quantity, unitCode,
        netUnitPrice, vatRate, adjustments[{type, amount, percent, reason}]}],
        documentAdjustments[{type, amount, percent, reason}], vatCategories[{category, rate, taxBasis, vat}],
@@ -62,6 +62,11 @@ public static class DefaultInvoiceTemplate
   function fmtQty(value) {
     return value.toLocaleString("de-DE", { maximumFractionDigits: 4 });
   }
+  // DateOnly serializes as "yyyy-MM-dd"; format manually (new Date() would shift the day in negative UTC offsets).
+  function fmtDateOnly(value) {
+    var p = String(value).split("-");
+    return p[2] + "." + p[1] + "." + p[0];
+  }
   function esc(value) {
     var div = document.createElement("div");
     div.textContent = value == null ? "" : String(value);
@@ -83,6 +88,7 @@ public static class DefaultInvoiceTemplate
   html.push('<div class="doc-title"><h1>' + title + "</h1><div class=\"doc-meta\">");
   if (d.number) html.push("<div><b>Nr.:</b> " + esc(d.number) + "</div>");
   if (d.issueDate) html.push("<div><b>Datum:</b> " + new Date(d.issueDate).toLocaleDateString("de-DE") + "</div>");
+  html.push("<div><b>Leistungsdatum:</b> " + fmtDateOnly(d.performanceDate) + "</div>");
   if (d.orderReference) html.push("<div><b>Bestell-Nr.:</b> " + esc(d.orderReference) + "</div>");
   html.push("</div></div></div>");
 

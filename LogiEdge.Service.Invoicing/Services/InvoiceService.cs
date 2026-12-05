@@ -129,6 +129,7 @@ public class InvoiceService(
 
         invoice.OrderReference = request.OrderReference;
         invoice.OriginalInvoiceNumber = request.OriginalInvoiceNumber;
+        invoice.PerformanceDate = request.PerformanceDate;
         invoice.Notes = request.Notes;
         invoice.PaymentTermsText = request.PaymentTermsText;
         invoice.PaymentMeansCode = request.PaymentMeansCode;
@@ -337,6 +338,8 @@ public class InvoiceService(
             PrepaidAmount = sources.Sum(s => s.PrepaidAmount),
             OrderReference = JoinReferencesInSourceOrder(sources.Select(s => s.OrderReference), primary.OrderReference),
             OriginalInvoiceNumber = JoinReferencesInSourceOrder(sources.Select(s => s.OriginalInvoiceNumber), primary.OriginalInvoiceNumber),
+            // Set performance date to the latest date among all sources
+            PerformanceDate = sources.Max(s => s.PerformanceDate),
             Notes = null,
             CreatedAtUtc = now,
             UpdatedAtUtc = now,
@@ -498,13 +501,17 @@ public class InvoiceService(
     /// <summary>
     /// Checks that a fully drafted invoice can be issued: at least one line, the calculation
     /// engine accepts it (signs, XOR amount/percent, VAT attribution), buyer country is an ISO
-    /// alpha-2 code, the seller VAT ID is set and payment means 58/30 carry a seller IBAN.
+    /// alpha-2 code, the performance date (BT-72) is set, the seller VAT ID is set and payment
+    /// means 58/30 carry a seller IBAN.
     /// Throws InvoiceCalculationException with user-facing messages.
     /// </summary>
     public void ValidateForIssue(Invoice invoice)
     {
         if (invoice.Lines.Count == 0)
             throw new InvoiceCalculationException("The invoice has no lines.");
+
+        if (invoice.PerformanceDate is null)
+            throw new InvoiceCalculationException("Performance date is required (set it on the invoice).");
 
         // Runs the engine's own validation (signs, XOR, rates); rethrows its user-facing messages.
         InvoiceCalculator.Calculate(InvoiceCalculationMapper.ToCalculationInput(invoice));
@@ -728,6 +735,7 @@ public class InvoiceService(
         Title = invoice.Title,
         OrderReference = invoice.OrderReference,
         OriginalInvoiceNumber = invoice.OriginalInvoiceNumber,
+        PerformanceDate = invoice.PerformanceDate,
         Currency = invoice.Currency,
 
         CustomerId = invoice.CustomerId,

@@ -48,6 +48,9 @@ public static class InvoiceCalculationMapper
             Kind = invoice.Kind.ToString(),
             Number = invoice.Number,
             IssueDate = invoice.IssuedAtUtc ?? DateTime.UtcNow,
+            // Guaranteed by ValidateForIssue (the issue pipeline is the only caller); fail loudly if that ever changes.
+            PerformanceDate = invoice.PerformanceDate
+                ?? throw new InvalidOperationException("Cannot render an invoice without a performance date (required before issuing)."),
             OrderReference = invoice.OrderReference,
             Currency = invoice.Currency,
             Seller = new PrintParty

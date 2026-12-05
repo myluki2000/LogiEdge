@@ -70,6 +70,11 @@
                     <label class="form-label">Order reference</label>
                     <InputText @bind-Value="_orderReference" class="form-control" Placeholder="Buyer order reference (BT-92)" />
                 </div>
+                <div class="col-md-4">
+                    <label class="form-label">Performance date</label>
+                    <InputDate @bind-Value="_performanceDate" class="form-control" />
+                    <div class="form-text">Service or delivery date (BT-72); required.</div>
+                </div>
                 @if (Invoice.Kind == InvoiceKind.CreditNote)
                 {
                     <div class="col-md-4">
@@ -77,20 +82,24 @@
                         <InputText @bind-Value="_originalInvoiceNumber" class="form-control" Placeholder="Number of the original invoice (BT-25)" />
                     </div>
                 }
-                <div class="col-md-2">
+            </div>
+            <div class="row g-3">
+                <div class="col-md-4">
                     <label class="form-label">Payment means</label>
                     <InputText @bind-Value="_paymentMeansCode" class="form-control" Placeholder="e.g. 58" />
                     <div class="form-text">UN/ECE 51 code: 58 = credit transfer, 30 = cash.</div>
                 </div>
-                <div class="col-md-2">
+                <div class="col-md-4">
                     <label class="form-label">Prepaid (@Invoice.Currency)</label>
                     <InputNumber @bind-Value="PrepaidAmount" Step="0.01" class="form-control" />
                 </div>
-                <div class="col-md-12">
+            </div>
+            <div class="row g-3">
+                <div class="col-12">
                     <label class="form-label">Payment terms</label>
                     <InputText @bind-Value="_paymentTermsText" class="form-control" Placeholder='e.g. "Payable within 30 days net"' />
                 </div>
-                <div class="col-md-12">
+                <div class="col-12">
                     <label class="form-label">Notes</label>
                     <InputTextArea @bind-Value="_notes" rows="2" class="form-control" Placeholder="Free-text notes (BT-22)" />
                 </div>
@@ -546,6 +555,7 @@
     // Terms & notes.
     private string? _orderReference;
     private string? _originalInvoiceNumber;
+    private DateOnly? _performanceDate;
     private string? _notes;
     private string? _paymentTermsText;
     private string? _paymentMeansCode;
@@ -627,6 +637,7 @@
 
         _orderReference = dto.OrderReference;
         _originalInvoiceNumber = dto.OriginalInvoiceNumber;
+        _performanceDate = dto.PerformanceDate;
         _notes = dto.Notes;
         _paymentTermsText = dto.PaymentTermsText;
         _paymentMeansCode = dto.PaymentMeansCode;
@@ -976,6 +987,13 @@
             return false;
         }
 
+        if (_performanceDate is null)
+        {
+            _feedbackError = "Performance date is required.";
+            StateHasChanged();
+            return false;
+        }
+
         try
         {
             InvoiceDto updated = await InvoiceService.UpdateAsync(Invoice.Id, BuildUpdateRequest());
@@ -1013,6 +1031,7 @@
         BuyerVatId = NullIfEmpty(_buyerVatId),
         OrderReference = NullIfEmpty(_orderReference),
         OriginalInvoiceNumber = Invoice.Kind == InvoiceKind.CreditNote ? NullIfEmpty(_originalInvoiceNumber) : null,
+        PerformanceDate = _performanceDate!.Value,
         Notes = NullIfEmpty(_notes),
         PaymentTermsText = NullIfEmpty(_paymentTermsText),
         PaymentMeansCode = NullIfEmpty(_paymentMeansCode),

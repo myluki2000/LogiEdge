@@ -48,6 +48,7 @@ internal static class ZugferdTestHelper
     public static Invoice SimpleInvoice()
     {
         var invoice = NewDocument("RE-2026-0001", new DateTime(2026, 11, 20, 10, 30, 0, DateTimeKind.Utc));
+        invoice.PerformanceDate = new DateOnly(2026, 11, 18);
         invoice.Notes = "Vielen Dank für Ihren Auftrag.";
         invoice.PaymentMeansCode = "58";
         invoice.PaymentTermsText = "Zahlbar innerhalb 30 Tagen netto";
@@ -65,6 +66,7 @@ internal static class ZugferdTestHelper
     public static Invoice MultiRateAdjustmentsInvoice()
     {
         var invoice = NewDocument("RE-2026-0002", new DateTime(2026, 11, 25, 8, 0, 0, DateTimeKind.Utc));
+        invoice.PerformanceDate = new DateOnly(2026, 11, 24);
         invoice.OrderReference = "BEST-4711";
 
         var lineOne = NewLine(1, "Kunstrasen grün", "300cm x 100 cm", 2m, 4.50m);
@@ -88,6 +90,7 @@ internal static class ZugferdTestHelper
     public static Invoice CreditNoteFixture()
     {
         var invoice = NewDocument("GU-2026-0001", new DateTime(2026, 11, 27, 15, 45, 0, DateTimeKind.Utc));
+        invoice.PerformanceDate = new DateOnly(2026, 11, 26);
         invoice.Kind = InvoiceKind.CreditNote;
         invoice.OriginalInvoiceNumber = "RE-2026-0003";
         invoice.PaymentMeansCode = "58";

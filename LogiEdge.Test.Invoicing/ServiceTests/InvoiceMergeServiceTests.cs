@@ -531,6 +531,7 @@ public class InvoiceMergeServiceTests : IAsyncLifetime
             BuyerCountryCode = "DE",
             BuyerHouseNumber = "1",
             BuyerVatId = "DE111222333",
+            PerformanceDate = new DateOnly(2026, 11, 18),
             PrepaidAmount = prepaidAmount,
             OrderReference = orderReference,
             OriginalInvoiceNumber = originalInvoiceNumber,

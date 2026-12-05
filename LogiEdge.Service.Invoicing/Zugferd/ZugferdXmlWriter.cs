@@ -47,7 +47,7 @@ public static class ZugferdXmlWriter
         var transaction = new XElement(RsmNs + "SupplyChainTradeTransaction");
         foreach (XElement line in BuildLines(invoice, calculation))
             transaction.Add(line);
-        transaction.Add(BuildHeaderAgreement(invoice), BuildHeaderDelivery(), BuildHeaderSettlement(invoice, calculation));
+        transaction.Add(BuildHeaderAgreement(invoice), BuildHeaderDelivery(invoice), BuildHeaderSettlement(invoice, calculation));
 
         root.Add(BuildExchangedDocumentContext(), BuildExchangedDocument(invoice), transaction);
         return Render(new XDocument(root));
@@ -75,12 +75,15 @@ public static class ZugferdXmlWriter
         return document;
     }
 
-    private static XElement DateElement(DateTime utcDate)
+    private static XElement DateElement(DateTime utcDate) =>
+        new(RamNs + "IssueDateTime", DateTimeStringElement(utcDate));
+
+    private static XElement DateTimeStringElement(DateTime utcDate)
     {
         var dateTime = new XElement(UdtNs + "DateTimeString", utcDate.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
         dateTime.Add(new XAttribute("format", "102"));
 
-        return new(RamNs + "IssueDateTime", dateTime);
+        return dateTime;
     }
 
     // ------------------------------------------------------------------ lines
@@ -192,8 +195,21 @@ public static class ZugferdXmlWriter
         return agreement;
     }
 
-    /// <summary>Required by the profile XSD even though v1 has no delivery data → empty element.</summary>
-    private static XElement BuildHeaderDelivery() => new(RamNs + "ApplicableHeaderTradeDelivery");
+    /// <summary>
+    /// The profile XSD requires ApplicableHeaderTradeDelivery (minOccurs=1) while PEPPOL-EN16931-R008
+    /// forbids empty elements, so the block must carry content. BT-72 ("the date on which the supply of
+    /// goods or services was made or completed" per the spec's usage note) is emitted from the required
+    /// performance date (Leistungsdatum); ValidateForIssue guarantees it is set before rendering.
+    /// </summary>
+    private static XElement BuildHeaderDelivery(Invoice invoice)
+    {
+        DateTime performanceDate = invoice.PerformanceDate?.ToDateTime(TimeOnly.MinValue)
+            ?? throw new InvalidOperationException("Performance date is required for ZUGFeRD output (BT-72).");
+
+        return new(RamNs + "ApplicableHeaderTradeDelivery",
+            new XElement(RamNs + "ActualDeliverySupplyChainEvent",
+                new XElement(RamNs + "OccurrenceDateTime", DateTimeStringElement(performanceDate))));
+    }
 
     // ------------------------------------------------------------------ header settlement
 

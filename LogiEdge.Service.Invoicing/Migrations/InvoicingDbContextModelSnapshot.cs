@@ -231,6 +231,9 @@ namespace LogiEdge.Service.Invoicing.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
+                    b.Property<DateOnly?>("PerformanceDate")
+                        .HasColumnType("date");
+
                     b.Property<string>("PaymentMeansCode")
                         .HasMaxLength(3)
                         .HasColumnType("character varying(3)");

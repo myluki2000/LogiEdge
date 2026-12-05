@@ -101,6 +101,8 @@ public class InvoiceIssuingServiceTests : IAsyncLifetime
 
         Assert.NotNull(issued.IssuedAtUtc);
         Assert.Contains($"<udt:DateTimeString format=\"102\">{issued.IssuedAtUtc!.Value:yyyyMMdd}</udt:DateTimeString>", xml);
+        // BT-72 carries the performance date set on the draft, not the issue date.
+        Assert.Contains("<udt:DateTimeString format=\"102\">20261118</udt:DateTimeString>", xml);
         Assert.Contains($"<ram:ID>{result.Number}</ram:ID>", xml);
 
         // The issued state was persisted last with the same date/number, computed totals and both attachments.
@@ -235,6 +237,7 @@ public class InvoiceIssuingServiceTests : IAsyncLifetime
             BuyerCity = created.BuyerCity,
             BuyerCountryCode = created.BuyerCountryCode,
             BuyerVatId = created.BuyerVatId,
+            PerformanceDate = new DateOnly(2026, 11, 18),
             Lines = [new() { Description = "Regal R1", Quantity = 2m, NetUnitPrice = 1000m, VatRate = 19m }],
         });
 
@@ -264,6 +267,7 @@ public class InvoiceIssuingServiceTests : IAsyncLifetime
             BuyerCity = created.BuyerCity,
             BuyerCountryCode = created.BuyerCountryCode,
             BuyerVatId = created.BuyerVatId,
+            PerformanceDate = new DateOnly(2026, 11, 18),
             Lines =
             [
                 new()

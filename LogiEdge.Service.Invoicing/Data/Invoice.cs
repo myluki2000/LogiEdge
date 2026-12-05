@@ -31,6 +31,12 @@ public class Invoice
     /// <summary>For credit notes: the original invoice number (emitted as InvoiceReferencedDocument, BT-25).</summary>
     [MaxLength(64)] public string? OriginalInvoiceNumber { get; set; }
 
+    /// <summary>
+    /// Service/performance date (Leistungsdatum) — emitted as the actual delivery date (BT-72).
+    /// Required before issuing; drafts created without one stay null until edited.
+    /// </summary>
+    public DateOnly? PerformanceDate { get; set; }
+
     [MaxLength(3)] public string Currency { get; set; } = "EUR";
 
     // --- Buyer snapshot -----------------------------------------------------

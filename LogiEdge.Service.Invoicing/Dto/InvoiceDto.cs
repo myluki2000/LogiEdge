@@ -12,6 +12,8 @@ public class InvoiceDto
     public string Title { get; set; } = string.Empty;
     public string? OrderReference { get; set; }
     public string? OriginalInvoiceNumber { get; set; }
+    /// <summary>Service/performance date (Leistungsdatum); required before issuing, null on fresh drafts.</summary>
+    public DateOnly? PerformanceDate { get; set; }
     public string Currency { get; set; } = "EUR";
 
     public Guid? CustomerId { get; set; }

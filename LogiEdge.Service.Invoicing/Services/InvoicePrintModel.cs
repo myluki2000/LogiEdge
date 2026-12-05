@@ -15,6 +15,8 @@ public class InvoicePrintModel : IDocumentGeneratorInput
     public string Kind { get; set; } = "Invoice";
     public string? Number { get; set; }
     public DateTime? IssueDate { get; set; }
+    /// <summary>Service/performance date (Leistungsdatum); always set — it is required before issuing, which is the only path that builds this model.</summary>
+    public DateOnly PerformanceDate { get; set; }
     public string? OrderReference { get; set; }
     public string Currency { get; set; } = "EUR";
 
