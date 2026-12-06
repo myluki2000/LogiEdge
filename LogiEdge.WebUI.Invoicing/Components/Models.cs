@@ -1,5 +1,6 @@
 using System.Globalization;
 using LogiEdge.Service.Invoicing.Data;
+using LogiEdge.Shared.Units;
 using LogiEdge.Shared.Utility;
 
 namespace LogiEdge.WebUI.Invoicing.Components
@@ -165,6 +166,15 @@ namespace LogiEdge.WebUI.Invoicing.Components
         {
             List<(string Code, string Name)> options = [.. CountryOptions];
             if (!string.IsNullOrWhiteSpace(current) && !options.Any(o => o.Code == current))
+                options.Add((current!.Trim(), current.Trim() + " (other)"));
+            return options;
+        }
+
+        /// <summary>Unit select options ("Name (CODE)"), including a value not present in the static list (e.g. legacy free-text codes).</summary>
+        public static List<(string Code, string Name)> UnitOptionsIncluding(string? current)
+        {
+            List<(string Code, string Name)> options = MeasureUnits.All.Select(o => (o.Code, o.Label)).ToList();
+            if (!string.IsNullOrWhiteSpace(current) && !options.Any(o => string.Equals(o.Code, current.Trim(), StringComparison.OrdinalIgnoreCase)))
                 options.Add((current!.Trim(), current.Trim() + " (other)"));
             return options;
         }

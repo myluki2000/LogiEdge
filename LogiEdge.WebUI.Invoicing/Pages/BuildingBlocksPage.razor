@@ -6,6 +6,7 @@
 @using LogiEdge.Service.Invoicing.Data
 @using LogiEdge.Service.Invoicing.Dto
 @using LogiEdge.Service.Invoicing.Services
+@using LogiEdge.WebUI.Invoicing.Components
 
 @inject BuildingBlockService BuildingBlockService
 @inject CustomerManagementService CustomerService
@@ -623,7 +624,12 @@
                 </div>
                 <div class="col-md-2">
                     <label class="form-label">Unit</label>
-                    <InputText @bind-Value="_posUnitCode" class="form-control" Placeholder="H87" />
+                    <InputSelect @bind-Value="_posUnitCode" class="form-select" title="Unit of measure (UN/ECE Rec 20 CUD code)">
+                        @foreach ((string unitCode, string unitName) in InvoiceUiHelpers.UnitOptionsIncluding(_posUnitCode))
+                        {
+                            <option value="@unitCode">@unitName</option>
+                        }
+                    </InputSelect>
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Net unit price</label>

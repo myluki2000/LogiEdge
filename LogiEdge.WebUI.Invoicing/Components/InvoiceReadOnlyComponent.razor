@@ -1,3 +1,4 @@
+@using LogiEdge.Shared.Units
 @using LogiEdge.Service.Invoicing.Calculation
 @using LogiEdge.Service.Invoicing.Data
 @using LogiEdge.Service.Invoicing.Dto
@@ -120,7 +121,7 @@
                                 }
                             </td>
                             <td class="text-end">@line.Quantity.ToString(System.Globalization.CultureInfo.InvariantCulture)</td>
-                            <td>@line.UnitCode</td>
+                            <td title="@line.UnitCode">@MeasureUnits.DisplayName(line.UnitCode)</td>
                             <td class="text-end">@line.NetUnitPrice.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)</td>
                             <td>@line.VatRate.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) % (@line.VatCategory.ToCode())</td>
                             <td class="text-end">@(lineResult is null ? "—" : lineResult.NetAmount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))</td>
