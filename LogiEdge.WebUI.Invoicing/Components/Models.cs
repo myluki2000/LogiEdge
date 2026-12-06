@@ -124,14 +124,104 @@ namespace LogiEdge.WebUI.Invoicing.Components
         public List<InvoiceAdjustmentEditModel> Adjustments { get; set; } = [];
     }
 
-    /// <summary>Mutable edit model for one trade allowance/charge. Amount and Percent are positive magnitudes, XOR.</summary>
+    /// <summary>
+    /// Mutable edit model for one trade allowance/charge, editable inline like an invoice line.
+    /// Amount and Percent are positive magnitudes (XOR); a fresh row has neither set until filled out.
+    /// </summary>
     public class InvoiceAdjustmentEditModel
     {
         public Guid Key { get; init; } = Guid.NewGuid();
-        public AdjustmentType Type { get; set; } = AdjustmentType.Allowance;
+
+        /// <summary>Raised whenever any editable property changes (wired to recompute live totals and enqueue an auto-save).</summary>
+        public Action? Changed { get; set; }
+
+        public AdjustmentType Type
+        {
+            get;
+            set
+            {
+                if (field != value)
+                {
+                    field = value;
+                    Changed?.Invoke();
+                }
+            }
+        } = AdjustmentType.Allowance;
+
         public decimal? Amount { get; set; }
         public decimal? Percent { get; set; }
-        public string Reason { get; set; } = string.Empty;
+
+        /// <summary>true when the adjustment is percent-based (the XOR switch between Amount and Percent).</summary>
+        public bool IsPercent
+        {
+            get => Percent is not null;
+            set
+            {
+                if (value == (Percent is not null))
+                    return;
+
+                decimal magnitude = Amount ?? Percent ?? 0m;
+                if (value)
+                {
+                    Amount = null;
+                    Percent = magnitude > 0m ? magnitude : null;
+                    VatRate = null; // percent adjustments are allocated across all categories; no rate needed
+                }
+                else
+                {
+                    Percent = null;
+                    Amount = magnitude > 0m ? magnitude : null;
+                }
+
+                Changed?.Invoke();
+            }
+        }
+
+        /// <summary>The single editable magnitude (bound to the value input); written to whichever of Amount/Percent is active.</summary>
+        public decimal Value
+        {
+            get => Amount ?? Percent ?? 0m;
+            set
+            {
+                decimal? current = IsPercent ? Percent : Amount;
+                if (current == value)
+                    return;
+
+                if (IsPercent)
+                    Percent = value;
+                else
+                    Amount = value;
+
+                Changed?.Invoke();
+            }
+        }
+
+        /// <summary>Binding facade for the VAT rate input (document-level absolute adjustments only).</summary>
+        public decimal VatRateInput
+        {
+            get => VatRate ?? 19m;
+            set
+            {
+                if (VatRate != value)
+                {
+                    VatRate = value;
+                    Changed?.Invoke();
+                }
+            }
+        }
+
+        public string Reason
+        {
+            get;
+            set
+            {
+                if (field != value)
+                {
+                    field = value ?? string.Empty;
+                    Changed?.Invoke();
+                }
+            }
+        } = string.Empty;
 
         /// <summary>Document-level absolute amounts only: VAT rate the adjustment is attributed to.</summary>
         public decimal? VatRate { get; set; }

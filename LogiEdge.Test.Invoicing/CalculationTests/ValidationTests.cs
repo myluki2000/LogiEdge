@@ -91,7 +91,20 @@ public class ValidationTests
         InvoiceCalculationException exception = Assert.Throws<InvoiceCalculationException>(
             () => InvoiceCalculator.Calculate(input));
 
-        Assert.Contains("negative amount", exception.Message);
+        Assert.Contains("non-positive amount", exception.Message);
+    }
+
+    [Fact]
+    public void Adjustment_WithZeroAmount_Throws()
+    {
+        InvoiceCalculationInput input = CalculationTestHelpers.Invoice(
+            CalculationTestHelpers.Line(1, 1m, 10.00m, 19m, VatCategory.Standard,
+                CalculationTestHelpers.Allowance(amount: 0m)));
+
+        InvoiceCalculationException exception = Assert.Throws<InvoiceCalculationException>(
+            () => InvoiceCalculator.Calculate(input));
+
+        Assert.Contains("non-positive amount", exception.Message);
     }
 
     [Fact]
@@ -105,7 +118,21 @@ public class ValidationTests
         InvoiceCalculationException exception = Assert.Throws<InvoiceCalculationException>(
             () => InvoiceCalculator.Calculate(input));
 
-        Assert.Contains("negative percent", exception.Message);
+        Assert.Contains("non-positive percent", exception.Message);
+    }
+
+    [Fact]
+    public void Adjustment_WithZeroPercent_Throws()
+    {
+        InvoiceCalculationInput input = new(
+            InvoiceKind.Invoice, "EUR", 0m,
+            new[] { CalculationTestHelpers.Line(1, 1m, 10.00m, 19m) },
+            new[] { CalculationTestHelpers.Allowance(percent: 0m) });
+
+        InvoiceCalculationException exception = Assert.Throws<InvoiceCalculationException>(
+            () => InvoiceCalculator.Calculate(input));
+
+        Assert.Contains("non-positive percent", exception.Message);
     }
 
     [Fact]

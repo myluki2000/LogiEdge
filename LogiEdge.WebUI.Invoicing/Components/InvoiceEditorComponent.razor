@@ -238,12 +238,18 @@
 
     <!-- Document-level adjustments -->
     <div class="card mb-4">
-        <div class="card-header">Document-level adjustments</div>
+        <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <span>Document-level adjustments</span>
+            <div class="d-flex gap-2">
+                <HxButton Color="ThemeColor.Secondary" Text="+ Add adjustment" OnClick="AddDocumentAdjustment" />
+                <HxButton Color="ThemeColor.Primary" Text="Add from building blocks…" OnClick="@(() => OpenAdjustmentBlocksAsync(null))" />
+            </div>
+        </div>
         <div class="card-body">
             <AdjustmentEditorSection Adjustments="_documentAdjustments"
                                      ShowVatRateField="true"
-                                     OnChanged="@(_ => { RecomputeTotals(); DebounceSave(); })"
-                                     OnInsertFromBlockClick="() => OpenAdjustmentBlocksAsync(null)" />
+                                     ShowButtons="false"
+                                     OnChanged="@(_ => { RecomputeTotals(); DebounceSave(); })" />
         </div>
     </div>
 
@@ -323,20 +329,8 @@
             @if (_adjustmentsLine is { } line)
             {
                 <AdjustmentEditorSection Adjustments="line.Adjustments"
-                                         AllowEditing="true"
-                                         OnChanged="@(_ => { RecomputeTotals(); DebounceSave(); })" />
-
-                <div class="border rounded p-2 mt-3">
-                    <h6 class="mb-2">From building blocks</h6>
-                    @if (!_savedLineKeys.Contains(line.Key))
-                    {
-                        <p class="text-muted small mb-0">Save the invoice first: building block adjustments can only be inserted into saved lines.</p>
-                    }
-                    else
-                    {
-                        <BuildingBlockAdjustmentsPicker Blocks="_adjustmentBlocks" Loading="_loadingAdjustmentBlocks" OnInsert="InsertAdjustmentFromBlockAsync" />
-                    }
-                </div>
+                                         OnChanged="@(_ => { RecomputeTotals(); DebounceSave(); })"
+                                         OnInsertFromBlockClick="@(() => OpenAdjustmentBlocksAsync(line))" />
             }
         </BodyTemplate>
         <FooterTemplate>
@@ -513,15 +507,39 @@
         RecomputeTotals();
     }
 
-    private static InvoiceAdjustmentEditModel ToAdjustmentEditModel(InvoiceAdjustmentDto adjustment) => new()
+    private InvoiceAdjustmentEditModel ToAdjustmentEditModel(InvoiceAdjustmentDto adjustment)
     {
-        Key = adjustment.Id,
-        Type = adjustment.Type,
-        Amount = adjustment.Amount,
-        Percent = adjustment.Percent,
-        Reason = adjustment.Reason,
-        VatRate = adjustment.VatRate,
-    };
+        InvoiceAdjustmentEditModel model = new()
+        {
+            Key = adjustment.Id,
+            Type = adjustment.Type,
+            Amount = adjustment.Amount,
+            Percent = adjustment.Percent,
+            Reason = adjustment.Reason,
+            VatRate = adjustment.VatRate,
+        };
+        model.Changed = OnAdjustmentModelChanged;
+        return model;
+    }
+
+    private void OnAdjustmentModelChanged()
+    {
+        RecomputeTotals();
+        DebounceSave();
+    }
+
+    /// <summary>Adds a new empty document-level adjustment that the user fills out inline (same pattern as invoice lines).</summary>
+    private void AddDocumentAdjustment()
+    {
+        InvoiceAdjustmentEditModel adjustment = new()
+        {
+            VatRate = 19m,
+        };
+        adjustment.Changed = OnAdjustmentModelChanged;
+        _documentAdjustments.Add(adjustment);
+        RecomputeTotals();
+        DebounceSave(); // structural change: no property of the new model fired yet
+    }
 
     // --- Live totals -----------------------------------------------------------
 

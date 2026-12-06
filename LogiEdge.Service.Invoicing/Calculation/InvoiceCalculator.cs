@@ -202,10 +202,10 @@ public static class InvoiceCalculator
             throw new InvoiceCalculationException(
                 $"Adjustment '{adjustment.Reason}' ({scope}) must specify exactly one of Amount or Percent, but {(hasAmount ? "both" : "neither")} are set.");
 
-        if (hasAmount && adjustment.Amount!.Value < 0m)
-            throw new InvoiceCalculationException($"Adjustment '{adjustment.Reason}' ({scope}) has a negative amount: {adjustment.Amount}.");
+        if (hasAmount && adjustment.Amount!.Value <= 0m)
+            throw new InvoiceCalculationException($"Adjustment '{adjustment.Reason}' ({scope}) has a non-positive amount: {adjustment.Amount}. Enter the positive magnitude.");
 
-        if (hasPercent && adjustment.Percent!.Value < 0m)
-            throw new InvoiceCalculationException($"Adjustment '{adjustment.Reason}' ({scope}) has a negative percent: {adjustment.Percent}.");
+        if (hasPercent && adjustment.Percent!.Value <= 0m)
+            throw new InvoiceCalculationException($"Adjustment '{adjustment.Reason}' ({scope}) has a non-positive percent: {adjustment.Percent}. Enter the positive magnitude.");
     }
 }
