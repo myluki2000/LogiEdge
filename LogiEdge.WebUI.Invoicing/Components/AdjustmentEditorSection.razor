@@ -40,9 +40,9 @@
                             <InputNumber @bind-Value="adjustment.VatRateInput" Step="1" class="form-control form-control-sm invoice-adjustment-value-input" />
                         </div>
                     }
-                    <button type="button" class="btn btn-sm btn-outline-danger py-0 px-1" title="Remove adjustment"
+                    <button type="button" class="btn btn-sm btn-outline-danger invoice-adjustment-remove-btn" title="Remove adjustment"
                             @onclick="@(() => RemoveAsync(adjustment))">
-                        <span class="material-symbols-rounded" style="font-size: 16px;">close</span>
+                        <span class="material-symbols-rounded invoice-adjustment-remove-icon" aria-hidden="true">delete</span>
                     </button>
                 </div>
             }

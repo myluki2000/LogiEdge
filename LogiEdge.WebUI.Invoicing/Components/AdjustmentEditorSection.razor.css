@@ -1,0 +1,12 @@
+/* The remove button matches the height of the input controls it sits next to (Bootstrap form-control-sm = 31px);
+   the row's align-items-end already places it on their bottom edge. The flex centering keeps the trash glyph in
+   the middle, mirroring the invoice line's delete button. */
+.invoice-adjustment-remove-btn {
+    min-height: 31px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 0.25rem;
+}
+
+.invoice-adjustment-remove-icon { font-size: 0.9375rem; }
