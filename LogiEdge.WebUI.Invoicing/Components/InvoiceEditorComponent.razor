@@ -254,11 +254,6 @@
     <div class="d-flex gap-2 flex-wrap mt-4">
         <HxButton Color="ThemeColor.Success" Text="Generate & issue" Enabled="@(!_issuing)" OnClick="IssueAsync" />
     </div>
-    @if (_issueError is not null)
-    {
-        <HxAlert Color="ThemeColor.Danger" CssClass="mt-3">Issuing failed: @_issueError</HxAlert>
-    }
-
     <!-- Building block position modal -->
     <HxModal @ref="_positionBlocksModal" Title="Add position from building blocks">
         <BodyTemplate>
@@ -348,6 +343,16 @@
             <HxButton Text="Close" Color="ThemeColor.Secondary" OnClick="@(() => _lineAdjustmentsModal.HideAsync())" />
         </FooterTemplate>
     </HxModal>
+
+    <!-- Issue error modal (validation/issuing failures from "Generate & issue") -->
+    <HxModal @ref="_issueErrorModal" Title="Issuing failed" Size="ModalSize.Small">
+        <BodyTemplate>
+            <div class="text-danger">@_issueError</div>
+        </BodyTemplate>
+        <FooterTemplate>
+            <HxButton Text="Close" Color="ThemeColor.Danger" OnClick="@(() => _issueErrorModal.HideAsync())" />
+        </FooterTemplate>
+    </HxModal>
 </div>
 
 @code {
@@ -435,6 +440,7 @@
     private string _detailDraft = string.Empty;
 
     private HxModal _lineAdjustmentsModal = null!;
+    private HxModal _issueErrorModal = null!;
     private InvoiceLineEditModel? _adjustmentsLine;
 
     // Drag & drop reordering (native HTML5 DnD, see the handlers below): key of the row currently
@@ -1053,6 +1059,7 @@
             _issuing = false;
             _issueError = ex.Message;
             StateHasChanged();
+            await _issueErrorModal.ShowAsync();
         }
     }
 }
