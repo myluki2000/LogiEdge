@@ -256,10 +256,6 @@
     <!-- Live totals -->
     <InvoiceTotalsPanel Result="@_calculationResult" Error="@_calculationError" Currency="@Invoice.Currency" />
 
-    <!-- Actions -->
-    <div class="d-flex gap-2 flex-wrap mt-4">
-        <HxButton Color="ThemeColor.Success" Text="Generate & issue" Enabled="@(!_issuing)" OnClick="IssueAsync" />
-    </div>
     <!-- Building block position modal -->
     <HxModal @ref="_positionBlocksModal" Title="Add position from building blocks">
         <BodyTemplate>
@@ -412,7 +408,6 @@
     // Feedback & issue state.
     private string? _feedbackError;
     private string? _feedbackSuccess;
-    private bool _issuing;
     private string? _issueError;
 
     // Building block modals.
@@ -1047,7 +1042,8 @@
 
     // --- Issue --------------------------------------------------------------------
 
-    private async Task IssueAsync()
+    /// <summary>Runs the issue pipeline (confirm, flush + persist, issue). Invoked from the page header button.</summary>
+    public async Task IssueAsync()
     {
         bool confirmed = await MessageBox.ConfirmAsync(
             "Generate & issue",
@@ -1055,7 +1051,6 @@
         if (!confirmed)
             return;
 
-        _issuing = true;
         _issueError = null;
         StateHasChanged();
         try
@@ -1064,17 +1059,14 @@
             await Debouncer.FlushAsync();
             if (!await PersistCurrentStateAsync())
             {
-                _issuing = false;
                 return;
             }
 
             InvoiceIssueResult result = await InvoiceIssuingService.IssueAsync(Invoice.Id);
-            _issuing = false;
             await OnIssued.InvokeAsync(result);
         }
         catch (Exception ex)
         {
-            _issuing = false;
             _issueError = ex.Message;
             StateHasChanged();
             await _issueErrorModal.ShowAsync();

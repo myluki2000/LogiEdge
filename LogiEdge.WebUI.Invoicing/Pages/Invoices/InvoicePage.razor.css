@@ -8,11 +8,20 @@
     flex-direction: column;
 }
 
-/* Gray header band, matching the .top-row styling of MainLayout */
+/* Gray header band, matching the .top-row styling of MainLayout. Sticky so the single-line
+   header stays at the top of the viewport while the invoice content scrolls below it. */
 .invoice-page ::deep .inv-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
     background-color: #f7f7f7;
     border-bottom: 1px solid #d6d5d5;
     padding: 0.75rem 1.25rem 0;
+}
+
+/* Drafts have no tab strip below the meta row, so the band needs its own bottom padding */
+.invoice-page ::deep .inv-header-draft {
+    padding-bottom: 0.75rem;
 }
 
 /* ---------- meta / actions row ---------- */
@@ -42,13 +51,8 @@
     background-color: var(--bs-border-color);
 }
 
-/* ---------- title ---------- */
+/* ---------- title (single-line header: the input fills the space between meta and actions) ---------- */
 
-.invoice-page ::deep .inv-title-row {
-    margin-top: 0.35rem;
-}
-
-/* Visible input surface on the gray band (the old transparent ghost style blended into the header) */
 .invoice-page ::deep input.inv-title-input {
     border: 1px solid var(--bs-border-color);
     background-color: #fff;
@@ -57,6 +61,8 @@
     font-weight: 600;
     padding: 0.2rem 0.5rem;
     border-radius: 6px;
+    flex: 1 1 16rem;
+    min-width: 10rem;
 }
 
 .invoice-page ::deep input.inv-title-input:focus {

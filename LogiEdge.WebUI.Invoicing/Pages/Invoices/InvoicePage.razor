@@ -19,8 +19,10 @@
     private bool _loaded;
     private string? _loadError;
     private InvoiceIssueResult? _issueResult;
+    private bool _issuing;
 
     private DebouncerComponent _debouncer = null!;
+    private InvoiceEditorComponent _editor = null!;
     private string _selectedTab = "invoice";
 
     protected override async Task OnParametersSetAsync()
@@ -73,6 +75,24 @@
     {
         _issueResult = result;
         await LoadAsync();
+    }
+
+    private async Task IssueAsync()
+    {
+        if (_editor is null || _issuing)
+            return;
+
+        _issuing = true;
+        StateHasChanged();
+        try
+        {
+            await _editor.IssueAsync();
+        }
+        finally
+        {
+            _issuing = false;
+            StateHasChanged();
+        }
     }
 
     private async Task VoidAsync()
@@ -149,7 +169,7 @@ else if (_invoice is null)
 else
 {
     <div class="invoice-page">
-        <div class="inv-header">
+        <div class="inv-header @(_invoice.Status == InvoiceStatus.Draft ? "inv-header-draft" : "")">
             <div class="inv-meta d-flex align-items-center gap-2 flex-wrap">
                 <button type="button" class="inv-icon-btn" title="Back to invoices" aria-label="Back to invoices" @onclick="() => NavigationManager.NavigateToRoute<IndexPage>()">
                     <span class="material-symbols-rounded">arrow_back</span>
@@ -162,10 +182,16 @@ else
                     <span>Issued: @IssuedDate(_invoice.IssuedAtUtc)</span>
                 }
 
+                <InputText class="form-control inv-title-input"
+                           placeholder="Untitled invoice"
+                           @bind-Value="_invoice.Title"
+                           @oninput="e => _debouncer.Debounce(async Task () => { _invoice!.Title = e.Value?.ToString() ?? string.Empty; await SaveTitleAsync(); })" />
+
                 <div class="d-flex align-items-center gap-2 flex-wrap inv-actions">
                     <DebouncerComponent @ref="_debouncer" DelayMilliseconds="500" class="inv-save-status" />
                     @if (_invoice.Status == InvoiceStatus.Draft)
                     {
+                        <HxButton Color="ThemeColor.Success" Text="Generate & issue" Enabled="@(!_issuing)" OnClick="IssueAsync" />
                         <HxButton Color="ThemeColor.Danger" Text="Delete" OnClick="DeleteAsync" />
                     }
                     else
@@ -173,13 +199,6 @@ else
                         <HxButton Color="ThemeColor.Danger" Text="Void" OnClick="VoidAsync" />
                     }
                 </div>
-            </div>
-
-            <div class="inv-title-row @(_invoice.Status == InvoiceStatus.Draft ? "mb-3" : "")">
-                <InputText class="form-control inv-title-input"
-                           placeholder="Untitled invoice"
-                           @bind-Value="_invoice.Title"
-                           @oninput="e => _debouncer.Debounce(async Task () => { _invoice!.Title = e.Value?.ToString() ?? string.Empty; await SaveTitleAsync(); })" />
             </div>
 
             @if (_invoice.Status != InvoiceStatus.Draft)
@@ -211,7 +230,7 @@ else
 
             @if (_invoice.Status == InvoiceStatus.Draft)
             {
-                <InvoiceEditorComponent Invoice="_invoice" Debouncer="_debouncer" OnEdited="OnEdited" OnIssued="OnIssued" />
+                <InvoiceEditorComponent @ref="_editor" Invoice="_invoice" Debouncer="_debouncer" OnEdited="OnEdited" OnIssued="OnIssued" />
             }
             else if (_selectedTab == "invoice")
             {
