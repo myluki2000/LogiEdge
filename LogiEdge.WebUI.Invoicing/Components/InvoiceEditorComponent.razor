@@ -184,6 +184,9 @@
                         </InputSelect>
                         <span class="invoice-line-amount" title="Net line amount incl. line adjustments; qty × price while the engine reports an error">@LineAmountText(line)</span>
                         <div class="invoice-line-actions">
+                            <button type="button" class="btn btn-sm btn-outline-secondary invoice-duplicate-btn" title="Duplicate line (deep copy)" @onclick="@(() => DuplicateLine(line))">
+                                <span class="material-symbols-rounded invoice-icon" aria-hidden="true">content_copy</span>
+                            </button>
                             <button type="button" class="btn btn-sm btn-outline-danger invoice-remove-btn" title="Remove line" @onclick="@(() => RemoveLine(line))">
                                 <span class="material-symbols-rounded invoice-icon" aria-hidden="true">delete</span>
                             </button>
@@ -643,6 +646,46 @@
         _lines.Remove(line);
         RecomputeTotals();
         DebounceSave();
+    }
+
+    /// <summary>Duplicates a line as a deep copy directly below the original (fresh keys for the line and each of its
+    /// adjustments), so editing the clone never affects the original. Same convention as RemoveLine: editor-local edit
+    /// state that is persisted via auto-save.</summary>
+    private void DuplicateLine(InvoiceLineEditModel line)
+    {
+        int index = _lines.IndexOf(line);
+        if (index < 0)
+            return;
+
+        InvoiceLineEditModel copy = new()
+        {
+            Description = line.Description,
+            Detail = line.Detail,
+            PerformanceDate = line.PerformanceDate,
+            Quantity = line.Quantity,
+            UnitCode = line.UnitCode,
+            NetUnitPrice = line.NetUnitPrice,
+            VatRate = line.VatRate,
+            VatCategory = line.VatCategory,
+            BuildingBlockPositionId = line.BuildingBlockPositionId,
+            Adjustments = line.Adjustments
+                .Select(adjustment => new InvoiceAdjustmentEditModel
+                {
+                    Type = adjustment.Type,
+                    Amount = adjustment.Amount,
+                    Percent = adjustment.Percent,
+                    Reason = adjustment.Reason,
+                    VatRate = adjustment.VatRate,
+                })
+                .ToList(),
+        };
+        copy.Changed = OnLineModelChanged;
+        foreach (InvoiceAdjustmentEditModel adjustment in copy.Adjustments)
+            adjustment.Changed = OnAdjustmentModelChanged;
+
+        _lines.Insert(index + 1, copy);
+        RecomputeTotals();
+        DebounceSave(); // structural change: no property of the new model fired yet
     }
 
     // --- Drag & drop reordering --------------------------------------------------

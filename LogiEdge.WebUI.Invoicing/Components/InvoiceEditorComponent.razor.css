@@ -79,6 +79,7 @@
 
     .invoice-line-actions { display: flex; align-items: center; gap: 0.25rem; }
     .invoice-remove-btn { padding: 0.0625rem 0.3125rem; }
+    .invoice-duplicate-btn { padding: 0.0625rem 0.3125rem; }
     .invoice-icon { font-size: 0.9375rem; vertical-align: -0.1875rem; }
 
     .invoice-line-error { color: var(--bs-danger, #dc3545); font-size: 0.75rem; padding: 0 0.5rem 0.375rem; }
