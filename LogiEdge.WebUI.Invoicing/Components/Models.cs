@@ -13,35 +13,27 @@ namespace LogiEdge.WebUI.Invoicing.Components
         /// <summary>Raised whenever any editable property changes (wired by the editor to recompute live totals and enqueue an auto-save).</summary>
         public Action? Changed { get; set; }
 
-        private decimal _quantity = 1m;
-        private decimal _netUnitPrice;
-        private decimal _vatRate = 19m;
-        private string _description = string.Empty;
-        private string? _detail;
-        private DateOnly? _performanceDate;
-        private string _unitCode = "H87";
-
         public string Description
         {
-            get => _description;
+            get;
             set
             {
-                if (_description != value)
+                if (field != value)
                 {
-                    _description = value ?? string.Empty;
+                    field = value ?? string.Empty;
                     Changed?.Invoke();
                 }
             }
-        }
+        } = string.Empty;
 
         public string? Detail
         {
-            get => _detail;
+            get;
             set
             {
-                if (_detail != value)
+                if (field != value)
                 {
-                    _detail = value;
+                    field = value;
                     Changed?.Invoke();
                 }
             }
@@ -50,12 +42,12 @@ namespace LogiEdge.WebUI.Invoicing.Components
         /// <summary>Optional line-level performance date (Leistungsdatum); emitted as Factur-X BT-X-85 when set.</summary>
         public DateOnly? PerformanceDate
         {
-            get => _performanceDate;
+            get;
             set
             {
-                if (_performanceDate != value)
+                if (field != value)
                 {
-                    _performanceDate = value;
+                    field = value;
                     Changed?.Invoke();
                 }
             }
@@ -63,38 +55,38 @@ namespace LogiEdge.WebUI.Invoicing.Components
 
         public decimal Quantity
         {
-            get => _quantity;
+            get;
             set
             {
-                if (_quantity != value)
+                if (field != value)
                 {
-                    _quantity = value;
+                    field = value;
                     Changed?.Invoke();
                 }
             }
-        }
+        } = 1m;
 
         public string UnitCode
         {
-            get => _unitCode;
+            get;
             set
             {
-                if (_unitCode != value)
+                if (field != value)
                 {
-                    _unitCode = value ?? string.Empty;
+                    field = value ?? string.Empty;
                     Changed?.Invoke();
                 }
             }
-        }
+        } = "H87";
 
         public decimal NetUnitPrice
         {
-            get => _netUnitPrice;
+            get;
             set
             {
-                if (_netUnitPrice != value)
+                if (field != value)
                 {
-                    _netUnitPrice = value;
+                    field = value;
                     Changed?.Invoke();
                 }
             }
@@ -102,30 +94,29 @@ namespace LogiEdge.WebUI.Invoicing.Components
 
         public decimal VatRate
         {
-            get => _vatRate;
+            get;
             set
             {
-                if (_vatRate != value)
+                if (field != value)
                 {
-                    _vatRate = value;
+                    field = value;
                     Changed?.Invoke();
                 }
             }
-        }
-        private VatCategory _vatCategory = VatCategory.Standard;
+        } = 19m;
 
         public VatCategory VatCategory
         {
-            get => _vatCategory;
+            get;
             set
             {
-                if (_vatCategory != value)
+                if (field != value)
                 {
-                    _vatCategory = value;
+                    field = value;
                     Changed?.Invoke();
                 }
             }
-        }
+        } = VatCategory.Standard;
 
         /// <summary>Provenance when the line was inserted from a building block (preserved on round-trip).</summary>
         public Guid? BuildingBlockPositionId { get; set; }
