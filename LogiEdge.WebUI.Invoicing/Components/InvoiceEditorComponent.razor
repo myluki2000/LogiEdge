@@ -72,9 +72,8 @@
                     <input type="text" class="form-control" placeholder="Buyer order reference (BT-92)" value="@_orderReference" @oninput="e => { _orderReference = e.Value?.ToString(); DebounceSave(); }" />
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label">Performance date</label>
+                    <label class="form-label">Delivery/performance date: (required)</label>
                     <InputDate @bind-Value="_performanceDate" class="form-control" @oninput="@(() => DebounceSave())" @onchange="@(() => DebounceSave())" />
-                    <div class="form-text">Service or delivery date (BT-72); required before issuing.</div>
                 </div>
                 @if (Invoice.Kind == InvoiceKind.CreditNote)
                 {
