@@ -60,6 +60,7 @@ public class InvoiceSettingsService(IDbContextFactory<InvoicingDbContext> dbCont
 
         settings.DefaultPaymentTermsText = dto.DefaultPaymentTermsText;
         settings.DefaultPaymentMeansCode = dto.DefaultPaymentMeansCode;
+        settings.DefaultTemplateId = dto.DefaultTemplateId;
     }
 
     private static InvoiceSettingsDto ToDto(InvoiceSettings settings) => new()
@@ -81,5 +82,6 @@ public class InvoiceSettingsService(IDbContextFactory<InvoicingDbContext> dbCont
 
         DefaultPaymentTermsText = settings.DefaultPaymentTermsText,
         DefaultPaymentMeansCode = settings.DefaultPaymentMeansCode,
+        DefaultTemplateId = settings.DefaultTemplateId,
     };
 }

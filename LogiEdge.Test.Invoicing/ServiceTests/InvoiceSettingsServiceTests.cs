@@ -28,6 +28,7 @@ public class InvoiceSettingsServiceTests : IAsyncLifetime
         Assert.Equal("EUR", dto.Currency);
         Assert.Equal("DE", dto.SellerCountryCode);
         Assert.Equal("58", dto.DefaultPaymentMeansCode);
+        Assert.Null(dto.DefaultTemplateId);
         Assert.Equal(string.Empty, dto.SellerName);
 
         await using InvoicingDbContext checkDb = await db.Invoicing.CreateDbContextAsync();
@@ -56,6 +57,7 @@ public class InvoiceSettingsServiceTests : IAsyncLifetime
             Sequence = 42,
             DefaultPaymentTermsText = "Zahlbar innerhalb 30 Tagen netto",
             DefaultPaymentMeansCode = "30",
+            DefaultTemplateId = Guid.NewGuid(),
         });
 
         Assert.Equal("LogiEdge GmbH", updated.SellerName);
@@ -83,7 +85,8 @@ public class InvoiceSettingsServiceTests : IAsyncLifetime
             x.NumberingPattern == y.NumberingPattern &&
             x.Sequence == y.Sequence &&
             x.DefaultPaymentTermsText == y.DefaultPaymentTermsText &&
-            x.DefaultPaymentMeansCode == y.DefaultPaymentMeansCode;
+            x.DefaultPaymentMeansCode == y.DefaultPaymentMeansCode &&
+            x.DefaultTemplateId == y.DefaultTemplateId;
 
         public int GetHashCode(InvoiceSettingsDto obj) => 0;
     }

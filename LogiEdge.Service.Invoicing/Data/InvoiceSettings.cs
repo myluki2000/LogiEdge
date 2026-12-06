@@ -42,4 +42,9 @@ public class InvoiceSettings
     public string? DefaultPaymentTermsText { get; set; }
     /// <summary>UN/ECE Recommendation No. 20, code list for payment means (list 53), default "58" = credit transfer.</summary>
     [MaxLength(3)] public string? DefaultPaymentMeansCode { get; set; } = "58";
+    /// <summary>
+    /// Template (DocumentTemplates) used when issuing an invoice without an explicit template choice.
+    /// Must reference a template for the InvoicePrintModel input type; null = first available such template.
+    /// </summary>
+    public Guid? DefaultTemplateId { get; set; }
 }

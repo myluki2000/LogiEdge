@@ -231,9 +231,6 @@ namespace LogiEdge.Service.Invoicing.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
-                    b.Property<DateOnly?>("PerformanceDate")
-                        .HasColumnType("date");
-
                     b.Property<string>("PaymentMeansCode")
                         .HasMaxLength(3)
                         .HasColumnType("character varying(3)");
@@ -243,6 +240,9 @@ namespace LogiEdge.Service.Invoicing.Migrations
 
                     b.Property<Guid?>("PdfAttachmentId")
                         .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("PerformanceDate")
+                        .HasColumnType("date");
 
                     b.Property<decimal>("PrepaidAmount")
                         .HasColumnType("numeric");
@@ -433,6 +433,9 @@ namespace LogiEdge.Service.Invoicing.Migrations
 
                     b.Property<string>("DefaultPaymentTermsText")
                         .HasColumnType("text");
+
+                    b.Property<Guid?>("DefaultTemplateId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("NumberingPattern")
                         .IsRequired()

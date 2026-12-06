@@ -16,6 +16,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\LogiEdge.Service.DocumentGenerator\LogiEdge.Service.DocumentGenerator.csproj" />
     <ProjectReference Include="..\LogiEdge.WebUI.Shared\LogiEdge.WebUI.Shared.csproj" />
     <ProjectReference Include="..\LogiEdge.Service.Invoicing\LogiEdge.Service.Invoicing.csproj" />
   </ItemGroup>

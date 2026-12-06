@@ -75,6 +75,7 @@ public class InvoiceIssuingServiceTests : IAsyncLifetime
         issuing = new InvoiceIssuingService(
             db.Invoicing,
             invoices,
+            settings,
             documentGenerationService,
             new FileAttachmentService(db.Application),
             new MemoryCacheService(new MemoryCache(new MemoryCacheOptions())),
@@ -306,6 +307,56 @@ public class InvoiceIssuingServiceTests : IAsyncLifetime
         Assert.True(contentEnd >= 0, "end of part '{fileName}' not found");
 
         return body[contentStart..contentEnd];
+    }
+
+    [Fact]
+    public async Task IssueAsync_WithConfiguredDefaultTemplate_UsesConfiguredTemplate_NotFirstMatch()
+    {
+        // The template selected in the invoice settings wins over the first-match fallback.
+        await AddInvoiceTemplateAsync("First available", "TEMPLATE-FIRST");
+        HtmlDocumentGenerationTemplate configured = await AddInvoiceTemplateAsync("Configured", "TEMPLATE-CONFIGURED");
+
+        InvoiceSettingsService settingsService = new(db.Invoicing);
+        InvoiceSettingsDto current = await settingsService.GetAsync();
+        current.DefaultTemplateId = configured.Id;
+        await settingsService.UpdateAsync(current);
+
+        Guid invoiceId = await CreateCompleteDraftAsync();
+        await issuing.IssueAsync(invoiceId);
+
+        RenderRequest render = Assert.Single(gotenbergStub.RenderRequests);
+        Assert.Contains("TEMPLATE-CONFIGURED", render.Body);
+        Assert.DoesNotContain("TEMPLATE-FIRST", render.Body);
+    }
+
+    [Fact]
+    public async Task IssueAsync_WithStaleConfiguredTemplate_FallsBackToFirstAvailable()
+    {
+        // A configured template id that no longer exists must not block issuing.
+        InvoiceSettingsService settingsService = new(db.Invoicing);
+        InvoiceSettingsDto current = await settingsService.GetAsync();
+        current.DefaultTemplateId = Guid.NewGuid();
+        await settingsService.UpdateAsync(current);
+
+        Guid invoiceId = await CreateCompleteDraftAsync();
+        await issuing.IssueAsync(invoiceId);
+
+        RenderRequest render = Assert.Single(gotenbergStub.RenderRequests);
+        Assert.Contains("PIPELINE-TEST-TEMPLATE", render.Body); // the only template from InitializeAsync
+    }
+
+    private async Task<HtmlDocumentGenerationTemplate> AddInvoiceTemplateAsync(string name, string marker)
+    {
+        await using DocumentGeneratorDbContext documentDb = await db.DocumentGenerator.CreateDbContextAsync();
+        HtmlDocumentGenerationTemplate template = new()
+        {
+            Name = name,
+            InputTypeName = typeof(InvoicePrintModel).FullName!,
+            Html = $"<html><body><!--{marker}--></body></html>",
+        };
+        documentDb.HtmlTemplates.Add(template);
+        await documentDb.SaveChangesAsync();
+        return template;
     }
 
     private sealed class StubGotenbergHandler : HttpMessageHandler

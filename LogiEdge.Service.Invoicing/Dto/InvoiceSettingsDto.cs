@@ -19,4 +19,5 @@ public class InvoiceSettingsDto
 
     public string? DefaultPaymentTermsText { get; set; }
     public string? DefaultPaymentMeansCode { get; set; } = "58";
+    public Guid? DefaultTemplateId { get; set; }
 }

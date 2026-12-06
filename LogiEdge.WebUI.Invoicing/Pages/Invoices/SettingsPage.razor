@@ -1,10 +1,13 @@
 @page "/invoices/settings"
 
+@using LogiEdge.Service.DocumentGenerator.Dto
+@using LogiEdge.Service.DocumentGenerator.Services
 @using LogiEdge.Service.Invoicing.Dto
 @using LogiEdge.Service.Invoicing.Services
 @using LogiEdge.WebUI.Invoicing.Components
 
 @inject InvoiceSettingsService SettingsService
+@inject DocumentGenerationService TemplateService
 @inject NavigationManager NavigationManager
 
 @code {
@@ -29,6 +32,10 @@
     private string? _defaultPaymentTermsText;
     private string? _defaultPaymentMeansCode;
 
+    private List<HtmlDocumentGenerationTemplateDto> _invoiceTemplates = [];
+    private string? _defaultTemplateId;
+    private bool _configuredTemplateMissing;
+
     protected override async Task OnInitializedAsync()
     {
         await base.OnInitializedAsync();
@@ -50,6 +57,17 @@
             _sequence = settings.Sequence;
             _defaultPaymentTermsText = settings.DefaultPaymentTermsText;
             _defaultPaymentMeansCode = settings.DefaultPaymentMeansCode;
+            _defaultTemplateId = settings.DefaultTemplateId?.ToString();
+
+            List<DocumentGenerationTemplateDto> templates = (await TemplateService.GetTemplates()).ToList();
+            _invoiceTemplates = templates
+                .Where(t => t.InputTypeName == typeof(InvoicePrintModel).FullName)
+                .OfType<HtmlDocumentGenerationTemplateDto>()
+                .OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            _configuredTemplateMissing = _defaultTemplateId is not null
+                && Guid.TryParse(_defaultTemplateId, out Guid configured)
+                && _invoiceTemplates.All(t => t.Id != configured);
         }
         catch (Exception ex)
         {
@@ -66,6 +84,13 @@
         if (string.IsNullOrWhiteSpace(_sellerName))
         {
             _feedbackError = "Seller name is required.";
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(_defaultTemplateId)
+            && (!Guid.TryParse(_defaultTemplateId, out Guid selectedTemplateId) || _invoiceTemplates.All(t => t.Id != selectedTemplateId)))
+        {
+            _feedbackError = "The selected invoice template is no longer available. Choose a valid template.";
             return;
         }
 
@@ -86,6 +111,7 @@
             Sequence = _sequence,
             DefaultPaymentTermsText = NullIfEmpty(_defaultPaymentTermsText),
             DefaultPaymentMeansCode = NullIfEmpty(_defaultPaymentMeansCode),
+            DefaultTemplateId = string.IsNullOrWhiteSpace(_defaultTemplateId) ? null : Guid.Parse(_defaultTemplateId),
         };
 
         try
@@ -219,6 +245,36 @@
                     <div class="col-md-4">
                         <label class="form-label">Payment means</label>
                         <PaymentMeansSelect @bind-Value="_defaultPaymentMeansCode" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header">Document template</div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label class="form-label">Invoice template</label>
+                        <InputSelect @bind-Value="_defaultTemplateId" class="form-select">
+                            <option value="">First available (no explicit selection)</option>
+                            @if (_configuredTemplateMissing)
+                            {
+                                <option value="@_defaultTemplateId">Previously selected template no longer exists</option>
+                            }
+                            @foreach (HtmlDocumentGenerationTemplateDto template in _invoiceTemplates)
+                            {
+                                <option value="@template.Id">@template.Name</option>
+                            }
+                        </InputSelect>
+                        @if (_invoiceTemplates.Count == 0)
+                        {
+                            <div class="form-text">No invoice templates found — create one on the document templates page first.</div>
+                        }
+                        else
+                        {
+                            <div class="form-text">Used when issuing invoices. If none is selected, the first available invoice template is used.</div>
+                        }
                     </div>
                 </div>
             </div>

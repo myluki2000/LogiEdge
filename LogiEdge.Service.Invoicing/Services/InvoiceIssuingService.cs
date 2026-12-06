@@ -38,6 +38,7 @@ namespace LogiEdge.Service.Invoicing.Services;
 public class InvoiceIssuingService(
     IDbContextFactory<InvoicingDbContext> dbContextFactory,
     InvoiceService invoiceService,
+    InvoiceSettingsService invoiceSettingsService,
     DocumentGenerationService documentGenerationService,
     FileAttachmentService fileAttachmentService,
     MemoryCacheService memoryCacheService,
@@ -175,7 +176,15 @@ public class InvoiceIssuingService(
         {
             string inputTypeName = typeof(InvoicePrintModel).FullName!;
             IEnumerable<DocumentGenerationTemplateDto> templates = await documentGenerationService.GetTemplates();
-            template = templates.FirstOrDefault(x => x.InputTypeName == inputTypeName)
+
+            // An explicit selection from the invoice settings takes precedence over first-match.
+            Guid? configuredId = (await invoiceSettingsService.GetAsync()).DefaultTemplateId;
+            template = configuredId is { } id
+                ? templates.FirstOrDefault(x => x.Id == id && x.InputTypeName == inputTypeName)
+                : null;
+
+            // Fall back to the first matching template (also covers a stale configured id).
+            template ??= templates.FirstOrDefault(x => x.InputTypeName == inputTypeName)
                 ?? throw new InvalidOperationException(
                     "No invoice print template found. Create one for the InvoicePrintModel input type first.");
         }
