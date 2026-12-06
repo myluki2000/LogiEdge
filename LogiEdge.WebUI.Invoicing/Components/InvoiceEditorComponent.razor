@@ -27,36 +27,36 @@
             <div class="row g-3">
                 <div class="col-md-6">
                     <label class="form-label">Name</label>
-                    <InputText @bind-Value="_buyerName" class="form-control" Placeholder="Buyer name (required before issuing)" @oninput="@(() => DebounceSave())" />
+                    <input type="text" class="form-control" placeholder="Buyer name (required before issuing)" value="@_buyerName" @oninput="e => { _buyerName = e.Value?.ToString() ?? string.Empty; DebounceSave(); }" />
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">Street</label>
-                    <InputText @bind-Value="_buyerStreet" class="form-control" Placeholder="Street (required before issuing)" @oninput="@(() => DebounceSave())" />
+                    <input type="text" class="form-control" placeholder="Street (required before issuing)" value="@_buyerStreet" @oninput="e => { _buyerStreet = e.Value?.ToString() ?? string.Empty; DebounceSave(); }" />
                 </div>
                 <div class="col-md-2">
                     <label class="form-label">House number</label>
-                    <InputText @bind-Value="_buyerHouseNumber" class="form-control" Placeholder="e.g. 12" @oninput="@(() => DebounceSave())" />
+                    <input type="text" class="form-control" placeholder="e.g. 12" value="@_buyerHouseNumber" @oninput="e => { _buyerHouseNumber = e.Value?.ToString(); DebounceSave(); }" />
                 </div>
                 <div class="col-md-2">
                     <label class="form-label">Zip code</label>
-                    <InputText @bind-Value="_buyerZipCode" class="form-control" Placeholder="Zip (required before issuing)" @oninput="@(() => DebounceSave())" />
+                    <input type="text" class="form-control" placeholder="Zip (required before issuing)" value="@_buyerZipCode" @oninput="e => { _buyerZipCode = e.Value?.ToString() ?? string.Empty; DebounceSave(); }" />
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">City</label>
-                    <InputText @bind-Value="_buyerCity" class="form-control" Placeholder="City (required before issuing)" @oninput="@(() => DebounceSave())" />
+                    <input type="text" class="form-control" placeholder="City (required before issuing)" value="@_buyerCity" @oninput="e => { _buyerCity = e.Value?.ToString() ?? string.Empty; DebounceSave(); }" />
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Country (ISO code)</label>
-                    <InputSelect @bind-Value="_buyerCountryCode" class="form-select" @onchange="@(() => DebounceSave())">
+                    <select class="form-select" value="@_buyerCountryCode" @onchange='e => { _buyerCountryCode = e.Value?.ToString() ?? "DE"; DebounceSave(); }'>
                         @foreach ((string isoCode, string name) in InvoiceUiHelpers.CountryOptionsIncluding(_buyerCountryCode))
                         {
                             <option value="@isoCode">@name (@isoCode)</option>
                         }
-                    </InputSelect>
+                    </select>
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">VAT ID</label>
-                    <InputText @bind-Value="_buyerVatId" class="form-control" Placeholder="e.g. DE123456789" @oninput="@(() => DebounceSave())" />
+                    <input type="text" class="form-control" placeholder="e.g. DE123456789" value="@_buyerVatId" @oninput="e => { _buyerVatId = e.Value?.ToString(); DebounceSave(); }" />
                 </div>
             </div>
         </div>
@@ -69,7 +69,7 @@
             <div class="row g-3">
                 <div class="col-md-4">
                     <label class="form-label">Order reference</label>
-                    <InputText @bind-Value="_orderReference" class="form-control" Placeholder="Buyer order reference (BT-92)" @oninput="@(() => DebounceSave())" />
+                    <input type="text" class="form-control" placeholder="Buyer order reference (BT-92)" value="@_orderReference" @oninput="e => { _orderReference = e.Value?.ToString(); DebounceSave(); }" />
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">Performance date</label>
@@ -80,29 +80,29 @@
                 {
                     <div class="col-md-4">
                         <label class="form-label">Original invoice number</label>
-                        <InputText @bind-Value="_originalInvoiceNumber" class="form-control" Placeholder="Number of the original invoice (BT-25)" @oninput="@(() => DebounceSave())" />
+                        <input type="text" class="form-control" placeholder="Number of the original invoice (BT-25)" value="@_originalInvoiceNumber" @oninput="e => { _originalInvoiceNumber = e.Value?.ToString(); DebounceSave(); }" />
                     </div>
                 }
             </div>
             <div class="row g-3">
                 <div class="col-md-4">
                     <label class="form-label">Payment means</label>
-                    <InputText @bind-Value="_paymentMeansCode" class="form-control" Placeholder="e.g. 58" @oninput="@(() => DebounceSave())" />
+                    <input type="text" class="form-control" placeholder="e.g. 58" value="@_paymentMeansCode" @oninput="e => { _paymentMeansCode = e.Value?.ToString(); DebounceSave(); }" />
                     <div class="form-text">UN/ECE 51 code: 58 = credit transfer, 30 = cash.</div>
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">Prepaid (@Invoice.Currency)</label>
-                    <InputNumber @bind-Value="PrepaidAmount" Step="0.01" class="form-control" @oninput="@(() => DebounceSave())" @onchange="@(() => DebounceSave())" />
+                    <input type="number" step="0.01" class="form-control" value="@_prepaidAmount" @oninput="OnPrepaidInput" />
                 </div>
             </div>
             <div class="row g-3">
                 <div class="col-12">
                     <label class="form-label">Payment terms</label>
-                    <InputText @bind-Value="_paymentTermsText" class="form-control" Placeholder='e.g. "Payable within 30 days net"' @oninput="@(() => DebounceSave())" />
+                    <input type="text" class="form-control" placeholder='e.g. "Payable within 30 days net"' value="@_paymentTermsText" @oninput="e => { _paymentTermsText = e.Value?.ToString(); DebounceSave(); }" />
                 </div>
                 <div class="col-12">
                     <label class="form-label">Notes</label>
-                    <InputTextArea @bind-Value="_notes" rows="2" class="form-control" Placeholder="Free-text notes (BT-22)" @oninput="@(() => DebounceSave())" />
+                    <textarea rows="2" class="form-control" placeholder="Free-text notes (BT-22)" value="@_notes" @oninput="e => { _notes = e.Value?.ToString(); DebounceSave(); }"></textarea>
                 </div>
             </div>
         </div>
@@ -995,6 +995,18 @@
     private void OnLineModelChanged()
     {
         RecomputeTotals();
+        DebounceSave();
+    }
+
+    /// <summary>Per-keystroke handler for the prepaid amount input: commits valid entries to state (empty clears to 0,
+    /// mirroring the former InputNumber commit semantics) and enqueues an auto-save.</summary>
+    private void OnPrepaidInput(ChangeEventArgs e)
+    {
+        string? raw = e.Value?.ToString();
+        if (string.IsNullOrWhiteSpace(raw))
+            PrepaidAmount = 0m;
+        else if (decimal.TryParse(raw, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out decimal value))
+            PrepaidAmount = value;
         DebounceSave();
     }
 
