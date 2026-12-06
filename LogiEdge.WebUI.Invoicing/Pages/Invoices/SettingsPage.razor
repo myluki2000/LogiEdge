@@ -217,9 +217,8 @@
                         <InputText @bind-Value="_defaultPaymentTermsText" class="form-control" Placeholder='e.g. "Payable within 30 days net"' />
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label">Payment means code</label>
-                        <InputText @bind-Value="_defaultPaymentMeansCode" class="form-control" Placeholder="58" />
-                        <div class="form-text">UN/ECE 51: 58 = credit transfer, 30 = cash.</div>
+                        <label class="form-label">Payment means</label>
+                        <PaymentMeansSelect @bind-Value="_defaultPaymentMeansCode" />
                     </div>
                 </div>
             </div>

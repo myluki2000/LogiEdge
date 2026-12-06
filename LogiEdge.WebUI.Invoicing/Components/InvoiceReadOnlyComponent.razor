@@ -1,4 +1,5 @@
 @using LogiEdge.Shared.Units
+@using LogiEdge.Shared.Utility
 @using LogiEdge.Service.Invoicing.Calculation
 @using LogiEdge.Service.Invoicing.Data
 @using LogiEdge.Service.Invoicing.Dto
@@ -60,7 +61,7 @@
             }
             @if (!string.IsNullOrWhiteSpace(Invoice.PaymentMeansCode))
             {
-                <div><span class="text-muted">Payment means:</span> @Invoice.PaymentMeansCode</div>
+                <div><span class="text-muted">Payment means:</span> @PaymentMeansDisplay(Invoice.PaymentMeansCode)</div>
             }
             @if (Invoice.PrepaidAmount != 0m)
             {
@@ -162,6 +163,10 @@
 
 @code {
     [Parameter] public InvoiceDto Invoice { get; set; } = null!;
+
+    /// <summary>Human-readable payment means label ("SEPA credit transfer (58)"), raw code for legacy values.</summary>
+    private static string PaymentMeansDisplay(string? code) =>
+        PaymentMeans.FindByCode(code)?.Label ?? (code?.Trim() ?? string.Empty);
 
     private Dictionary<int, LineCalculationResult> _lineResultsByPosition = [];
     private InvoiceCalculationResult? _calculationResult;

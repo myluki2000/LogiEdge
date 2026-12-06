@@ -1,0 +1,37 @@
+@using LogiEdge.Shared.Utility
+
+<select class="form-select" title="Payment means (UN/CEFACT code list 4461)" value="@Value" @onchange="HandleChangeAsync">
+    <option value="">—</option>
+    @foreach ((string optionCode, string optionLabel) in Options)
+    {
+        <option value="@optionCode">@optionLabel</option>
+    }
+</select>
+
+@code {
+    [Parameter] public string? Value { get; set; }
+
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+
+    /// <summary>Raised after the user picks a different option (callers wire this to auto-save).</summary>
+    [Parameter] public EventCallback<ChangeEventArgs> OnChange { get; set; }
+
+    /// <summary>All supported options, plus the current value when it is not in the static list (legacy free-text data).</summary>
+    private IReadOnlyList<(string OptionCode, string OptionLabel)> Options
+    {
+        get
+        {
+            List<(string OptionCode, string OptionLabel)> options = PaymentMeans.All.Select(option => (option.Code, option.Label)).ToList();
+            if (!string.IsNullOrWhiteSpace(Value) && PaymentMeans.FindByCode(Value) is null)
+                options.Add((Value.Trim(), $"{Value.Trim()} (other)"));
+            return options;
+        }
+    }
+
+    private async Task HandleChangeAsync(ChangeEventArgs eventArgs)
+    {
+        string? code = eventArgs.Value?.ToString();
+        await ValueChanged.InvokeAsync(code);
+        await OnChange.InvokeAsync(eventArgs);
+    }
+}

@@ -87,8 +87,7 @@
             <div class="row g-3">
                 <div class="col-md-4">
                     <label class="form-label">Payment means</label>
-                    <input type="text" class="form-control" placeholder="e.g. 58" value="@_paymentMeansCode" @oninput="e => { _paymentMeansCode = e.Value?.ToString(); DebounceSave(); }" />
-                    <div class="form-text">UN/ECE 51 code: 58 = credit transfer, 30 = cash.</div>
+                    <PaymentMeansSelect @bind-Value="_paymentMeansCode" @onchange="@(() => DebounceSave())" />
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">Prepaid (@Invoice.Currency)</label>
