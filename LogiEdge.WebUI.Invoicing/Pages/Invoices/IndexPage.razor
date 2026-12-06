@@ -234,6 +234,9 @@
         }
     }
 
+    private void OpenInvoiceOnClick(InvoiceListEntryDto invoice) =>
+        NavigationManager.NavigateTo(RouteTo<InvoicePage>("Id", invoice.Id));
+
     private void NavigateToMergedInvoice(InvoiceDto merged)
     {
         _selectedIds.Clear();
@@ -358,16 +361,17 @@
                         <tbody>
                             @foreach (InvoiceListEntryDto invoice in filteredInvoices)
                             {
-                                <tr class="@(_selectedIds.Contains(invoice.Id) ? "selected" : "")">
+                                <tr class="@(_selectedIds.Contains(invoice.Id) ? "selected" : "")" @onclick="@(() => OpenInvoiceOnClick(invoice))">
                                     <td>
                                         <input type="checkbox"
                                                disabled="@(invoice.Status != InvoiceStatus.Draft)"
                                                checked="@_selectedIds.Contains(invoice.Id)"
+                                               @onclick:stopPropagation="true"
                                                @onchange="args => ToggleSelection(invoice.Id, (bool)(args.Value ?? false))" />
                                     </td>
                                     <td>@(invoice.Title.Length > 0 ? invoice.Title : "—")</td>
                                     <td>
-                                        <a href="@(RouteTo<InvoicePage>("Id", invoice.Id))" class="font-monospace">
+                                        <a href="@(RouteTo<InvoicePage>("Id", invoice.Id))" class="font-monospace" @onclick:stopPropagation="true">
                                             @(invoice.Number ?? "—")
                                         </a>
                                     </td>
@@ -378,7 +382,7 @@
                                         ? InvoiceUiHelpers.FormatAmount(total, invoice.Currency)
                                         : "—")</td>
                                     <td>@CreatedDate(invoice.CreatedAtUtc)</td>
-                                    <td>
+                                    <td @onclick:stopPropagation="true">
                                         <HxButton Icon="BootstrapIcon.Trash" Outline="true" Color="ThemeColor.Danger" Size="ButtonSize.Small"
                                                   Disabled="@(invoice.Status != InvoiceStatus.Draft)"
                                                   Tooltip="@(invoice.Status == InvoiceStatus.Draft ? "Delete this draft invoice." : "Only draft invoices can be deleted.")"

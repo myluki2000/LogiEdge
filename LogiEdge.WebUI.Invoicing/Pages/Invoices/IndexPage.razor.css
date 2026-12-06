@@ -1,3 +1,9 @@
+/* Whole rows are clickable (navigate to the invoice page); interactive cells stop propagation. */
+
+.invoices-index-page tbody tr {
+    cursor: pointer;
+}
+
 /* Merge selection highlight (values mirror the warehouse item-selection table) */
 
 .invoices-index-page tbody tr.selected {
