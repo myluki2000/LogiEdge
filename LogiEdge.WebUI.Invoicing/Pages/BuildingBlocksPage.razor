@@ -624,12 +624,7 @@
                 </div>
                 <div class="col-md-2">
                     <label class="form-label">Unit</label>
-                    <InputSelect @bind-Value="_posUnitCode" class="form-select" title="Unit of measure (UN/ECE Rec 20 CUD code)">
-                        @foreach ((string unitCode, string unitName) in InvoiceUiHelpers.UnitOptionsIncluding(_posUnitCode))
-                        {
-                            <option value="@unitCode">@unitName</option>
-                        }
-                    </InputSelect>
+                    <UnitSelect @bind-Value="_posUnitCode" />
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Net unit price</label>

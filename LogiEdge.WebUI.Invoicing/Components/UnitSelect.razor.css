@@ -1,0 +1,2 @@
+    /* Compact variant for dense table rows (same values as the invoice line row's small inputs). */
+    .unit-select-sm { padding-top: 0.125rem; padding-bottom: 0.125rem; font-size: 0.8125rem; }
