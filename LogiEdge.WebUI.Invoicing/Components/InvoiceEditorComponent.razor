@@ -9,6 +9,8 @@
 @inject InvoiceIssuingService InvoiceIssuingService
 @inject BuildingBlockService BuildingBlockService
 @inject IHxMessageBoxService MessageBox
+@inject IStringLocalizer<InvoicingUi> L
+@inject ICultureStateProvider CultureState
 
 <div class="invoice-editor">
     @if (_feedbackError is not null)
@@ -22,41 +24,41 @@
 
     <!-- Buyer -->
     <div class="card mb-4">
-        <div class="card-header">Buyer</div>
+        <div class="card-header">@L["BuyerLabel"]</div>
         <div class="card-body">
             <div class="row g-3">
                 <div class="col-md-6">
-                    <label class="form-label">Name</label>
-                    <input type="text" class="form-control" placeholder="Buyer name (required before issuing)" value="@_buyerName" @oninput="e => { _buyerName = e.Value?.ToString() ?? string.Empty; DebounceSave(); }" />
+                    <label class="form-label">@L["BuyerNameFieldLabel"]</label>
+                    <input type="text" class="form-control" placeholder="@L["BuyerNamePlaceholderEditor"]" value="@_buyerName" @oninput="e => { _buyerName = e.Value?.ToString() ?? string.Empty; DebounceSave(); }" />
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label">Street</label>
-                    <input type="text" class="form-control" placeholder="Street (required before issuing)" value="@_buyerStreet" @oninput="e => { _buyerStreet = e.Value?.ToString() ?? string.Empty; DebounceSave(); }" />
+                    <label class="form-label">@L["StreetLabel"]</label>
+                    <input type="text" class="form-control" placeholder="@L["StreetPlaceholderEditor"]" value="@_buyerStreet" @oninput="e => { _buyerStreet = e.Value?.ToString() ?? string.Empty; DebounceSave(); }" />
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label">House number</label>
-                    <input type="text" class="form-control" placeholder="e.g. 12" value="@_buyerHouseNumber" @oninput="e => { _buyerHouseNumber = e.Value?.ToString(); DebounceSave(); }" />
+                    <label class="form-label">@L["HouseNumberLabel"]</label>
+                    <input type="text" class="form-control" placeholder="@L["HouseNumberPlaceholder"]" value="@_buyerHouseNumber" @oninput="e => { _buyerHouseNumber = e.Value?.ToString(); DebounceSave(); }" />
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label">Zip code</label>
-                    <input type="text" class="form-control" placeholder="Zip (required before issuing)" value="@_buyerZipCode" @oninput="e => { _buyerZipCode = e.Value?.ToString() ?? string.Empty; DebounceSave(); }" />
+                    <label class="form-label">@L["ZipCodeLabel"]</label>
+                    <input type="text" class="form-control" placeholder="@L["ZipPlaceholderEditor"]" value="@_buyerZipCode" @oninput="e => { _buyerZipCode = e.Value?.ToString() ?? string.Empty; DebounceSave(); }" />
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label">City</label>
-                    <input type="text" class="form-control" placeholder="City (required before issuing)" value="@_buyerCity" @oninput="e => { _buyerCity = e.Value?.ToString() ?? string.Empty; DebounceSave(); }" />
+                    <label class="form-label">@L["CityLabel"]</label>
+                    <input type="text" class="form-control" placeholder="@L["CityPlaceholderEditor"]" value="@_buyerCity" @oninput="e => { _buyerCity = e.Value?.ToString() ?? string.Empty; DebounceSave(); }" />
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label">Country (ISO code)</label>
+                    <label class="form-label">@L["CountryIsoLabel"]</label>
                     <select class="form-select" value="@_buyerCountryCode" @onchange='e => { _buyerCountryCode = e.Value?.ToString() ?? "DE"; DebounceSave(); }'>
-                        @foreach ((string isoCode, string name) in InvoiceUiHelpers.CountryOptionsIncluding(_buyerCountryCode))
+                        @foreach ((string isoCode, string name) in InvoiceUiHelpers.CountryOptionsForCulture(_buyerCountryCode, CultureState.CurrentUICulture, L))
                         {
-                            <option value="@isoCode">@name (@isoCode)</option>
+                            <option value="@isoCode">@L["NameCodeOptionFormat", name, isoCode]</option>
                         }
                     </select>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label">VAT ID</label>
-                    <input type="text" class="form-control" placeholder="e.g. DE123456789" value="@_buyerVatId" @oninput="e => { _buyerVatId = e.Value?.ToString(); DebounceSave(); }" />
+                    <label class="form-label">@L["VatIdLabel"]</label>
+                    <input type="text" class="form-control" placeholder="@L["VatIdPlaceholder"]" value="@_buyerVatId" @oninput="e => { _buyerVatId = e.Value?.ToString(); DebounceSave(); }" />
                 </div>
             </div>
         </div>
@@ -64,43 +66,43 @@
 
     <!-- Terms & notes -->
     <div class="card mb-4">
-        <div class="card-header">Terms &amp; notes</div>
+        <div class="card-header">@L["TermsNotesCardHeader"]</div>
         <div class="card-body">
             <div class="row g-3">
                 <div class="col-md-4">
-                    <label class="form-label">Order reference</label>
-                    <input type="text" class="form-control" placeholder="Buyer order reference (BT-92)" value="@_orderReference" @oninput="e => { _orderReference = e.Value?.ToString(); DebounceSave(); }" />
+                    <label class="form-label">@L["OrderReferenceLabel"]</label>
+                    <input type="text" class="form-control" placeholder="@L["OrderReferencePlaceholder"]" value="@_orderReference" @oninput="e => { _orderReference = e.Value?.ToString(); DebounceSave(); }" />
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label">Delivery/performance date: (required)</label>
+                    <label class="form-label">@L["PerformanceDateLabel"]</label>
                     <InputDate @bind-Value="_performanceDate" class="form-control" @oninput="@(() => DebounceSave())" @onchange="@(() => DebounceSave())" />
                 </div>
                 @if (Invoice.Kind == InvoiceKind.CreditNote)
                 {
                     <div class="col-md-4">
-                        <label class="form-label">Original invoice number</label>
-                        <input type="text" class="form-control" placeholder="Number of the original invoice (BT-25)" value="@_originalInvoiceNumber" @oninput="e => { _originalInvoiceNumber = e.Value?.ToString(); DebounceSave(); }" />
+                        <label class="form-label">@L["OriginalInvoiceNumberLabel"]</label>
+                        <input type="text" class="form-control" placeholder="@L["OriginalInvoiceNumberPlaceholder"]" value="@_originalInvoiceNumber" @oninput="e => { _originalInvoiceNumber = e.Value?.ToString(); DebounceSave(); }" />
                     </div>
                 }
             </div>
             <div class="row g-3">
                 <div class="col-md-4">
-                    <label class="form-label">Payment means</label>
+                    <label class="form-label">@L["PaymentMeansLabel"]</label>
                     <PaymentMeansSelect @bind-Value="_paymentMeansCode" @onchange="@(() => DebounceSave())" />
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label">Prepaid (@Invoice.Currency)</label>
+                    <label class="form-label">@L["PrepaidLabel", Invoice.Currency]</label>
                     <input type="number" step="0.01" class="form-control" value="@_prepaidAmount" @oninput="OnPrepaidInput" />
                 </div>
             </div>
             <div class="row g-3">
                 <div class="col-12">
-                    <label class="form-label">Payment terms</label>
-                    <input type="text" class="form-control" placeholder='e.g. "Payable within 30 days net"' value="@_paymentTermsText" @oninput="e => { _paymentTermsText = e.Value?.ToString(); DebounceSave(); }" />
+                    <label class="form-label">@L["PaymentTermsLabel"]</label>
+                    <input type="text" class="form-control" placeholder="@L["PaymentTermsPlaceholder"]" value="@_paymentTermsText" @oninput="e => { _paymentTermsText = e.Value?.ToString(); DebounceSave(); }" />
                 </div>
                 <div class="col-12">
-                    <label class="form-label">Notes</label>
-                    <textarea rows="2" class="form-control" placeholder="Free-text notes (BT-22)" value="@_notes" @oninput="e => { _notes = e.Value?.ToString(); DebounceSave(); }"></textarea>
+                    <label class="form-label">@L["NotesLabel"]</label>
+                    <textarea rows="2" class="form-control" placeholder="@L["NotesPlaceholder"]" value="@_notes" @oninput="e => { _notes = e.Value?.ToString(); DebounceSave(); }"></textarea>
                 </div>
             </div>
         </div>
@@ -109,10 +111,10 @@
     <!-- Lines -->
     <div class="card mb-4 invoice-lines-card">
         <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
-            <span>Lines</span>
+            <span>@L["LinesCardHeader"]</span>
             <div class="d-flex gap-2">
-                <HxButton Color="ThemeColor.Secondary" Text="+ Add line" OnClick="AddLine" />
-                <HxButton Color="ThemeColor.Primary" Text="Add from building blocks…" OnClick="OpenPositionBlocksAsync" />
+                <HxButton Color="ThemeColor.Secondary" Text="@L["AddLineButton"]" OnClick="AddLine" />
+                <HxButton Color="ThemeColor.Primary" Text="@L["AddFromBlocksButton"]" OnClick="OpenPositionBlocksAsync" />
             </div>
         </div>
         <div class="card-body"
@@ -121,21 +123,21 @@
              ondragstart="if (event.target.classList.contains('invoice-line-drag')) event.dataTransfer.setData('text/plain', '');">
             @if (_lines.Count == 0)
             {
-                <p class="text-muted mb-0">No lines yet. Add a line or insert one from a building block.</p>
+                <p class="text-muted mb-0">@L["NoLinesEmptyState"]</p>
             }
             @if (_lines.Count > 0)
             {
                 <div class="invoice-line-row invoice-line-head">
                     <span></span>
-                    <span>Pos</span>
-                    <span>Performance date</span>
-                    <span>Description</span>
-                    <span>Qty</span>
-                    <span>Unit</span>
-                    <span>Net price</span>
-                    <span>VAT %</span>
-                    <span>Category</span>
-                    <span class="text-end">Net amount</span>
+                    <span>@L["PosColumnHeader"]</span>
+                    <span>@L["PerformanceDateColumnHeader"]</span>
+                    <span>@L["DescriptionColumnHeader"]</span>
+                    <span>@L["QtyColumnHeader"]</span>
+                    <span>@L["UnitLabel"]</span>
+                    <span>@L["NetPriceColumnHeader"]</span>
+                    <span>@L["VatPercentColumnHeader"]</span>
+                    <span>@L["CategoryLabel"]</span>
+                    <span class="text-end">@L["NetAmountColumnHeader"]</span>
                     <span></span>
                 </div>
             }
@@ -148,46 +150,46 @@
                 <div class="invoice-line @(hasError ? "has-error" : null) @(_dragLineKey == line.Key ? "is-dragging" : null)">
                     <div class="invoice-line-row">
                         <span class="material-symbols-rounded invoice-line-drag @(_dragLineKey == line.Key ? "is-dragging" : null)"
-                              title="Drag to reorder the line" aria-hidden="true" draggable="true"
+                              title="@L["DragReorderTooltip"]" aria-hidden="true" draggable="true"
                               @ondragstart="@((DragEventArgs e) => HandleLineDragStart(e, line))"
                               @ondragend="HandleLineDragEnd">drag_indicator</span>
                         <div class="invoice-line-id">
-                            <span class="invoice-line-pos" title="Position">@position</span>
+                            <span class="invoice-line-pos" title="@L["PositionNumberTooltip"]">@position</span>
                             @if (line.BuildingBlockPositionId is not null)
                             {
-                                <span class="badge text-bg-light" title="Inserted from a building block">from block</span>
+                                <span class="badge text-bg-light" title="@L["InsertedFromBlockTooltip"]">@L["FromBlockBadgeText"]</span>
                             }
                             @if (!_savedLineKeys.Contains(line.Key))
                             {
-                                <span class="badge text-bg-warning" title="New line — save the invoice to persist it">unsaved</span>
+                                <span class="badge text-bg-warning" title="@L["NewLineUnsavedTooltip"]">@L["UnsavedBadgeText"]</span>
                             }
                         </div>
-                        <InputDate @bind-Value="line.PerformanceDate" class="form-control form-control-sm" title="Optional line-level performance date (Leistungsdatum); emitted as Factur-X BT-X-85" />
-                        <InputText @bind-Value="line.Description" class="form-control form-control-sm" Placeholder="Item name (required for issue)" title="Description" />
-                        <InputNumber @bind-Value="line.Quantity" Step="0.001" class="form-control form-control-sm" title="Quantity" />
+                        <InputDate @bind-Value="line.PerformanceDate" class="form-control form-control-sm" title="@L["PerformanceDateInputTooltip"]" />
+                        <InputText @bind-Value="line.Description" class="form-control form-control-sm" Placeholder="@L["ItemNamePlaceholder"]" title="@L["DescriptionFieldTooltip"]" />
+                        <InputNumber @bind-Value="line.Quantity" Step="0.001" class="form-control form-control-sm" title="@L["QuantityTooltip"]" />
                         <UnitSelect @bind-Value="line.UnitCode" Small />
-                        <InputNumber @bind-Value="line.NetUnitPrice" Step="0.01" class="form-control form-control-sm" title="Net unit price" />
+                        <InputNumber @bind-Value="line.NetUnitPrice" Step="0.01" class="form-control form-control-sm" title="@L["NetUnitPriceLabel"]" />
                         <div class="invoice-line-vat">
-                            <button type="button" class="btn btn-sm @VatQuickPickClass(19m, line.VatRate)" title="Set VAT rate to 19%" @onclick="@(() => SetLineVatRate(line, 19m))">19</button>
-                            <button type="button" class="btn btn-sm @VatQuickPickClass(7m, line.VatRate)" title="Set VAT rate to 7%" @onclick="@(() => SetLineVatRate(line, 7m))">7</button>
-                            <button type="button" class="btn btn-sm @VatQuickPickClass(0m, line.VatRate)" title="Set VAT rate to 0%" @onclick="@(() => SetLineVatRate(line, 0m))">0</button>
-                            <InputNumber @bind-Value="line.VatRate" Step="1" class="form-control form-control-sm invoice-vat-rate-input" title="VAT rate in %" />
+                            <button type="button" class="btn btn-sm @VatQuickPickClass(19m, line.VatRate)" title="@L["SetVatRateStandardTooltip"]" @onclick="@(() => SetLineVatRate(line, 19m))">19</button>
+                            <button type="button" class="btn btn-sm @VatQuickPickClass(7m, line.VatRate)" title="@L["SetVatRateReducedTooltip"]" @onclick="@(() => SetLineVatRate(line, 7m))">7</button>
+                            <button type="button" class="btn btn-sm @VatQuickPickClass(0m, line.VatRate)" title="@L["SetVatRateZeroTooltip"]" @onclick="@(() => SetLineVatRate(line, 0m))">0</button>
+                            <InputNumber @bind-Value="line.VatRate" Step="1" class="form-control form-control-sm invoice-vat-rate-input" title="@L["VatRateInputTooltip"]" />
                         </div>
-                        <InputSelect @bind-Value="line.VatCategory" class="form-select form-select-sm" title="VAT category">
-                            <option value="@VatCategory.Standard">Standard (S)</option>
-                            <option value="@VatCategory.Zero">Zero-rated (Z)</option>
-                            <option value="@VatCategory.Exempt">Exempt (E)</option>
-                            <option value="@VatCategory.ReverseCharge">Reverse charge (AE)</option>
-                            <option value="@VatCategory.Export">Export (G)</option>
-                            <option value="@VatCategory.IntraCommunity">Intra-community (K)</option>
-                            <option value="@VatCategory.Other">Other (O)</option>
+                        <InputSelect @bind-Value="line.VatCategory" class="form-select form-select-sm" title="@L["VatCategoryTooltip"]">
+                            <option value="@VatCategory.Standard">@L["VatCategoryStandardLabel"]</option>
+                            <option value="@VatCategory.Zero">@L["VatCategoryZeroRatedLabel"]</option>
+                            <option value="@VatCategory.Exempt">@L["VatCategoryExemptLabel"]</option>
+                            <option value="@VatCategory.ReverseCharge">@L["VatCategoryReverseChargeLabel"]</option>
+                            <option value="@VatCategory.Export">@L["VatCategoryExportLabel"]</option>
+                            <option value="@VatCategory.IntraCommunity">@L["VatCategoryIntraCommunityLabel"]</option>
+                            <option value="@VatCategory.Other">@L["VatCategoryOtherLabel"]</option>
                         </InputSelect>
-                        <span class="invoice-line-amount" title="Net line amount incl. line adjustments; qty × price while the engine reports an error">@LineAmountText(line)</span>
+                        <span class="invoice-line-amount" title="@L["LineNetTooltip"]">@LineAmountText(line)</span>
                         <div class="invoice-line-actions">
-                            <button type="button" class="btn btn-sm btn-outline-secondary invoice-duplicate-btn" title="Duplicate line (deep copy)" @onclick="@(() => DuplicateLine(line))">
+                            <button type="button" class="btn btn-sm btn-outline-secondary invoice-duplicate-btn" title="@L["DuplicateLineTooltip"]" @onclick="@(() => DuplicateLine(line))">
                                 <span class="material-symbols-rounded invoice-icon" aria-hidden="true">content_copy</span>
                             </button>
-                            <button type="button" class="btn btn-sm btn-outline-danger invoice-remove-btn" title="Remove line" @onclick="@(() => RemoveLine(line))">
+                            <button type="button" class="btn btn-sm btn-outline-danger invoice-remove-btn" title="@L["RemoveLineTooltip"]" @onclick="@(() => RemoveLine(line))">
                                 <span class="material-symbols-rounded invoice-icon" aria-hidden="true">delete</span>
                             </button>
                         </div>
@@ -199,9 +201,9 @@
                         <div class="invoice-line-detail">
                             <span class="invoice-line-detail-text @(string.IsNullOrWhiteSpace(line.Detail) ? "is-placeholder" : null)"
                                   @onclick="@(() => OpenDetailModalAsync(line))">
-                                @(string.IsNullOrWhiteSpace(line.Detail) ? "add description" : line.Detail)
+                                @(string.IsNullOrWhiteSpace(line.Detail) ? L["AddDescriptionPlaceholder"] : line.Detail)
                             </span>
-                            <button type="button" class="invoice-band-icon-btn" title="Edit description" @onclick="@(() => OpenDetailModalAsync(line))">
+                            <button type="button" class="invoice-band-icon-btn" title="@L["EditDescriptionTooltip"]" @onclick="@(() => OpenDetailModalAsync(line))">
                                 <span class="material-symbols-rounded invoice-band-icon" aria-hidden="true">edit</span>
                             </button>
                         </div>
@@ -219,13 +221,13 @@
                                     }
                                 </span>
                                 <span class="invoice-line-amount" title="@AdjustmentSummaryValue(line, adjustmentIndex, adjustment)">@AdjustmentSummaryValue(line, adjustmentIndex, adjustment)</span>
-                                <button type="button" class="invoice-band-icon-btn invoice-band-remove-btn" title="Remove this adjustment" @onclick="@(() => RemoveLineAdjustment(line, adjustment))">
+                                <button type="button" class="invoice-band-icon-btn invoice-band-remove-btn" title="@L["RemoveAdjustmentRowTooltip"]" @onclick="@(() => RemoveLineAdjustment(line, adjustment))">
                                     <span class="material-symbols-rounded invoice-band-icon" aria-hidden="true">delete</span>
                                 </button>
                             </div>
                         }
                         <div class="invoice-line-add-adj">
-                            <button type="button" class="invoice-band-link" title="Open the line adjustments editor (add, edit, from building blocks)" @onclick="@(() => OpenLineAdjustmentsAsync(line))">Add allowance/charge</button>
+                            <button type="button" class="invoice-band-link" title="@L["LineAdjustmentsButtonTooltip"]" @onclick="@(() => OpenLineAdjustmentsAsync(line))">@L["AddAllowanceChargeButton"]</button>
                         </div>
                     </div>
                     @if (hasError && _calculationError is not null)
@@ -242,10 +244,10 @@
     <!-- Document-level adjustments -->
     <div class="card mb-4">
         <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
-            <span>Document-level adjustments</span>
+            <span>@L["DocLevelAdjustmentsCardHeader"]</span>
             <div class="d-flex gap-2">
-                <HxButton Color="ThemeColor.Secondary" Text="+ Add adjustment" OnClick="AddDocumentAdjustment" />
-                <HxButton Color="ThemeColor.Primary" Text="Add from building blocks…" OnClick="@(() => OpenAdjustmentBlocksAsync(null))" />
+                <HxButton Color="ThemeColor.Secondary" Text="@L["AddAdjustmentButton"]" OnClick="AddDocumentAdjustment" />
+                <HxButton Color="ThemeColor.Primary" Text="@L["AddFromBlocksButton"]" OnClick="@(() => OpenAdjustmentBlocksAsync(null))" />
             </div>
         </div>
         <div class="card-body">
@@ -260,7 +262,7 @@
     <InvoiceTotalsPanel Result="@_calculationResult" Error="@_calculationError" Currency="@Invoice.Currency" />
 
     <!-- Building block position modal -->
-    <HxModal @ref="_positionBlocksModal" Title="Add position from building blocks">
+    <HxModal @ref="_positionBlocksModal" Title="@L["AddPositionFromBlocksModalTitle"]">
         <BodyTemplate>
             @if (_loadingPositionBlocks)
             {
@@ -268,25 +270,25 @@
             }
             else if (_positionBlocks.Count == 0)
             {
-                <p class="text-muted mb-0">No building block positions available (global or for this customer).</p>
+                <p class="text-muted mb-0">@L["NoBlockPositionsEmptyState"]</p>
             }
             else
             {
                 <table class="table table-hover align-middle mb-0">
                     <thead>
-                        <tr><th>Name</th><th>Qty</th><th>Net price</th><th>VAT</th><th>Scope</th><th></th></tr>
+                        <tr><th>@L["NameColumnHeader"]</th><th>@L["QtyColumnHeader"]</th><th>@L["NetPriceColumnHeader"]</th><th>@L["VatColumnHeader"]</th><th>@L["ScopeLabel"]</th><th></th></tr>
                     </thead>
                     <tbody>
                         @foreach (BuildingBlockPositionDto block in _positionBlocks)
                         {
                             <tr>
                                 <td>@block.Name</td>
-                                <td>@block.Quantity.ToString(System.Globalization.CultureInfo.InvariantCulture)</td>
-                                <td>@block.NetUnitPrice.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)</td>
-                                <td>@block.VatRate.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) % (@block.VatCategory.ToCode())</td>
-                                <td><span class="badge @(block.CustomerId is null ? "text-bg-light" : "text-bg-primary")">@(block.CustomerId is null ? "Global" : "Customer")</span></td>
+                                <td>@InvoiceUiHelpers.FormatNumber(block.Quantity, "0.##", CultureState.CurrentUICulture)</td>
+                                <td>@InvoiceUiHelpers.FormatNumber(block.NetUnitPrice, "0.00", CultureState.CurrentUICulture)</td>
+                                <td>@L["VatRateCategoryFormat", InvoiceUiHelpers.FormatNumber(block.VatRate, "0.##", CultureState.CurrentUICulture), block.VatCategory.ToCode()]</td>
+                                <td><span class="badge @(block.CustomerId is null ? "text-bg-light" : "text-bg-primary")">@(block.CustomerId is null ? L["ScopeGlobalBadge"] : L["ScopeCustomerBadge"])</span></td>
                                 <td class="text-end">
-                                    <HxButton Color="ThemeColor.Primary" Text="Insert" Size="ButtonSize.Small" OnClick="@(() => InsertPositionFromBlockAsync(block.Id))" />
+                                    <HxButton Color="ThemeColor.Primary" Text="@L["InsertButton"]" Size="ButtonSize.Small" OnClick="@(() => InsertPositionFromBlockAsync(block.Id))" />
                                 </td>
                             </tr>
                         }
@@ -295,7 +297,7 @@
             }
         </BodyTemplate>
         <FooterTemplate>
-            <HxButton Text="Close" Color="ThemeColor.Secondary" OnClick="@(() => _positionBlocksModal.HideAsync())" />
+            <HxButton Text="@L["CloseButton"]" Color="ThemeColor.Secondary" OnClick="@(() => _positionBlocksModal.HideAsync())" />
         </FooterTemplate>
     </HxModal>
 
@@ -305,20 +307,20 @@
             <BuildingBlockAdjustmentsPicker Blocks="_adjustmentBlocks" Loading="_loadingAdjustmentBlocks" OnInsert="InsertAdjustmentFromBlockAsync" />
         </BodyTemplate>
         <FooterTemplate>
-            <HxButton Text="Close" Color="ThemeColor.Secondary" OnClick="@(() => _adjustmentBlocksModal.HideAsync())" />
+            <HxButton Text="@L["CloseButton"]" Color="ThemeColor.Secondary" OnClick="@(() => _adjustmentBlocksModal.HideAsync())" />
         </FooterTemplate>
     </HxModal>
 
     <!-- Line detail modal (pencil next to the description in the summary band) -->
     <HxModal @ref="_detailModal" Title="@DetailModalTitle" Size="ModalSize.Small">
         <BodyTemplate>
-            <label class="form-label small mb-0">Detail</label>
-            <InputTextArea @bind-Value="_detailDraft" rows="5" class="form-control" Placeholder="Optional detail text (long description of the line)" />
-            <div class="form-text">Shown on the invoice as the line's extended description.</div>
+            <label class="form-label small mb-0">@L["DetailFieldLabel"]</label>
+            <InputTextArea @bind-Value="_detailDraft" rows="5" class="form-control" Placeholder="@L["DetailFieldPlaceholder"]" />
+            <div class="form-text">@L["DetailFieldHelp"]</div>
         </BodyTemplate>
         <FooterTemplate>
-            <HxButton Text="Save" Color="ThemeColor.Primary" OnClick="SaveDetailAsync" />
-            <HxButton Text="Cancel" Color="ThemeColor.Secondary" OnClick="@(() => _detailModal.HideAsync())" />
+            <HxButton Text="@L["SaveButton"]" Color="ThemeColor.Primary" OnClick="SaveDetailAsync" />
+            <HxButton Text="@L["CancelButton"]" Color="ThemeColor.Secondary" OnClick="@(() => _detailModal.HideAsync())" />
         </FooterTemplate>
     </HxModal>
 
@@ -333,17 +335,17 @@
             }
         </BodyTemplate>
         <FooterTemplate>
-            <HxButton Text="Close" Color="ThemeColor.Secondary" OnClick="@(() => _lineAdjustmentsModal.HideAsync())" />
+            <HxButton Text="@L["CloseButton"]" Color="ThemeColor.Secondary" OnClick="@(() => _lineAdjustmentsModal.HideAsync())" />
         </FooterTemplate>
     </HxModal>
 
     <!-- Issue error modal (validation/issuing failures from "Generate & issue") -->
-    <HxModal @ref="_issueErrorModal" Title="Issuing failed" Size="ModalSize.Small">
+    <HxModal @ref="_issueErrorModal" Title="@L["IssuingFailedModalTitle"]" Size="ModalSize.Small">
         <BodyTemplate>
             <div class="text-danger">@_issueError</div>
         </BodyTemplate>
         <FooterTemplate>
-            <HxButton Text="Close" Color="ThemeColor.Danger" OnClick="@(() => _issueErrorModal.HideAsync())" />
+            <HxButton Text="@L["CloseButton"]" Color="ThemeColor.Danger" OnClick="@(() => _issueErrorModal.HideAsync())" />
         </FooterTemplate>
     </HxModal>
 </div>
@@ -745,7 +747,7 @@
     // --- Line detail modal (pencil) ----------------------------------------------
 
     private string DetailModalTitle =>
-        _detailLine is { } line ? $"Edit detail (position {_lines.IndexOf(line) + 1})" : "Edit detail";
+        _detailLine is { } line ? L["EditDetailPositionModalTitle", _lines.IndexOf(line) + 1] : L["EditDetailModalTitle"];
 
     private async Task OpenDetailModalAsync(InvoiceLineEditModel line)
     {
@@ -766,7 +768,7 @@
     // --- Line adjustments modal ("Add allowance/charge" pill) ---------------------
 
     private string LineAdjustmentsModalTitle =>
-        _adjustmentsLine is { } line ? $"Line adjustments (position {_lines.IndexOf(line) + 1})" : "Line adjustments";
+        _adjustmentsLine is { } line ? L["LineAdjustmentsPositionModalTitle", _lines.IndexOf(line) + 1] : L["LineAdjustmentsModalTitle"];
 
     private async Task OpenLineAdjustmentsAsync(InvoiceLineEditModel line)
     {
@@ -797,7 +799,7 @@
         int position = _lines.IndexOf(line) + 1;
         decimal? net = _calculationResult?.Lines.FirstOrDefault(result => result.Position == position)?.NetAmount
             ?? line.Quantity * line.NetUnitPrice; // fallback while the engine reports an error (e.g. zero price)
-        return InvoiceUiHelpers.FormatAmount(net, Invoice.Currency);
+        return InvoiceUiHelpers.FormatAmount(net, Invoice.Currency, CultureState.CurrentUICulture);
     }
 
     /// <summary>
@@ -805,21 +807,21 @@
     /// " · VAT x %" for absolute amounts carrying a VAT rate (same condition as AdjustmentEditorSection).
     /// "(abs.)" is the section's existing wording for fixed amounts.
     /// </summary>
-    private static string AdjustmentSummaryLabel(InvoiceAdjustmentEditModel adjustment)
+    private string AdjustmentSummaryLabel(InvoiceAdjustmentEditModel adjustment)
     {
         string basis = adjustment.Amount is not null
-            ? "(abs.)"
+            ? L["AbsSuffix"]
             : adjustment.Percent is { } percent
-                ? $"{percent.ToString(System.Globalization.CultureInfo.InvariantCulture)} %"
+                ? L["PercentFormat", InvoiceUiHelpers.FormatNumber(percent, "0.##", CultureState.CurrentUICulture)]
                 : "";
-        string label = $"{adjustment.Type} ({basis})";
+        string label = L["AdjustmentSummaryFormat", adjustment.Type.ToString(), basis];
         if (adjustment.VatRate is { } vatRate && adjustment.Amount is not null)
-            label += $" · VAT {vatRate.ToString(System.Globalization.CultureInfo.InvariantCulture)} %";
+            label += L["AdjustmentVatSuffix", InvoiceUiHelpers.FormatNumber(vatRate, "0.##", CultureState.CurrentUICulture)];
         return label + ":";
     }
 
     /// <summary>Full collapsed-summary text for one line adjustment (label + optional reason) — tooltip of the label cell.</summary>
-    private static string AdjustmentSummaryTitle(InvoiceAdjustmentEditModel adjustment)
+    private string AdjustmentSummaryTitle(InvoiceAdjustmentEditModel adjustment)
     {
         string title = AdjustmentSummaryLabel(adjustment);
         if (!string.IsNullOrWhiteSpace(adjustment.Reason))
@@ -853,10 +855,10 @@
 
         if (magnitude is not { } value)
             return adjustment.Percent is { } percent
-                ? $"{percent.ToString(System.Globalization.CultureInfo.InvariantCulture)} %"
+                ? L["PercentFormat", InvoiceUiHelpers.FormatNumber(percent, "0.##", CultureState.CurrentUICulture)]
                 : "—";
 
-        return $"{(adjustment.Type == AdjustmentType.Charge ? "+" : "−")}{InvoiceUiHelpers.FormatAmount(value, Invoice.Currency)}";
+        return $"{(adjustment.Type == AdjustmentType.Charge ? "+" : "−")}{InvoiceUiHelpers.FormatAmount(value, Invoice.Currency, CultureState.CurrentUICulture)}";
     }
 
     /// <summary>Engine result for one line adjustment (the mapper preserves order within a line); null while the engine reports an error.</summary>
@@ -1010,7 +1012,7 @@
             InitializeFrom(updated);
             await OnEdited.InvokeAsync(updated);
             await _positionBlocksModal.HideAsync();
-            _feedbackSuccess = "Position inserted from building block.";
+            _feedbackSuccess = L["PositionInsertedFeedback"];
         }
         catch (Exception ex)
         {
@@ -1021,14 +1023,14 @@
 
     private string AdjustmentBlocksModalTitle =>
         _adjustmentInsertLine is null
-            ? "Add document-level adjustment from building blocks"
-            : $"Add line adjustment (position {_lines.IndexOf(_adjustmentInsertLine) + 1}) from building blocks";
+            ? L["AddDocAdjustmentFromBlocksModalTitle"]
+            : L["AddLineAdjustmentFromBlocksModalTitle", _lines.IndexOf(_adjustmentInsertLine) + 1];
 
     private async Task OpenAdjustmentBlocksAsync(InvoiceLineEditModel? line)
     {
         if (line is not null && !_savedLineKeys.Contains(line.Key))
         {
-            _feedbackError = "Save the invoice first: building block adjustments can only be inserted into saved lines.";
+            _feedbackError = L["SaveFirstForBlockAdjustmentsValidation"];
             StateHasChanged();
             return;
         }
@@ -1058,7 +1060,7 @@
             await OnEdited.InvokeAsync(updated);
             _adjustmentsLine = ResolveLineByPosition(adjustmentsPosition);
             await _adjustmentBlocksModal.HideAsync();
-            _feedbackSuccess = "Adjustment inserted from building block.";
+            _feedbackSuccess = L["AdjustmentInsertedFeedback"];
         }
         catch (Exception ex)
         {
@@ -1075,7 +1077,7 @@
         if (position is not { } value)
             return null;
         if (value < 1 || value > _lines.Count)
-            throw new InvalidOperationException("The selected line no longer exists.");
+            throw new InvalidOperationException(L["SelectedLineNoLongerExists"]);
         return _lines[value - 1].Key;
     }
 
@@ -1089,8 +1091,8 @@
     public async Task IssueAsync()
     {
         bool confirmed = await MessageBox.ConfirmAsync(
-            "Generate & issue",
-            "This assigns a document number, renders the hybrid ZUGFeRD PDF and makes the invoice immutable. Continue?");
+            L["GenerateIssueConfirmTitle"],
+            L["GenerateIssueConfirmBody"]);
         if (!confirmed)
             return;
 

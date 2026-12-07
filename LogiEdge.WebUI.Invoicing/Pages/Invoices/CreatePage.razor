@@ -11,6 +11,8 @@
 @inject InvoiceService InvoiceService
 @inject CustomerManagementService CustomerService
 @inject NavigationManager NavigationManager
+@inject IStringLocalizer<InvoicingUi> L
+@inject ICultureStateProvider CultureState
 
 @code {
     /// <summary>Route query parameter: "Invoice" (default) or "CreditNote".</summary>
@@ -70,7 +72,7 @@
 
         _buyerCountryCode = CountryCodes.Resolve(billing.Country) ?? string.Empty;
         if (string.IsNullOrEmpty(_buyerCountryCode))
-            _prefillWarning = $"Could not resolve an ISO country code for '{billing.Country}' — set the country manually or use an ad-hoc buyer.";
+            _prefillWarning = L["CountryResolveFailedFeedback", billing.Country];
     }
 
     private void OnBuyerModeChanged(bool isCustomerMode)
@@ -100,7 +102,7 @@
 
         if (_buyerModeCustomer && _selectedCustomerId is null)
         {
-            _feedbackError = "Select a customer, or switch to the ad-hoc address form.";
+            _feedbackError = L["SelectCustomerOrAdHocFeedback"];
             return;
         }
 
@@ -110,7 +112,7 @@
             CustomerDto? customer = _customers?.FirstOrDefault(c => c.Id == _selectedCustomerId);
             if (customer?.BillingAddress is null)
             {
-                _feedbackError = $"Customer '{customer?.CanonicalName ?? "?"}' has no billing address — use the ad-hoc address form.";
+                _feedbackError = L["CustomerNoBillingAddressFeedback", customer?.CanonicalName ?? "?"];
                 return;
             }
             request = new CreateInvoiceRequest
@@ -123,11 +125,11 @@
         }
         else
         {
-            if (string.IsNullOrWhiteSpace(_buyerName)) { _feedbackError = "Buyer name is required."; return; }
-            if (string.IsNullOrWhiteSpace(_buyerStreet)) { _feedbackError = "Buyer street is required."; return; }
-            if (string.IsNullOrWhiteSpace(_buyerZipCode)) { _feedbackError = "Buyer zip code is required."; return; }
-            if (string.IsNullOrWhiteSpace(_buyerCity)) { _feedbackError = "Buyer city is required."; return; }
-            if (string.IsNullOrWhiteSpace(_buyerCountryCode)) { _feedbackError = "Buyer country code is required."; return; }
+            if (string.IsNullOrWhiteSpace(_buyerName)) { _feedbackError = L["BuyerNameRequired"]; return; }
+            if (string.IsNullOrWhiteSpace(_buyerStreet)) { _feedbackError = L["BuyerStreetRequired"]; return; }
+            if (string.IsNullOrWhiteSpace(_buyerZipCode)) { _feedbackError = L["BuyerZipCodeRequired"]; return; }
+            if (string.IsNullOrWhiteSpace(_buyerCity)) { _feedbackError = L["BuyerCityRequired"]; return; }
+            if (string.IsNullOrWhiteSpace(_buyerCountryCode)) { _feedbackError = L["BuyerCountryCodeRequired"]; return; }
 
             request = new CreateInvoiceRequest
             {
@@ -155,7 +157,7 @@
         }
     }
 
-    private static string CustomerText(CustomerDto customer) => $"{customer.ShortName} ({customer.Abbreviation})";
+    private string CustomerText(CustomerDto customer) => L["NameCodeOptionFormat", customer.ShortName, customer.Abbreviation];
 
     private static string? NullIfEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }
@@ -165,7 +167,7 @@
         <HxButton Color="ThemeColor.Secondary" OnClick="@(() => NavigationManager.NavigateToRoute<IndexPage>())">
             <span class="material-symbols-rounded" style="font-size: 18px;">arrow_back</span>
         </HxButton>
-        <h3 class="mb-0">New document</h3>
+        <h3 class="mb-0">@L["NewDocumentPageTitle"]</h3>
     </div>
 
     @if (_feedbackError is not null)
@@ -175,31 +177,31 @@
 
     <!-- Kind picker -->
     <div class="card mb-4">
-        <div class="card-header">Document kind</div>
+        <div class="card-header">@L["DocumentKindCardHeader"]</div>
         <div class="card-body d-flex gap-2 flex-wrap">
             <button type="button" class="btn @(_kind == InvoiceKind.Invoice ? "btn-primary" : "btn-outline-primary")" @onclick="@(() => SelectKind(InvoiceKind.Invoice))">
-                <span class="material-symbols-rounded align-middle" style="font-size: 18px;">receipt_long</span> Invoice
+                <span class="material-symbols-rounded align-middle" style="font-size: 18px;">receipt_long</span> @L["KindInvoice"]
             </button>
             <button type="button" class="btn @(_kind == InvoiceKind.CreditNote ? "btn-primary" : "btn-outline-primary")" @onclick="@(() => SelectKind(InvoiceKind.CreditNote))">
-                <span class="material-symbols-rounded align-middle" style="font-size: 18px;">receipt_long</span> Credit note
+                <span class="material-symbols-rounded align-middle" style="font-size: 18px;">receipt_long</span> @L["KindCreditNote"]
             </button>
         </div>
     </div>
 
     <!-- Buyer -->
     <div class="card mb-4">
-        <div class="card-header">Buyer</div>
+        <div class="card-header">@L["BuyerLabel"]</div>
         <div class="card-body">
             <div class="d-flex gap-4 mb-3">
                 <div class="form-check">
                     <input class="form-check-input" type="radio" name="buyerMode" id="buyerModeCustomer"
                            checked="@_buyerModeCustomer" @onchange="@(_ => OnBuyerModeChanged(true))" />
-                    <label class="form-check-label" for="buyerModeCustomer">Known customer</label>
+                    <label class="form-check-label" for="buyerModeCustomer">@L["KnownCustomerLabel"]</label>
                 </div>
                 <div class="form-check">
                     <input class="form-check-input" type="radio" name="buyerMode" id="buyerModeAdHoc"
                            checked="@(!_buyerModeCustomer)" @onchange="@(_ => OnBuyerModeChanged(false))" />
-                    <label class="form-check-label" for="buyerModeAdHoc">Ad-hoc address</label>
+                    <label class="form-check-label" for="buyerModeAdHoc">@L["AdHocAddressLabel"]</label>
                 </div>
             </div>
 
@@ -216,9 +218,9 @@
                                   Data="_customers"
                                   ValueSelector="c => c.Id"
                                   TextSelector="CustomerText" 
-                                  Label="Customer"
+                                  Label="@L["CustomerLabel"]"
                                   Nullable="true"
-                                  NullText="- select a customer -"
+                                  NullText="@L["SelectCustomerOption"]"
                                   @bind-Value:get="_selectedCustomerId"
                                   @bind-Value:set="OnCustomerSelected" />
                     </div>
@@ -231,69 +233,69 @@
 
             <div class="row g-3">
                 <div class="col-md-6">
-                    <label class="form-label">Name</label>
-                    <InputText @bind-Value="_buyerName" class="form-control" Placeholder="Buyer name" />
+                    <label class="form-label">@L["BuyerNameFieldLabel"]</label>
+                    <InputText @bind-Value="_buyerName" class="form-control" Placeholder="@L["BuyerNamePlaceholder"]" />
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label">Street</label>
-                    <InputText @bind-Value="_buyerStreet" class="form-control" Placeholder="Street" />
+                    <label class="form-label">@L["StreetLabel"]</label>
+                    <InputText @bind-Value="_buyerStreet" class="form-control" Placeholder="@L["StreetPlaceholder"]" />
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label">House number</label>
-                    <InputText @bind-Value="_buyerHouseNumber" class="form-control" Placeholder="e.g. 12" />
+                    <label class="form-label">@L["HouseNumberLabel"]</label>
+                    <InputText @bind-Value="_buyerHouseNumber" class="form-control" Placeholder="@L["HouseNumberPlaceholder"]" />
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label">Zip code</label>
-                    <InputText @bind-Value="_buyerZipCode" class="form-control" Placeholder="Zip" />
+                    <label class="form-label">@L["ZipCodeLabel"]</label>
+                    <InputText @bind-Value="_buyerZipCode" class="form-control" Placeholder="@L["ZipPlaceholder"]" />
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label">City</label>
-                    <InputText @bind-Value="_buyerCity" class="form-control" Placeholder="City" />
+                    <label class="form-label">@L["CityLabel"]</label>
+                    <InputText @bind-Value="_buyerCity" class="form-control" Placeholder="@L["CityPlaceholder"]" />
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label">Country (ISO code)</label>
+                    <label class="form-label">@L["CountryIsoLabel"]</label>
                     <InputSelect @bind-Value="_buyerCountryCode" class="form-select">
-                        @foreach ((string isoCode, string name) in InvoiceUiHelpers.CountryOptionsIncluding(_buyerCountryCode))
+                        @foreach ((string isoCode, string name) in InvoiceUiHelpers.CountryOptionsForCulture(_buyerCountryCode, CultureState.CurrentUICulture, L))
                         {
-                            <option value="@isoCode">@name (@isoCode)</option>
+                            <option value="@isoCode">@L["NameCodeOptionFormat", name, isoCode]</option>
                         }
                     </InputSelect>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label">VAT ID</label>
-                    <InputText @bind-Value="_buyerVatId" class="form-control" Placeholder="e.g. DE123456789" />
+                    <label class="form-label">@L["VatIdLabel"]</label>
+                    <InputText @bind-Value="_buyerVatId" class="form-control" Placeholder="@L["VatIdPlaceholder"]" />
                 </div>
             </div>
             @if (_buyerModeCustomer)
             {
-                <div class="form-text mt-2">Prefilled from the customer's billing address — adjust any field before creating.</div>
+                <div class="form-text mt-2">@L["BuyerPrefillHelp"]</div>
             }
         </div>
     </div>
 
     <!-- Optional terms -->
     <div class="card mb-4">
-        <div class="card-header">Optional details</div>
+        <div class="card-header">@L["OptionalDetailsCardHeader"]</div>
         <div class="card-body">
             <div class="row g-3">
                 <div class="col-md-6">
-                    <label class="form-label">Order reference</label>
-                    <InputText @bind-Value="_orderReference" class="form-control" Placeholder="Buyer order reference (BT-92)" />
+                    <label class="form-label">@L["OrderReferenceLabel"]</label>
+                    <InputText @bind-Value="_orderReference" class="form-control" Placeholder="@L["OrderReferencePlaceholder"]" />
                 </div>
                 @if (_kind == InvoiceKind.CreditNote)
                 {
                     <div class="col-md-6">
-                        <label class="form-label">Original invoice number</label>
-                        <InputText @bind-Value="_originalInvoiceNumber" class="form-control" Placeholder="Number of the original invoice (BT-25)" />
+                        <label class="form-label">@L["OriginalInvoiceNumberLabel"]</label>
+                        <InputText @bind-Value="_originalInvoiceNumber" class="form-control" Placeholder="@L["OriginalInvoiceNumberPlaceholder"]" />
                     </div>
                 }
             </div>
-            <div class="form-text mt-2">Notes, payment terms and prepaid amount can be set on the invoice page after creation.</div>
+            <div class="form-text mt-2">@L["OptionalDetailsHelp"]</div>
         </div>
     </div>
 
     <div class="d-flex gap-2">
-        <HxButton Color="ThemeColor.Primary" Text="Create draft" OnClick="CreateAsync" />
-        <HxButton Color="ThemeColor.Secondary" Text="Cancel" OnClick="@(() => NavigationManager.NavigateToRoute<IndexPage>())" />
+        <HxButton Color="ThemeColor.Primary" Text="@L["CreateDraftButton"]" OnClick="CreateAsync" />
+        <HxButton Color="ThemeColor.Secondary" Text="@L["CancelButton"]" OnClick="@(() => NavigationManager.NavigateToRoute<IndexPage>())" />
     </div>
 </div>

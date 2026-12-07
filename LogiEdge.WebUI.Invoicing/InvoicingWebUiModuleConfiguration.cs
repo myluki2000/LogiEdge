@@ -12,6 +12,7 @@ namespace LogiEdge.WebUI.Invoicing
             new NavMenuItem
             {
                 Label = "Invoices",
+                LabelKey = "InvoicesNavItem",
                 Href = RouteTo<Pages.Invoices.IndexPage>(),
                 Icon = "receipt_long",
                 Order = 350,
@@ -19,6 +20,7 @@ namespace LogiEdge.WebUI.Invoicing
             new NavMenuItem
             {
                 Label = "Invoice building blocks",
+                LabelKey = "InvoiceBuildingBlocksNavItem",
                 Href = RouteTo<Pages.BuildingBlocksPage>(),
                 Icon = "construction",
                 Order = 360,

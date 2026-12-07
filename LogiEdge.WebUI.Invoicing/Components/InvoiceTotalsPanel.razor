@@ -1,94 +1,95 @@
 @using LogiEdge.Service.Invoicing.Calculation
 @using LogiEdge.Service.Invoicing.Data
 
+@inject IStringLocalizer<InvoicingUi> L
+@inject ICultureStateProvider CultureState
+
 <div class="card invoice-totals-panel">
-    <div class="card-header">Totals</div>
+    <div class="card-header">@L["TotalsCardHeader"]</div>
     <div class="card-body">
         @if (Error is not null)
         {
             <HxAlert Color="ThemeColor.Danger" CssClass="mb-0">
-                <strong>Calculation error:</strong> @Error
+                <strong>@L["CalculationErrorPrefix"]</strong> @Error
             </HxAlert>
         }
         else if (Result is null)
         {
-            <p class="text-muted mb-0">No lines yet — the live totals will appear here.</p>
+            <p class="text-muted mb-0">@L["TotalsEmptyState"]</p>
         }
         else
         {
             <table class="table table-sm invoice-totals-table mb-2">
                 <tbody>
                     <tr>
-                        <td>Line total</td>
-                        <td class="text-end">@InvoiceUiHelpers.FormatAmount(Result.LineTotalAmount, Currency)</td>
+                        <td>@L["LineTotalRow"]</td>
+                        <td class="text-end">@InvoiceUiHelpers.FormatAmount(Result.LineTotalAmount, Currency, CultureState.CurrentUICulture)</td>
                     </tr>
                     @if (Result.AllowanceTotalAmount != 0m)
                     {
                         <tr>
-                            <td>Document allowances</td>
-                            <td class="text-end">@InvoiceUiHelpers.FormatAmount(Result.AllowanceTotalAmount, Currency)</td>
+                            <td>@L["DocAllowancesRow"]</td>
+                            <td class="text-end">@InvoiceUiHelpers.FormatAmount(Result.AllowanceTotalAmount, Currency, CultureState.CurrentUICulture)</td>
                         </tr>
                     }
                     @if (Result.ChargeTotalAmount != 0m)
                     {
                         <tr>
-                            <td>Document charges</td>
-                            <td class="text-end">@InvoiceUiHelpers.FormatAmount(Result.ChargeTotalAmount, Currency)</td>
+                            <td>@L["DocChargesRow"]</td>
+                            <td class="text-end">@InvoiceUiHelpers.FormatAmount(Result.ChargeTotalAmount, Currency, CultureState.CurrentUICulture)</td>
                         </tr>
                     }
                     <tr>
-                        <td>Tax base</td>
-                        <td class="text-end">@InvoiceUiHelpers.FormatAmount(Result.TaxBasisTotalAmount, Currency)</td>
+                        <td>@L["TaxBaseRow"]</td>
+                        <td class="text-end">@InvoiceUiHelpers.FormatAmount(Result.TaxBasisTotalAmount, Currency, CultureState.CurrentUICulture)</td>
                     </tr>
                     @foreach (VatCategoryResult vat in Result.VatCategories)
                     {
                         <tr class="invoice-vat-row">
                             <td class="ps-3 small text-muted">
-                                VAT @vat.Category.ToCode() (@InvoiceUiHelpers.FormatRate(vat.Rate)) — tax base
+                                @L["VatCategoryTaxBaseRowFormat", vat.Category.ToCode(), InvoiceUiHelpers.FormatRate(vat.Rate, CultureState.CurrentUICulture)]
                             </td>
-                            <td class="text-end small">@InvoiceUiHelpers.FormatAmount(vat.TaxBasisAmount, Currency)</td>
+                            <td class="text-end small">@InvoiceUiHelpers.FormatAmount(vat.TaxBasisAmount, Currency, CultureState.CurrentUICulture)</td>
                         </tr>
                         <tr class="invoice-vat-row">
-                            <td class="ps-3 small text-muted">&nbsp;&nbsp;→ VAT</td>
-                            <td class="text-end small">@InvoiceUiHelpers.FormatAmount(vat.CalculatedVat, Currency)</td>
+                            <td class="ps-3 small text-muted">&nbsp;&nbsp;@L["VatCalculatedRowLabel"]</td>
+                            <td class="text-end small">@InvoiceUiHelpers.FormatAmount(vat.CalculatedVat, Currency, CultureState.CurrentUICulture)</td>
                         </tr>
                     }
                     <tr>
-                        <td>Total VAT</td>
-                        <td class="text-end">@InvoiceUiHelpers.FormatAmount(Result.TaxTotalAmount, Currency)</td>
+                        <td>@L["TotalVatRow"]</td>
+                        <td class="text-end">@InvoiceUiHelpers.FormatAmount(Result.TaxTotalAmount, Currency, CultureState.CurrentUICulture)</td>
                     </tr>
                     <tr class="fw-bold">
-                        <td>Grand total</td>
-                        <td class="text-end">@InvoiceUiHelpers.FormatAmount(Result.GrandTotalAmount, Currency)</td>
+                        <td>@L["GrandTotalLabel"]</td>
+                        <td class="text-end">@InvoiceUiHelpers.FormatAmount(Result.GrandTotalAmount, Currency, CultureState.CurrentUICulture)</td>
                     </tr>
                     @if (Result.DuePayableAmount != Result.GrandTotalAmount)
                     {
                         <tr>
-                            <td class="small text-muted">Less prepaid</td>
-                            <td class="text-end small">@InvoiceUiHelpers.FormatAmount(Result.GrandTotalAmount - Result.DuePayableAmount, Currency)</td>
+                            <td class="small text-muted">@L["LessPrepaidRow"]</td>
+                            <td class="text-end small">@InvoiceUiHelpers.FormatAmount(Result.GrandTotalAmount - Result.DuePayableAmount, Currency, CultureState.CurrentUICulture)</td>
                         </tr>
                     }
                     <tr class="fw-bold invoice-due-row">
-                        <td>Due payable</td>
-                        <td class="text-end">@InvoiceUiHelpers.FormatAmount(Result.DuePayableAmount, Currency)</td>
+                        <td>@L["DuePayableRow"]</td>
+                        <td class="text-end">@InvoiceUiHelpers.FormatAmount(Result.DuePayableAmount, Currency, CultureState.CurrentUICulture)</td>
                     </tr>
                 </tbody>
             </table>
             @if (Result.DocumentAdjustments.Count > 0)
             {
                 <details class="invoice-doc-adj-details">
-                    <summary class="text-muted small">Document-level adjustment allocation (@Result.DocumentAdjustments.Count)</summary>
+                    <summary class="text-muted small">@L["DocAdjustmentAllocationSummary", Result.DocumentAdjustments.Count]</summary>
                     @foreach (DocumentAdjustmentAllocation allocation in Result.DocumentAdjustments)
                     {
                         <div class="small mt-1">
-                            <strong>@(allocation.IsCharge ? "Charge" : "Allowance"):</strong> @allocation.Reason
-                            — total @InvoiceUiHelpers.FormatAmount(allocation.TotalActualAmount, Currency)
+                            <strong>@InvoiceUiHelpers.AdjustmentTypeLabel(L, allocation.IsCharge ? AdjustmentType.Charge : AdjustmentType.Allowance):</strong> @allocation.Reason
+                            @L["AllocationTotalSuffix", InvoiceUiHelpers.FormatAmount(allocation.TotalActualAmount, Currency, CultureState.CurrentUICulture)]
                             @foreach (DocumentAdjustmentCategoryPart part in allocation.Categories)
                             {
                                 <div class="ps-3 text-muted">
-                                    @part.Category.ToCode() (@InvoiceUiHelpers.FormatRate(part.Rate)): basis
-                                    @InvoiceUiHelpers.FormatAmount(part.BasisAmount, Currency), amount
-                                    @InvoiceUiHelpers.FormatAmount(part.ActualAmount, Currency)
+                                    @L["AllocationPartBasisFormat", part.Category.ToCode(), InvoiceUiHelpers.FormatRate(part.Rate, CultureState.CurrentUICulture), InvoiceUiHelpers.FormatAmount(part.BasisAmount, Currency, CultureState.CurrentUICulture)]@L["AllocationPartAmountFormat", InvoiceUiHelpers.FormatAmount(part.ActualAmount, Currency, CultureState.CurrentUICulture)]
                                 </div>
                             }
                         </div>

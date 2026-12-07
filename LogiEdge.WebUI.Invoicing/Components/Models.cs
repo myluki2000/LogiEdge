@@ -1,6 +1,8 @@
 using System.Globalization;
+using LogiEdge.WebUI.Invoicing.Resources;
 using LogiEdge.Service.Invoicing.Data;
 using LogiEdge.Shared.Utility;
+using Microsoft.Extensions.Localization;
 
 namespace LogiEdge.WebUI.Invoicing.Components
 {
@@ -231,11 +233,21 @@ namespace LogiEdge.WebUI.Invoicing.Components
     {
         private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
 
-        public static string FormatAmount(decimal? amount, string currency) =>
-            amount is null ? "—" : $"{amount.Value.ToString("0.00", Invariant)} {currency}";
+        /// <summary>Formats an amount with the UI culture (de-DE: 1.234,56 EUR); other cultures keep the invariant output.</summary>
+        public static string FormatAmount(decimal? amount, string currency, CultureInfo uiCulture) =>
+            amount is null ? "—" : $"{FormatNumber(amount.Value, "0.00", uiCulture)} {currency}";
 
-        public static string FormatRate(decimal? rate) =>
-            rate is null ? "—" : $"{rate.Value.ToString("0.##", Invariant)} %";
+        /// <summary>Formats a VAT rate with the UI culture (de-DE: 19,5 %); other cultures keep the invariant output.</summary>
+        public static string FormatRate(decimal? rate, CultureInfo uiCulture) =>
+            rate is null ? "—" : $"{FormatNumber(rate.Value, "0.##", uiCulture)} %";
+
+        /// <summary>Formats a bare number with the UI culture (de-DE: 1.234,56); other cultures keep the invariant output.</summary>
+        public static string FormatNumber(decimal value, string format, CultureInfo uiCulture) =>
+            IsGerman(uiCulture) ? value.ToString(format, uiCulture) : value.ToString(format, Invariant);
+
+        /// <summary>Short date pattern per UI culture: de-DE dd.MM.yyyy, otherwise yyyy-MM-dd.</summary>
+        public static string ShortDatePattern(CultureInfo uiCulture) =>
+            IsGerman(uiCulture) ? "dd.MM.yyyy" : "yyyy-MM-dd";
 
         public static string StatusBadgeClass(InvoiceStatus status) => status switch
         {
@@ -245,18 +257,33 @@ namespace LogiEdge.WebUI.Invoicing.Components
             _ => "text-bg-light",
         };
 
-        public static string KindLabel(InvoiceKind kind) => kind == InvoiceKind.CreditNote ? "Credit note" : "Invoice";
+        /// <summary>Localized display name for an invoice kind (resource keys KindInvoice/KindCreditNote).</summary>
+        public static string KindLabel(IStringLocalizer<InvoicingUi> localizer, InvoiceKind kind) =>
+            kind == InvoiceKind.CreditNote ? localizer["KindCreditNote"] : localizer["KindInvoice"];
 
-        /// <summary>ISO 3166-1 alpha-2 options for the manual country override (backed by the shared CountryCodes resolver).</summary>
-        public static readonly (string Code, string Name)[] CountryOptions = [.. CountryCodes.Options];
-
-        /// <summary>Country select options, including a value not present in the static list (e.g. legacy data).</summary>
-        public static List<(string Code, string Name)> CountryOptionsIncluding(string? current)
+        /// <summary>Localized display name for an invoice status (resource keys StatusDraft/StatusIssued/StatusVoided).</summary>
+        public static string StatusLabel(IStringLocalizer<InvoicingUi> localizer, InvoiceStatus status) => status switch
         {
-            List<(string Code, string Name)> options = [.. CountryOptions];
+            InvoiceStatus.Draft => localizer["StatusDraft"],
+            InvoiceStatus.Issued => localizer["StatusIssued"],
+            InvoiceStatus.Voided => localizer["StatusVoided"],
+            _ => status.ToString(),
+        };
+
+        /// <summary>Localized display name for an adjustment type (resource keys AdjAllowance/AdjCharge).</summary>
+        public static string AdjustmentTypeLabel(IStringLocalizer<InvoicingUi> localizer, AdjustmentType type) =>
+            type == AdjustmentType.Charge ? localizer["AdjCharge"] : localizer["AdjAllowance"];
+
+        /// <summary>Country select options localized to the UI culture (backed by the shared CountryCodes resolver), including a value not present in the static list (e.g. legacy data).</summary>
+        public static List<(string Code, string Name)> CountryOptionsForCulture(string? current, CultureInfo uiCulture, IStringLocalizer<InvoicingUi> localizer)
+        {
+            List<(string Code, string Name)> options = [.. CountryCodes.OptionsForCulture(uiCulture)];
             if (!string.IsNullOrWhiteSpace(current) && !options.Any(o => o.Code == current))
-                options.Add((current!.Trim(), current.Trim() + " (other)"));
+                options.Add((current!.Trim(), localizer["OtherSuffixFormat", current.Trim()]));
             return options;
         }
+
+        private static bool IsGerman(CultureInfo culture) =>
+            culture.TwoLetterISOLanguageName.Equals("de", StringComparison.OrdinalIgnoreCase);
     }
 }

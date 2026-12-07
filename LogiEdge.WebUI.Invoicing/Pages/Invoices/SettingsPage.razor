@@ -9,6 +9,8 @@
 @inject InvoiceSettingsService SettingsService
 @inject DocumentGenerationService TemplateService
 @inject NavigationManager NavigationManager
+@inject IStringLocalizer<InvoicingUi> L
+@inject ICultureStateProvider CultureState
 
 @code {
     private bool _loaded;
@@ -83,14 +85,14 @@
 
         if (string.IsNullOrWhiteSpace(_sellerName))
         {
-            _feedbackError = "Seller name is required.";
+            _feedbackError = L["SellerNameRequired"];
             return;
         }
 
         if (!string.IsNullOrWhiteSpace(_defaultTemplateId)
             && (!Guid.TryParse(_defaultTemplateId, out Guid selectedTemplateId) || _invoiceTemplates.All(t => t.Id != selectedTemplateId)))
         {
-            _feedbackError = "The selected invoice template is no longer available. Choose a valid template.";
+            _feedbackError = L["TemplateUnavailableValidation"];
             return;
         }
 
@@ -117,7 +119,7 @@
         try
         {
             await SettingsService.UpdateAsync(dto);
-            _feedbackSuccess = "Settings saved.";
+            _feedbackSuccess = L["SettingsSavedFeedback"];
         }
         catch (Exception ex)
         {
@@ -133,7 +135,7 @@
         <HxButton Color="ThemeColor.Secondary" OnClick="@(() => NavigationManager.NavigateToRoute<IndexPage>())">
             <span class="material-symbols-rounded" style="font-size: 18px;">arrow_back</span>
         </HxButton>
-        <h3 class="mb-0">Invoice settings</h3>
+        <h3 class="mb-0">@L["InvoiceSettingsPageTitle"]</h3>
     </div>
 
     @if (!_loaded)
@@ -155,58 +157,55 @@
             <HxAlert Color="ThemeColor.Success">@_feedbackSuccess</HxAlert>
         }
 
-        <HxAlert Color="ThemeColor.Info">
-            New invoices take a snapshot of the seller profile, currency and default terms at creation time —
-            changing these settings does not affect existing invoices.
-        </HxAlert>
+        <HxAlert Color="ThemeColor.Info">@L["SettingsSnapshotHelp"]</HxAlert>
 
         <div class="card mb-4">
-            <div class="card-header">Seller profile</div>
+            <div class="card-header">@L["SellerProfileCardHeader"]</div>
             <div class="card-body">
                 <div class="row g-3">
                     <div class="col-md-6">
-                        <label class="form-label">Name (required)</label>
+                        <label class="form-label">@L["NameRequiredFieldLabel"]</label>
                         <InputText @bind-Value="_sellerName" class="form-control" />
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label">Street</label>
+                        <label class="form-label">@L["StreetLabel"]</label>
                         <InputText @bind-Value="_sellerStreet" class="form-control" />
                     </div>
                     <div class="col-md-2">
-                        <label class="form-label">House number</label>
+                        <label class="form-label">@L["HouseNumberLabel"]</label>
                         <InputText @bind-Value="_sellerHouseNumber" class="form-control" />
                     </div>
                     <div class="col-md-2">
-                        <label class="form-label">Zip code</label>
+                        <label class="form-label">@L["ZipCodeLabel"]</label>
                         <InputText @bind-Value="_sellerZipCode" class="form-control" />
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label">City</label>
+                        <label class="form-label">@L["CityLabel"]</label>
                         <InputText @bind-Value="_sellerCity" class="form-control" />
                     </div>
                     <div class="col-md-3">
-                        <label class="form-label">Country (ISO code)</label>
+                        <label class="form-label">@L["CountryIsoLabel"]</label>
                         <InputSelect @bind-Value="_sellerCountryCode" class="form-select">
-                            @foreach ((string isoCode, string name) in InvoiceUiHelpers.CountryOptionsIncluding(_sellerCountryCode))
+                            @foreach ((string isoCode, string name) in InvoiceUiHelpers.CountryOptionsForCulture(_sellerCountryCode, CultureState.CurrentUICulture, L))
                             {
-                                <option value="@isoCode">@name (@isoCode)</option>
+                                <option value="@isoCode">@L["NameCodeOptionFormat", name, isoCode]</option>
                             }
                         </InputSelect>
                     </div>
                     <div class="col-md-3">
-                        <label class="form-label">VAT ID</label>
-                        <InputText @bind-Value="_sellerVatId" class="form-control" Placeholder="e.g. DE123456789 (required for issue)" />
+                        <label class="form-label">@L["VatIdLabel"]</label>
+                        <InputText @bind-Value="_sellerVatId" class="form-control" Placeholder="@L["SellerVatIdPlaceholder"]" />
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label">Tax number</label>
+                        <label class="form-label">@L["TaxNumberLabel"]</label>
                         <InputText @bind-Value="_sellerTaxNumber" class="form-control" />
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label">IBAN</label>
-                        <InputText @bind-Value="_sellerIban" class="form-control" Placeholder="Required for payment means 58/30" />
+                        <label class="form-label">@L["IbanLabel"]</label>
+                        <InputText @bind-Value="_sellerIban" class="form-control" Placeholder="@L["IbanPlaceholder"]" />
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label">BIC</label>
+                        <label class="form-label">@L["BicLabel"]</label>
                         <InputText @bind-Value="_sellerBic" class="form-control" />
                     </div>
                 </div>
@@ -214,20 +213,20 @@
         </div>
 
         <div class="card mb-4">
-            <div class="card-header">Numbering &amp; currency</div>
+            <div class="card-header">@L["NumberingCurrencyCardHeader"]</div>
             <div class="card-body">
                 <div class="row g-3">
                     <div class="col-md-4">
-                        <label class="form-label">Currency</label>
+                        <label class="form-label">@L["CurrencyLabel"]</label>
                         <InputText @bind-Value="_currency" class="form-control" Placeholder="EUR" />
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label">Numbering pattern</label>
+                        <label class="form-label">@L["NumberingPatternLabel"]</label>
                         <InputText @bind-Value="_numberingPattern" class="form-control font-monospace" />
-                        <div class="form-text">Placeholders: {yyyy}, {yy}, {MM}; # = zero-padded sequence digit.</div>
+                        <div class="form-text">@L["NumberingPatternHelp"]</div>
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label">Next sequence</label>
+                        <label class="form-label">@L["NextSequenceLabel"]</label>
                         <InputNumber @bind-Value="_sequence" Step="1" class="form-control" />
                     </div>
                 </div>
@@ -235,15 +234,15 @@
         </div>
 
         <div class="card mb-4">
-            <div class="card-header">Default terms</div>
+            <div class="card-header">@L["DefaultTermsCardHeader"]</div>
             <div class="card-body">
                 <div class="row g-3">
                     <div class="col-md-8">
-                        <label class="form-label">Payment terms text</label>
-                        <InputText @bind-Value="_defaultPaymentTermsText" class="form-control" Placeholder='e.g. "Payable within 30 days net"' />
+                        <label class="form-label">@L["PaymentTermsTextLabel"]</label>
+                        <InputText @bind-Value="_defaultPaymentTermsText" class="form-control" Placeholder="@L["PaymentTermsPlaceholder"]" />
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label">Payment means</label>
+                        <label class="form-label">@L["PaymentMeansLabel"]</label>
                         <PaymentMeansSelect @bind-Value="_defaultPaymentMeansCode" />
                     </div>
                 </div>
@@ -251,16 +250,16 @@
         </div>
 
         <div class="card mb-4">
-            <div class="card-header">Document template</div>
+            <div class="card-header">@L["DocumentTemplateCardHeader"]</div>
             <div class="card-body">
                 <div class="row g-3">
                     <div class="col-md-8">
-                        <label class="form-label">Invoice template</label>
+                        <label class="form-label">@L["InvoiceTemplateLabel"]</label>
                         <InputSelect @bind-Value="_defaultTemplateId" class="form-select">
-                            <option value="">First available (no explicit selection)</option>
+                            <option value="">@L["TemplateOptionFirstAvailable"]</option>
                             @if (_configuredTemplateMissing)
                             {
-                                <option value="@_defaultTemplateId">Previously selected template no longer exists</option>
+                                <option value="@_defaultTemplateId">@L["TemplateOptionMissing"]</option>
                             }
                             @foreach (HtmlDocumentGenerationTemplateDto template in _invoiceTemplates)
                             {
@@ -269,17 +268,17 @@
                         </InputSelect>
                         @if (_invoiceTemplates.Count == 0)
                         {
-                            <div class="form-text">No invoice templates found — create one on the document templates page first.</div>
+                            <div class="form-text">@L["NoTemplatesEmptyState"]</div>
                         }
                         else
                         {
-                            <div class="form-text">Used when issuing invoices. If none is selected, the first available invoice template is used.</div>
+                            <div class="form-text">@L["InvoiceTemplateHelp"]</div>
                         }
                     </div>
                 </div>
             </div>
         </div>
 
-        <HxButton Color="ThemeColor.Primary" Text="Save settings" OnClick="SaveAsync" />
+        <HxButton Color="ThemeColor.Primary" Text="@L["SaveSettingsButton"]" OnClick="SaveAsync" />
     }
 </div>

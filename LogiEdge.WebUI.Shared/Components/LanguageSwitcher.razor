@@ -1,0 +1,34 @@
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Routing
+@using Microsoft.Extensions.Localization
+@using Microsoft.JSInterop
+@using LogiEdge.WebUI.Shared.Culture
+@using LogiEdge.WebUI.Shared.Resources
+@inject ICultureStateProvider CultureState
+@inject IStringLocalizer<AppUi> Localizer
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JS
+
+<select class="form-select form-select-sm" style="width: 110px;"
+        aria-label="@Localizer["LanguageSwitcherAriaLabel"]"
+        @onchange="OnCultureChanged">
+    <option value="en" selected="@(SelectedValue == "en")">EN</option>
+    <option value="de-DE" selected="@(SelectedValue == "de-DE")">DE</option>
+</select>
+
+@code {
+    // de-DE is the only supported German culture, so a prefix match on the current culture tag suffices.
+    private string SelectedValue =>
+        CultureState.Culture is { } culture && culture.StartsWith("de", StringComparison.OrdinalIgnoreCase)
+            ? "de-DE"
+            : "en";
+
+    private async Task OnCultureChanged(ChangeEventArgs e)
+    {
+        var culture = e.Value?.ToString() ?? "en";
+        // Cookie format written by the .NET 10 request localization middleware (CookieRequestCultureProvider):
+        // c=(request culture)|uic=(ui culture). Then force-reload so the circuit restarts with the new culture.
+        await JS.InvokeVoidAsync("eval", $"""document.cookie = ".AspNetCore.Culture=c={culture}|uic={culture}; path=/";""");
+        NavigationManager.NavigateTo(NavigationManager.ToBaseRelativePath(NavigationManager.Uri), forceLoad: true);
+    }
+}

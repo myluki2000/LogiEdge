@@ -9,6 +9,8 @@
 @inject InvoiceService InvoiceService
 @inject NavigationManager NavigationManager
 @inject IHxMessageBoxService MessageBox
+@inject IStringLocalizer<InvoicingUi> L
+@inject ICultureStateProvider CultureState
 
 @code {
     [Parameter] public Guid Id { get; set; }
@@ -62,7 +64,7 @@
         }
         catch (Exception ex)
         {
-            await MessageBox.ShowAsync("Save title", ex.Message);
+            await MessageBox.ShowAsync(L["SaveTitleMessageBoxTitle"], ex.Message);
         }
     }
 
@@ -101,8 +103,8 @@
             return;
 
         bool confirmed = await MessageBox.ConfirmAsync(
-            "Void invoice",
-            $"Void {_invoice.Number ?? "this invoice"}? The document number is kept and the invoice can no longer be used. This cannot be undone.");
+            L["VoidConfirmTitle"],
+            L["VoidConfirmBody", _invoice.Number ?? L["VoidThisInvoice"]]);
         if (!confirmed)
             return;
 
@@ -124,8 +126,8 @@
             return;
 
         bool confirmed = await MessageBox.ConfirmAsync(
-            "Delete invoice",
-            $"Delete draft invoice for '{_invoice.BuyerName}'? This cannot be undone.");
+            L["DeleteInvoiceConfirmTitle"],
+            L["DeleteDraftConfirmBody", _invoice.BuyerName]);
         if (!confirmed)
             return;
 
@@ -142,7 +144,7 @@
     }
 
     private string IssuedDate(DateTime? utc) =>
-        utc is { } date ? date.ToLocalTime().ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) + " (local)" : "—";
+        utc is { } date ? $"{date.ToLocalTime().ToString(InvoiceUiHelpers.ShortDatePattern(CultureState.CurrentUICulture))} {date.ToLocalTime().ToString("HH:mm")}{L["LocalDateSuffix"]}" : "—";
 }
 
 @{
@@ -159,7 +161,7 @@ else if (_invoice is null)
         <HxButton Color="ThemeColor.Secondary" OnClick="@(() => NavigationManager.NavigateToRoute<IndexPage>())">
             <span class="material-symbols-rounded" style="font-size: 18px;">arrow_back</span>
         </HxButton>
-        <h3 class="mb-0">Invoice not found</h3>
+        <h3 class="mb-0">@L["InvoiceNotFoundText"]</h3>
     </div>
     @if (_loadError is not null)
     {
@@ -171,19 +173,19 @@ else
     <div class="invoice-page">
         <div class="inv-header @(_invoice.Status == InvoiceStatus.Draft ? "inv-header-draft" : "")">
             <div class="inv-meta d-flex align-items-center gap-2 flex-wrap">
-                <button type="button" class="inv-icon-btn" title="Back to invoices" aria-label="Back to invoices" @onclick="() => NavigationManager.NavigateToRoute<IndexPage>()">
+                <button type="button" class="inv-icon-btn" title="@L["BackToInvoicesTooltip"]" aria-label="@L["BackToInvoicesTooltip"]" @onclick="() => NavigationManager.NavigateToRoute<IndexPage>()">
                     <span class="material-symbols-rounded">arrow_back</span>
                 </button>
-                <span class="badge inv-state-badge @(InvoiceUiHelpers.StatusBadgeClass(_invoice.Status))">@_invoice.Status</span>
-                <span>@(InvoiceUiHelpers.KindLabel(_invoice.Kind)) @(_invoice.Number ?? "(draft)")</span>
+                <span class="badge inv-state-badge @(InvoiceUiHelpers.StatusBadgeClass(_invoice.Status))">@InvoiceUiHelpers.StatusLabel(L, _invoice.Status)</span>
+                <span>@(InvoiceUiHelpers.KindLabel(L, _invoice.Kind)) @(_invoice.Number ?? L["DraftSuffix"])</span>
                 @if (_invoice.IssuedAtUtc is not null)
                 {
                     <span class="inv-meta-sep" aria-hidden="true"></span>
-                    <span>Issued: @IssuedDate(_invoice.IssuedAtUtc)</span>
+                    <span>@L["IssuedDatePrefix"]@IssuedDate(_invoice.IssuedAtUtc)</span>
                 }
 
                 <InputText class="form-control inv-title-input"
-                           placeholder="Untitled invoice"
+                           placeholder="@L["UntitledInvoicePlaceholder"]"
                            @bind-Value="_invoice.Title"
                            @oninput="e => _debouncer.Debounce(async Task () => { _invoice!.Title = e.Value?.ToString() ?? string.Empty; await SaveTitleAsync(); })" />
 
@@ -191,12 +193,12 @@ else
                     <DebouncerComponent @ref="_debouncer" DelayMilliseconds="500" class="inv-save-status" />
                     @if (_invoice.Status == InvoiceStatus.Draft)
                     {
-                        <HxButton Color="ThemeColor.Success" Text="Generate & issue" Enabled="@(!_issuing)" OnClick="IssueAsync" />
-                        <HxButton Color="ThemeColor.Danger" Text="Delete" OnClick="DeleteAsync" />
+                        <HxButton Color="ThemeColor.Success" Text="@L["GenerateIssueButton"]" Enabled="@(!_issuing)" OnClick="IssueAsync" />
+                        <HxButton Color="ThemeColor.Danger" Text="@L["DeleteButton"]" OnClick="DeleteAsync" />
                     }
                     else
                     {
-                        <HxButton Color="ThemeColor.Danger" Text="Void" OnClick="VoidAsync" />
+                        <HxButton Color="ThemeColor.Danger" Text="@L["VoidButton"]" OnClick="VoidAsync" />
                     }
                 </div>
             </div>
@@ -206,15 +208,15 @@ else
                 <ul class="nav nav-tabs inv-tabs" role="tablist">
                     <li class="nav-item" role="presentation">
                         <button type="button" class="nav-link @(_selectedTab == "invoice" ? "active" : "")"
-                                role="tab" aria-selected="@(_selectedTab == "invoice" ? "true" : "false")" @onclick='() => SelectTab("invoice")'>Invoice</button>
+                                role="tab" aria-selected="@(_selectedTab == "invoice" ? "true" : "false")" @onclick='() => SelectTab("invoice")'>@L["InvoiceTab"]</button>
                     </li>
                     <li class="nav-item" role="presentation">
                         <button type="button" class="nav-link @(_selectedTab == "pdf" ? "active" : "")"
-                                role="tab" aria-selected="@(_selectedTab == "pdf" ? "true" : "false")" @onclick='() => SelectTab("pdf")'>PDF</button>
+                                role="tab" aria-selected="@(_selectedTab == "pdf" ? "true" : "false")" @onclick='() => SelectTab("pdf")'>@L["PdfTab"]</button>
                     </li>
                     <li class="nav-item" role="presentation">
                         <button type="button" class="nav-link @(_selectedTab == "xml" ? "active" : "")"
-                                role="tab" aria-selected="@(_selectedTab == "xml" ? "true" : "false")" @onclick='() => SelectTab("xml")'>ZUGFeRD XML</button>
+                                role="tab" aria-selected="@(_selectedTab == "xml" ? "true" : "false")" @onclick='() => SelectTab("xml")'>@L["ZugferdXmlTab"]</button>
                     </li>
                 </ul>
             }
@@ -240,8 +242,8 @@ else
             {
                 <div class="card">
                     <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
-                        <span>Invoice PDF (@_invoice.Number)</span>
-                        <a class="btn btn-outline-primary btn-sm" href="@($"/api/attachments/{_invoice.PdfAttachmentId}/download")" target="_blank">Download PDF</a>
+                        <span>@L["InvoicePdfCardHeader", _invoice.Number]</span>
+                        <a class="btn btn-outline-primary btn-sm" href="@($"/api/attachments/{_invoice.PdfAttachmentId}/download")" target="_blank">@L["DownloadPdfLink"]</a>
                     </div>
                     <div class="card-body invoice-pdf-preview">
                         @if (_issueResult is not null)
@@ -259,10 +261,10 @@ else
             {
                 <div class="card">
                     <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
-                        <span>ZUGFeRD XML (@_invoice.Number)</span>
+                        <span>@L["ZugferdXmlCardHeader", _invoice.Number]</span>
                         @if (_invoice.XmlAttachmentId is not null)
                         {
-                            <a class="btn btn-outline-primary btn-sm" href="@($"/api/attachments/{_invoice.XmlAttachmentId}/download")" target="_blank">Download XML (ZUGFeRD)</a>
+                            <a class="btn btn-outline-primary btn-sm" href="@($"/api/attachments/{_invoice.XmlAttachmentId}/download")" target="_blank">@L["DownloadXmlLink"]</a>
                         }
                     </div>
                     <div class="card-body">
@@ -272,7 +274,7 @@ else
                         }
                         else
                         {
-                            <p class="text-muted mb-0">No ZUGFeRD XML available for this invoice.</p>
+                            <p class="text-muted mb-0">@L["NoZugferdXmlEmptyState"]</p>
                         }
                     </div>
                 </div>

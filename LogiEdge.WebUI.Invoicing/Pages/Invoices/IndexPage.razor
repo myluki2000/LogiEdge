@@ -11,6 +11,8 @@
 @inject CustomerManagementService CustomerService
 @inject NavigationManager NavigationManager
 @inject IHxMessageBoxService MessageBox
+@inject IStringLocalizer<InvoicingUi> L
+@inject ICultureStateProvider CultureState
 
 @code {
     private List<InvoiceListEntryDto>? _invoices;
@@ -38,7 +40,7 @@
             : $"{RouteTo<CreatePage>()}?kind=CreditNote");
     }
 
-    private string CreatedDate(DateTime utc) => utc.ToLocalTime().ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+    private string CreatedDate(DateTime utc) => utc.ToLocalTime().ToString(InvoiceUiHelpers.ShortDatePattern(CultureState.CurrentUICulture));
 
     // --- Filter ------------------------------------------------------------------
 
@@ -100,8 +102,8 @@
             return;
 
         bool confirmed = await MessageBox.ConfirmAsync(
-            "Delete invoice",
-            $"Delete draft invoice for '{invoice.BuyerName}'? This cannot be undone.");
+            L["DeleteInvoiceConfirmTitle"],
+            L["DeleteDraftConfirmBody", invoice.BuyerName]);
         if (!confirmed)
             return;
 
@@ -113,7 +115,7 @@
         }
         catch (Exception ex)
         {
-            await MessageBox.ShowAsync("Delete invoice", ex.Message);
+            await MessageBox.ShowAsync(L["DeleteInvoiceConfirmTitle"], ex.Message);
         }
     }
 
@@ -136,18 +138,18 @@
         {
             if (_selectedIds.Count < 2)
                 return _selectedIds.Count == 0
-                    ? "Select at least two draft invoices to merge them."
-                    : $"Select at least two draft invoices to merge them (currently {_selectedIds.Count} selected).";
+                    ? L["MergeDisabledMinCountTooltip"]
+                    : L["MergeDisabledMinCountSelectedTooltip", _selectedIds.Count];
 
             List<InvoiceListEntryDto> selected = SelectedInvoices();
             if (selected.Any(i => i.Status != InvoiceStatus.Draft))
-                return "Only draft invoices can be merged.";
+                return L["MergeDisabledNonDraftTooltip"];
             if (selected.Select(i => i.Kind).Distinct().Count() > 1)
-                return "The selected invoices must all have the same kind (invoice or credit note).";
+                return L["MergeDisabledKindMismatchTooltip"];
             if (selected.Select(i => i.BuyerName).Distinct().Count() > 1)
-                return "The selected invoices must all have the same buyer.";
+                return L["MergeDisabledBuyerMismatchTooltip"];
             if (selected.Select(i => i.Currency).Distinct().Count() > 1)
-                return "The selected invoices must all use the same currency.";
+                return L["MergeDisabledCurrencyMismatchTooltip"];
 
             return null;
         }
@@ -177,8 +179,8 @@
             if (preview.AllDocumentAdjustmentsEqual)
             {
                 bool confirmed = await MessageBox.ConfirmAsync(
-                    "Merge invoices",
-                    $"Merge the selected {selectedIds.Count} draft invoices into one new draft invoice? The selected invoices remain unchanged.");
+                    L["MergeConfirmTitle"],
+                    L["MergeConfirmBody", selectedIds.Count]);
                 if (!confirmed)
                     return;
 
@@ -195,7 +197,7 @@
         }
         catch (Exception ex)
         {
-            await MessageBox.ShowAsync("Merge invoices", ex.Message);
+            await MessageBox.ShowAsync(L["MergeConfirmTitle"], ex.Message);
         }
         finally
         {
@@ -226,7 +228,7 @@
         }
         catch (Exception ex)
         {
-            await MessageBox.ShowAsync("Merge invoices", ex.Message);
+            await MessageBox.ShowAsync(L["MergeConfirmTitle"], ex.Message);
         }
         finally
         {
@@ -247,23 +249,23 @@
 
 <div class="invoices-index-page">
     <div class="d-flex align-items-center flex-wrap gap-3 mb-4">
-        <h3 class="mb-0">Invoices</h3>
+        <h3 class="mb-0">@L["InvoicesPageTitle"]</h3>
         @if (_invoices is not null)
         {
-            <span class="badge text-bg-secondary" title="Total number of invoices">@_invoices.Count</span>
+            <span class="badge text-bg-secondary" title="@L["InvoiceCountTooltip"]">@_invoices.Count</span>
         }
         <div class="ms-auto d-flex align-items-center gap-2 flex-wrap">
             <HxButton Color="ThemeColor.Secondary" OnClick="@(() => NavigationManager.NavigateToRoute<SettingsPage>())">
-                <span class="material-symbols-rounded" style="font-size: 18px;">settings</span>Settings
+                <span class="material-symbols-rounded" style="font-size: 18px;">settings</span>@L["SettingsButton"]
             </HxButton>
             <HxButton Color="ThemeColor.Primary" Outline="true" Disabled="@(_mergeInProgress || _invoices is null || !CanMergeSelected)" Tooltip="@MergeButtonTooltip" OnClick="BtnMergeOnClick">
-                <span class="material-symbols-rounded" style="font-size: 18px;">merge</span>Merge
+                <span class="material-symbols-rounded" style="font-size: 18px;">merge</span>@L["MergeButton"]
             </HxButton>
             <HxButton Color="ThemeColor.Primary" Outline="true" OnClick="@(() => GoToCreatePage(InvoiceKind.CreditNote))">
-                <span class="material-symbols-rounded" style="font-size: 18px;">receipt_long</span>New credit note
+                <span class="material-symbols-rounded" style="font-size: 18px;">receipt_long</span>@L["NewCreditNoteButton"]
             </HxButton>
             <HxButton Color="ThemeColor.Primary" OnClick="@(() => GoToCreatePage(InvoiceKind.Invoice))">
-                <span class="material-symbols-rounded" style="font-size: 18px;">add</span>New invoice
+                <span class="material-symbols-rounded" style="font-size: 18px;">add</span>@L["NewInvoiceButton"]
             </HxButton>
         </div>
     </div>
@@ -277,10 +279,10 @@
         <div class="card">
             <div class="card-body text-center">
                 <span class="material-symbols-rounded d-block mb-2" style="font-size: 40px; color: #adb5bd;">receipt_long</span>
-                <h5>No invoices yet</h5>
-                <p class="text-muted mb-3">Create your first invoice or credit note.</p>
+                <h5>@L["NoInvoicesEmptyState"]</h5>
+                <p class="text-muted mb-3">@L["NoInvoicesEmptyStateHint"]</p>
                 <HxButton Color="ThemeColor.Primary" OnClick="@(() => GoToCreatePage(InvoiceKind.Invoice))">
-                    <span class="material-symbols-rounded" style="font-size: 18px;">add</span>New invoice
+                    <span class="material-symbols-rounded" style="font-size: 18px;">add</span>@L["NewInvoiceButton"]
                 </HxButton>
             </div>
         </div>
@@ -291,7 +293,7 @@
 
         <div class="inv-toolbar d-flex align-items-center flex-wrap gap-2">
             <span class="d-inline-flex align-items-center flex-wrap gap-1">
-                <span class="inv-toolbar-label">Customer</span>
+                <span class="inv-toolbar-label">@L["CustomerLabel"]</span>
                 @foreach (CustomerDto customer in _customers ?? [])
                 {
                     <span class="badge rounded-pill filter-toggle @(_customerFilters.Contains(customer.Id) ? "checked" : "")"
@@ -302,31 +304,31 @@
             </span>
 
             <span class="d-inline-flex align-items-center flex-wrap gap-1">
-                <span class="inv-toolbar-label">Status</span>
+                <span class="inv-toolbar-label">@L["StatusColumnHeader"]</span>
                 @foreach (InvoiceStatus status in Enum.GetValues<InvoiceStatus>())
                 {
                     <span class="badge rounded-pill filter-toggle @(_statusFilters.Contains(status) ? "checked" : "")"
                           @onclick="() => ToggleStatusFilter(status)">
-                        @status
+                        @InvoiceUiHelpers.StatusLabel(L, status)
                     </span>
                 }
             </span>
 
             <span class="d-inline-flex align-items-center flex-wrap gap-1">
-                <span class="inv-toolbar-label">Kind</span>
+                <span class="inv-toolbar-label">@L["KindColumnHeader"]</span>
                 @foreach (InvoiceKind kind in Enum.GetValues<InvoiceKind>())
                 {
                     <span class="badge rounded-pill filter-toggle @(_kindFilters.Contains(kind) ? "checked" : "")"
                           @onclick="() => ToggleKindFilter(kind)">
-                        @InvoiceUiHelpers.KindLabel(kind)
+                        @InvoiceUiHelpers.KindLabel(L, kind)
                     </span>
                 }
             </span>
 
             @if (AnyFilterActive)
             {
-                <span class="filter-badge" title="Clear all filters" @onclick="ClearFilters">
-                    <span>Clear filters</span>
+                <span class="filter-badge" title="@L["ClearFiltersTooltip"]" @onclick="ClearFilters">
+                    <span>@L["ClearFiltersButton"]</span>
                     <span class="btn-filter btn-filter-remove material-symbols-rounded">close</span>
                 </span>
             }
@@ -337,8 +339,8 @@
             {
                 <div class="card-body text-center">
                     <span class="material-symbols-rounded d-block mb-2" style="font-size: 40px; color: #adb5bd;">receipt_long</span>
-                    <h5>No matching invoices</h5>
-                    <p class="text-muted mb-0">No invoices match the current filters.</p>
+                    <h5>@L["NoMatchingInvoicesEmptyState"]</h5>
+                    <p class="text-muted mb-0">@L["NoMatchingInvoicesHint"]</p>
                 </div>
             }
             else
@@ -348,13 +350,13 @@
                         <thead>
                             <tr>
                                 <th></th>
-                                <th>Title</th>
-                                <th>Number</th>
-                                <th>Buyer</th>
-                                <th>Kind</th>
-                                <th>Status</th>
-                                <th class="text-end">Grand total</th>
-                                <th>Created</th>
+                                <th>@L["TitleColumnHeader"]</th>
+                                <th>@L["NumberColumnHeader"]</th>
+                                <th>@L["BuyerLabel"]</th>
+                                <th>@L["KindColumnHeader"]</th>
+                                <th>@L["StatusColumnHeader"]</th>
+                                <th class="text-end">@L["GrandTotalLabel"]</th>
+                                <th>@L["CreatedColumnHeader"]</th>
                                 <th></th>
                             </tr>
                         </thead>
@@ -376,16 +378,16 @@
                                         </a>
                                     </td>
                                     <td>@invoice.BuyerName</td>
-                                    <td>@InvoiceUiHelpers.KindLabel(invoice.Kind)</td>
-                                    <td><span class="badge @InvoiceUiHelpers.StatusBadgeClass(invoice.Status)">@invoice.Status</span></td>
+                                    <td>@InvoiceUiHelpers.KindLabel(L, invoice.Kind)</td>
+                                    <td><span class="badge @InvoiceUiHelpers.StatusBadgeClass(invoice.Status)">@InvoiceUiHelpers.StatusLabel(L, invoice.Status)</span></td>
                                     <td class="text-end">@(invoice.GrandTotalAmount is { } total
-                                        ? InvoiceUiHelpers.FormatAmount(total, invoice.Currency)
+                                        ? InvoiceUiHelpers.FormatAmount(total, invoice.Currency, CultureState.CurrentUICulture)
                                         : "—")</td>
                                     <td>@CreatedDate(invoice.CreatedAtUtc)</td>
                                     <td @onclick:stopPropagation="true">
                                         <HxButton Icon="BootstrapIcon.Trash" Outline="true" Color="ThemeColor.Danger" Size="ButtonSize.Small"
                                                   Disabled="@(invoice.Status != InvoiceStatus.Draft)"
-                                                  Tooltip="@(invoice.Status == InvoiceStatus.Draft ? "Delete this draft invoice." : "Only draft invoices can be deleted.")"
+                                                  Tooltip="@(invoice.Status == InvoiceStatus.Draft ? L["DeleteDraftRowTooltip"] : L["OnlyDraftsDeletableTooltip"])"
                                                   OnClick="@(() => BtnDeleteInvoiceOnClick(invoice))" />
                                     </td>
                                 </tr>
@@ -397,11 +399,10 @@
         </div>
     }
 
-    <HxModal @ref="_mergeModal" Title="Document-level adjustments differ">
+    <HxModal @ref="_mergeModal" Title="@L["MergeConflictModalTitle"]">
         <BodyTemplate>
             <p class="small text-muted mb-2">
-                The selected invoices do not all carry the same document-level adjustments.
-                Checked adjustments are carried into the merged invoice; unchecked ones are dropped.
+                @L["MergeConflictModalBody"]
             </p>
             @if (_mergePreview is { } preview)
             {
@@ -409,11 +410,11 @@
                     <thead>
                         <tr>
                             <th></th>
-                            <th>Source</th>
-                            <th>Type</th>
-                            <th>Reason</th>
-                            <th>Value</th>
-                            <th>VAT rate</th>
+                            <th>@L["SourceColumnHeader"]</th>
+                            <th>@L["TypeLabel"]</th>
+                            <th>@L["ReasonLabel"]</th>
+                            <th>@L["ValueLabel"]</th>
+                            <th>@L["VatRateLabel"]</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -430,18 +431,18 @@
                                     <td class="small">@source.Label</td>
                                     <td>
                                         <span class="badge @(adjustment.Type == AdjustmentType.Charge ? "text-bg-info" : "text-bg-secondary")">
-                                            @adjustment.Type
+                                            @InvoiceUiHelpers.AdjustmentTypeLabel(L, adjustment.Type)
                                         </span>
                                     </td>
                                     <td class="small">@adjustment.Reason</td>
                                     <td class="font-monospace small">
                                         @(adjustment.Amount is { } amount
-                                            ? $"{amount.ToString(System.Globalization.CultureInfo.InvariantCulture)} (abs.)"
-                                            : $"{adjustment.Percent!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)} %")
+                                            ? L["AmountAbsFormat", InvoiceUiHelpers.FormatNumber(amount, "0.##", CultureState.CurrentUICulture)]
+                                            : L["PercentFormat", InvoiceUiHelpers.FormatNumber(adjustment.Percent!.Value, "0.##", CultureState.CurrentUICulture)])
                                     </td>
                                     <td class="small text-muted">
                                         @(adjustment.VatRate is { } rate && adjustment.Amount is not null
-                                            ? $"{rate.ToString(System.Globalization.CultureInfo.InvariantCulture)} %"
+                                            ? L["PercentFormat", InvoiceUiHelpers.FormatNumber(rate, "0.##", CultureState.CurrentUICulture)]
                                             : "—")
                                     </td>
                                 </tr>
@@ -452,8 +453,8 @@
             }
         </BodyTemplate>
         <FooterTemplate>
-            <HxButton Text="Merge" Color="ThemeColor.Primary" Disabled="@_mergeInProgress" OnClick="BtnMergeConfirmOnClick" />
-            <HxButton Text="Cancel" Color="ThemeColor.Secondary" OnClick="@(() => _mergeModal.HideAsync())" />
+            <HxButton Text="@L["MergeButton"]" Color="ThemeColor.Primary" Disabled="@_mergeInProgress" OnClick="BtnMergeConfirmOnClick" />
+            <HxButton Text="@L["CancelButton"]" Color="ThemeColor.Secondary" OnClick="@(() => _mergeModal.HideAsync())" />
         </FooterTemplate>
     </HxModal>
 </div>

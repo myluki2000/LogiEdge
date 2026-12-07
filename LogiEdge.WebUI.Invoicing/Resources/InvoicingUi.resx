@@ -1,0 +1,307 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AbsSuffix" xml:space="preserve"><value>(abs.)</value><comment>shared: absolute-amount marker (editor adjustment summary, blocks standalone table)</comment></data>
+  <data name="AdHocAddressLabel" xml:space="preserve"><value>Ad-hoc address</value><comment>CreatePage buyer mode radio label</comment></data>
+  <data name="AddAdjustmentButton" xml:space="preserve"><value>+ Add adjustment</value><comment>editor document-level adjustments card; AdjustmentEditorSection</comment></data>
+  <data name="AddAdjustmentInlineButton" xml:space="preserve"><value>Add adjustment</value><comment>BuildingBlocksPage embedded line adjustments modal</comment></data>
+  <data name="AddAllowanceChargeButton" xml:space="preserve"><value>Add allowance/charge</value><comment>editor line summary band pill button</comment></data>
+  <data name="AddDescriptionPlaceholder" xml:space="preserve"><value>add description</value><comment>editor collapsed inline description placeholder</comment></data>
+  <data name="AddDocAdjustmentFromBlocksModalTitle" xml:space="preserve"><value>Add document-level adjustment from building blocks</value><comment>editor document-level adjustments blocks modal title</comment></data>
+  <data name="AddFromBlocksButton" xml:space="preserve"><value>Add from building blocks…</value><comment>editor: open position/adjustment block modals; AdjustmentEditorSection</comment></data>
+  <data name="AddLineAdjustmentFromBlocksModalTitle" xml:space="preserve"><value>Add line adjustment (position {0}) from building blocks</value><comment>editor line adjustments blocks modal title ({0}=position number)</comment></data>
+  <data name="AddLineButton" xml:space="preserve"><value>+ Add line</value><comment>editor Lines card header button</comment></data>
+  <data name="AddPositionFromBlocksModalTitle" xml:space="preserve"><value>Add position from building blocks</value><comment>editor position blocks modal title</comment></data>
+  <data name="AdjAllowance" xml:space="preserve"><value>Allowance</value><comment>adjustment type select/badge (AdjustmentType.Allowance)</comment></data>
+  <data name="AdjCharge" xml:space="preserve"><value>Charge</value><comment>adjustment type select/badge (AdjustmentType.Charge)</comment></data>
+  <data name="AdjustmentInsertedFeedback" xml:space="preserve"><value>Adjustment inserted from building block.</value><comment>editor success feedback after inserting a block adjustment</comment></data>
+  <data name="AdjustmentSummaryFormat" xml:space="preserve"><value>{0} ({1})</value><comment>editor adjustment summary label: type (basis) — distinct from option format</comment></data>
+  <data name="AdjustmentVatSuffix" xml:space="preserve"><value> · VAT {0} %</value><comment>editor adjustment summary VAT suffix (leading space + middle dot kept)</comment></data>
+  <data name="AdjustmentsColumnHeader" xml:space="preserve"><value>Adjustments</value><comment>BuildingBlocksPage positions table column (embedded adjustments)</comment></data>
+  <data name="AllocationPartAmountFormat" xml:space="preserve"><value>, amount {0}</value><comment>totals panel allocation part: actual amount</comment></data>
+  <data name="AllocationPartBasisFormat" xml:space="preserve"><value>{0} ({1}): basis {2}</value><comment>totals panel allocation part: category code, rate, tax-base amount</comment></data>
+  <data name="AllocationTotalSuffix" xml:space="preserve"><value>— total {0}</value><comment>totals panel allocation row total suffix</comment></data>
+  <data name="AmountAbsFormat" xml:space="preserve"><value>{0} (abs.)</value><comment>shared: formatted amount + (abs.) (IndexPage merge modal, picker, readonly adjustments)</comment></data>
+  <data name="AmountAbsoluteOption" xml:space="preserve"><value>Amount (absolute)</value><comment>BuildingBlocksPage standalone adjustment modal basis option</comment></data>
+  <data name="AmountOption" xml:space="preserve"><value>Amount</value><comment>shared: basis option Amount (AdjustmentEditorSection, blocks modals)</comment></data>
+  <data name="BackToInvoicesTooltip" xml:space="preserve"><value>Back to invoices</value><comment>InvoicePage back button title + aria-label</comment></data>
+  <data name="BasisLabel" xml:space="preserve"><value>Basis</value><comment>shared: adjustment basis select label (blocks modals, AdjustmentEditorSection)</comment></data>
+  <data name="BicLabel" xml:space="preserve"><value>BIC</value><comment>SettingsPage seller profile field label</comment></data>
+  <data name="BlockAdjustmentCreatedFeedback" xml:space="preserve"><value>Building block adjustment created.</value><comment>BuildingBlocksPage success feedback (create)</comment></data>
+  <data name="BlockAdjustmentDeletedFeedback" xml:space="preserve"><value>Building block adjustment deleted.</value><comment>BuildingBlocksPage success feedback (delete)</comment></data>
+  <data name="BlockAdjustmentUpdatedFeedback" xml:space="preserve"><value>Building block adjustment updated.</value><comment>BuildingBlocksPage success feedback (update)</comment></data>
+  <data name="BlockDescriptionLabel" xml:space="preserve"><value>Description</value><comment>BuildingBlocksPage position modal field label</comment></data>
+  <data name="BlockPositionCreatedFeedback" xml:space="preserve"><value>Building block position created.</value><comment>BuildingBlocksPage success feedback (create)</comment></data>
+  <data name="BlockPositionDeletedFeedback" xml:space="preserve"><value>Building block position deleted.</value><comment>BuildingBlocksPage success feedback (delete)</comment></data>
+  <data name="BlockPositionUpdatedFeedback" xml:space="preserve"><value>Building block position updated.</value><comment>BuildingBlocksPage success feedback (update)</comment></data>
+  <data name="BuildingBlocksPageTitle" xml:space="preserve"><value>Invoice building blocks</value><comment>BuildingBlocksPage page title</comment></data>
+  <data name="BuyerCityRequired" xml:space="preserve"><value>Buyer city is required.</value><comment>CreatePage ad-hoc buyer validation</comment></data>
+  <data name="BuyerCountryCodeRequired" xml:space="preserve"><value>Buyer country code is required.</value><comment>CreatePage ad-hoc buyer validation</comment></data>
+  <data name="BuyerLabel" xml:space="preserve"><value>Buyer</value><comment>shared: buyer card header (editor, CreatePage) + Buyer column (IndexPage)</comment></data>
+  <data name="BuyerNameFieldLabel" xml:space="preserve"><value>Name</value><comment>shared: buyer name field label (CreatePage, editor buyer card)</comment></data>
+  <data name="BuyerNamePlaceholder" xml:space="preserve"><value>Buyer name</value><comment>CreatePage ad-hoc buyer name placeholder</comment></data>
+  <data name="BuyerNamePlaceholderEditor" xml:space="preserve"><value>Buyer name (required before issuing)</value><comment>editor buyer card name placeholder</comment></data>
+  <data name="BuyerNameRequired" xml:space="preserve"><value>Buyer name is required.</value><comment>CreatePage ad-hoc buyer validation</comment></data>
+  <data name="BuyerPrefillHelp" xml:space="preserve"><value>Prefilled from the customer's billing address — adjust any field before creating.</value><comment>CreatePage prefill help text</comment></data>
+  <data name="BuyerStreetRequired" xml:space="preserve"><value>Buyer street is required.</value><comment>CreatePage ad-hoc buyer validation</comment></data>
+  <data name="BuyerZipCodeRequired" xml:space="preserve"><value>Buyer zip code is required.</value><comment>CreatePage ad-hoc buyer validation</comment></data>
+  <data name="CalculationErrorPrefix" xml:space="preserve"><value>Calculation error:</value><comment>totals panel calculation error alert prefix</comment></data>
+  <data name="CancelButton" xml:space="preserve"><value>Cancel</value><comment>shared: cancel button (IndexPage, CreatePage, editor detail modal, blocks modals)</comment></data>
+  <data name="CategoryLabel" xml:space="preserve"><value>Category</value><comment>shared: editor lines column + blocks modal label</comment></data>
+  <data name="CityLabel" xml:space="preserve"><value>City</value><comment>shared: city field label (CreatePage, SettingsPage, editor)</comment></data>
+  <data name="CityPlaceholder" xml:space="preserve"><value>City</value><comment>CreatePage ad-hoc buyer city placeholder</comment></data>
+  <data name="CityPlaceholderEditor" xml:space="preserve"><value>City (required before issuing)</value><comment>editor buyer card city placeholder</comment></data>
+  <data name="ClearFiltersButton" xml:space="preserve"><value>Clear filters</value><comment>IndexPage filter toolbar badge</comment></data>
+  <data name="ClearFiltersTooltip" xml:space="preserve"><value>Clear all filters</value><comment>IndexPage filter badge tooltip</comment></data>
+  <data name="CloseButton" xml:space="preserve"><value>Close</value><comment>shared: close button/aria (editor modals, blocks page dialog)</comment></data>
+  <data name="CountryIsoLabel" xml:space="preserve"><value>Country (ISO code)</value><comment>shared: country select label (CreatePage, SettingsPage, editor)</comment></data>
+  <data name="CountryResolveFailedFeedback" xml:space="preserve"><value>Could not resolve an ISO country code for '{0}' — set the country manually or use an ad-hoc buyer.</value><comment>CreatePage prefill warning</comment></data>
+  <data name="CreateDraftButton" xml:space="preserve"><value>Create draft</value><comment>CreatePage submit button</comment></data>
+  <data name="CreatedColumnHeader" xml:space="preserve"><value>Created</value><comment>IndexPage table header</comment></data>
+  <data name="CurrencyLabel" xml:space="preserve"><value>Currency</value><comment>SettingsPage numbering &amp; currency card</comment></data>
+  <data name="CustomerLabel" xml:space="preserve"><value>Customer</value><comment>shared: customer filter label (IndexPage) + customer select label (CreatePage)</comment></data>
+  <data name="CustomerNoBillingAddressFeedback" xml:space="preserve"><value>Customer '{0}' has no billing address — use the ad-hoc address form.</value><comment>CreatePage prefill warning</comment></data>
+  <data name="DefaultTermsCardHeader" xml:space="preserve"><value>Default terms</value><comment>SettingsPage card header</comment></data>
+  <data name="DeleteBlockAdjustmentConfirmTitle" xml:space="preserve"><value>Delete building block adjustment</value><comment>BuildingBlocksPage delete confirm title (adjustments)</comment></data>
+  <data name="DeleteBlockConfirmBody" xml:space="preserve"><value>Delete '{0}'? Invoices already using it are not affected. This cannot be undone.</value><comment>shared: delete confirm body for position and adjustment blocks</comment></data>
+  <data name="DeleteBlockPositionConfirmTitle" xml:space="preserve"><value>Delete building block position</value><comment>BuildingBlocksPage delete confirm title (positions)</comment></data>
+  <data name="DeleteButton" xml:space="preserve"><value>Delete</value><comment>shared: delete button (InvoicePage header, BuildingBlocksPage rows)</comment></data>
+  <data name="DeleteDraftConfirmBody" xml:space="preserve"><value>Delete draft invoice for '{0}'? This cannot be undone.</value><comment>shared: delete confirm body (IndexPage, InvoicePage)</comment></data>
+  <data name="DeleteDraftRowTooltip" xml:space="preserve"><value>Delete this draft invoice.</value><comment>IndexPage row delete button tooltip</comment></data>
+  <data name="DeleteInvoiceConfirmTitle" xml:space="preserve"><value>Delete invoice</value><comment>shared: delete confirm title + error box (IndexPage, InvoicePage)</comment></data>
+  <data name="DeletedCustomerTabLabel" xml:space="preserve"><value>Deleted customer</value><comment>BuildingBlocksPage tab for a deleted customer</comment></data>
+  <data name="DescriptionColumnHeader" xml:space="preserve"><value>Description</value><comment>shared: description column (editor lines, readonly lines)</comment></data>
+  <data name="DescriptionFieldTooltip" xml:space="preserve"><value>Description</value><comment>editor inline description input title attribute</comment></data>
+  <data name="DetailFieldHelp" xml:space="preserve"><value>Shown on the invoice as the line's extended description.</value><comment>editor line detail modal help</comment></data>
+  <data name="DetailFieldLabel" xml:space="preserve"><value>Detail</value><comment>shared: detail field label (editor line detail modal, blocks position modal)</comment></data>
+  <data name="DetailFieldPlaceholder" xml:space="preserve"><value>Optional detail text (long description of the line)</value><comment>editor line detail modal placeholder</comment></data>
+  <data name="DocAdjustmentAllocationSummary" xml:space="preserve"><value>Document-level adjustment allocation ({0})</value><comment>totals panel &lt;details&gt; summary ({0}=count)</comment></data>
+  <data name="DocAllowancesRow" xml:space="preserve"><value>Document allowances</value><comment>totals panel row label</comment></data>
+  <data name="DocChargesRow" xml:space="preserve"><value>Document charges</value><comment>totals panel row label</comment></data>
+  <data name="DocLevelAdjustmentsCardHeader" xml:space="preserve"><value>Document-level adjustments</value><comment>shared: editor card header + readonly card header</comment></data>
+  <data name="DocumentKindCardHeader" xml:space="preserve"><value>Document kind</value><comment>CreatePage kind picker card header</comment></data>
+  <data name="DocumentTemplateCardHeader" xml:space="preserve"><value>Document template</value><comment>SettingsPage card header</comment></data>
+  <data name="DownloadPdfLink" xml:space="preserve"><value>Download PDF</value><comment>InvoicePage PDF download link</comment></data>
+  <data name="DownloadXmlLink" xml:space="preserve"><value>Download XML (ZUGFeRD)</value><comment>InvoicePage XML download link</comment></data>
+  <data name="DraftSuffix" xml:space="preserve"><value>(draft)</value><comment>InvoicePage header: shown instead of number for drafts</comment></data>
+  <data name="DragReorderTooltip" xml:space="preserve"><value>Drag to reorder the line</value><comment>editor line drag handle tooltip</comment></data>
+  <data name="DuePayableRow" xml:space="preserve"><value>Due payable</value><comment>totals panel row label</comment></data>
+  <data name="DuplicateLineTooltip" xml:space="preserve"><value>Duplicate line (deep copy)</value><comment>editor duplicate-line button tooltip</comment></data>
+  <data name="EditBlockAdjustmentModalTitle" xml:space="preserve"><value>Edit building block adjustment</value><comment>BuildingBlocksPage adjustment modal title (edit)</comment></data>
+  <data name="EditBlockPositionModalTitle" xml:space="preserve"><value>Edit building block position</value><comment>BuildingBlocksPage position modal title (edit)</comment></data>
+  <data name="EditButton" xml:space="preserve"><value>Edit</value><comment>shared: edit row button (BuildingBlocksPage tables)</comment></data>
+  <data name="EditDescriptionTooltip" xml:space="preserve"><value>Edit description</value><comment>editor detail pencil tooltip</comment></data>
+  <data name="EditDetailModalTitle" xml:space="preserve"><value>Edit detail</value><comment>editor line detail modal title (no specific line)</comment></data>
+  <data name="EditDetailPositionModalTitle" xml:space="preserve"><value>Edit detail (position {0})</value><comment>editor line detail modal title ({0}=line position number)</comment></data>
+  <data name="EmbeddedAdjustmentReasonValidation" xml:space="preserve"><value>Every embedded adjustment needs a reason.</value><comment>BuildingBlocksPage position modal validation</comment></data>
+  <data name="EmbeddedAdjustmentValueValidation" xml:space="preserve"><value>Embedded adjustment values must be greater than zero.</value><comment>BuildingBlocksPage position modal validation</comment></data>
+  <data name="EmbeddedCountSuffix" xml:space="preserve"><value>{0} embedded</value><comment>BuildingBlocksPage positions table adjustments column</comment></data>
+  <data name="EmbeddedLineAdjustmentsHeading" xml:space="preserve"><value>Embedded line adjustments</value><comment>BuildingBlocksPage position modal section heading</comment></data>
+  <data name="FromBlockBadgeText" xml:space="preserve"><value>from block</value><comment>editor line badge: inserted from building block</comment></data>
+  <data name="GenerateIssueButton" xml:space="preserve"><value>Generate &amp; issue</value><comment>InvoicePage header action</comment></data>
+  <data name="GenerateIssueConfirmBody" xml:space="preserve"><value>This assigns a document number, renders the hybrid ZUGFeRD PDF and makes the invoice immutable. Continue?</value><comment>editor generate &amp; issue confirm dialog body</comment></data>
+  <data name="GenerateIssueConfirmTitle" xml:space="preserve"><value>Generate &amp; issue</value><comment>editor generate &amp; issue confirm dialog title</comment></data>
+  <data name="GlobalAllCustomersOption" xml:space="preserve"><value>Global (all customers)</value><comment>BuildingBlocksPage scope select option in both modals</comment></data>
+  <data name="GrandTotalLabel" xml:space="preserve"><value>Grand total</value><comment>shared: IndexPage column + totals panel row</comment></data>
+  <data name="HouseNumberLabel" xml:space="preserve"><value>House number</value><comment>shared: house number field label (CreatePage, SettingsPage, editor)</comment></data>
+  <data name="HouseNumberPlaceholder" xml:space="preserve"><value>e.g. 12</value><comment>shared: house number placeholder (CreatePage, editor)</comment></data>
+  <data name="IbanLabel" xml:space="preserve"><value>IBAN</value><comment>SettingsPage seller profile field label</comment></data>
+  <data name="IbanPlaceholder" xml:space="preserve"><value>Required for payment means 58/30</value><comment>SettingsPage IBAN placeholder</comment></data>
+  <data name="InsertButton" xml:space="preserve"><value>Insert</value><comment>shared: insert button (editor block modal, adjustments picker)</comment></data>
+  <data name="InsertedFromBlockTooltip" xml:space="preserve"><value>Inserted from a building block</value><comment>editor line block-provenance tooltip</comment></data>
+  <data name="InvoiceCountTooltip" xml:space="preserve"><value>Total number of invoices</value><comment>IndexPage count badge tooltip</comment></data>
+  <data name="InvoiceNotFoundText" xml:space="preserve"><value>Invoice not found</value><comment>InvoicePage missing-invoice state</comment></data>
+  <data name="InvoicePdfCardHeader" xml:space="preserve"><value>Invoice PDF ({0})</value><comment>InvoicePage PDF card header ({0}=number)</comment></data>
+  <data name="InvoiceSettingsPageTitle" xml:space="preserve"><value>Invoice settings</value><comment>SettingsPage page heading</comment></data>
+  <data name="InvoiceTab" xml:space="preserve"><value>Invoice</value><comment>InvoicePage tab: invoice view</comment></data>
+  <data name="InvoiceTemplateHelp" xml:space="preserve"><value>Used when issuing invoices. If none is selected, the first available invoice template is used.</value><comment>SettingsPage template help text</comment></data>
+  <data name="InvoiceTemplateLabel" xml:space="preserve"><value>Invoice template</value><comment>SettingsPage field label</comment></data>
+  <data name="InvoicesPageTitle" xml:space="preserve"><value>Invoices</value><comment>IndexPage page heading</comment></data>
+  <data name="IssuedDatePrefix" xml:space="preserve"><value>Issued: </value><comment>InvoicePage header issued-date label (trailing space kept)</comment></data>
+  <data name="IssuingFailedModalTitle" xml:space="preserve"><value>Issuing failed</value><comment>editor issue error modal title</comment></data>
+  <data name="ItemNamePlaceholder" xml:space="preserve"><value>Item name (required for issue)</value><comment>editor inline description placeholder</comment></data>
+  <data name="KindColumnHeader" xml:space="preserve"><value>Kind</value><comment>IndexPage table header / kind filter group label</comment></data>
+  <data name="KindCreditNote" xml:space="preserve"><value>Credit note</value><comment>Models.cs KindLabel; kind badge/picker/tab</comment></data>
+  <data name="KindInvoice" xml:space="preserve"><value>Invoice</value><comment>Models.cs KindLabel; kind badge/picker/tab</comment></data>
+  <data name="KnownCustomerLabel" xml:space="preserve"><value>Known customer</value><comment>CreatePage buyer mode radio label</comment></data>
+  <data name="LessPrepaidRow" xml:space="preserve"><value>Less prepaid</value><comment>totals panel row label (grand total minus prepaid)</comment></data>
+  <data name="LineAdjustmentVatSuffix" xml:space="preserve"><value>VAT {0} %</value><comment>readonly line adjustment VAT suffix</comment></data>
+  <data name="LineAdjustmentsButtonTooltip" xml:space="preserve"><value>Open the line adjustments editor (add, edit, from building blocks)</value><comment>editor Add allowance/charge pill tooltip</comment></data>
+  <data name="LineAdjustmentsModalTitle" xml:space="preserve"><value>Line adjustments</value><comment>editor line adjustments modal title (no specific line)</comment></data>
+  <data name="LineAdjustmentsPositionModalTitle" xml:space="preserve"><value>Line adjustments (position {0})</value><comment>editor line adjustments modal title ({0}=line position number)</comment></data>
+  <data name="LineNetColumnHeader" xml:space="preserve"><value>Line net</value><comment>readonly lines table header</comment></data>
+  <data name="LineNetTooltip" xml:space="preserve"><value>Net line amount incl. line adjustments; qty × price while the engine reports an error</value><comment>editor net amount column tooltip</comment></data>
+  <data name="LineTotalRow" xml:space="preserve"><value>Line total</value><comment>totals panel row label</comment></data>
+  <data name="LinesCardHeader" xml:space="preserve"><value>Lines</value><comment>shared: editor lines card header + readonly lines card header</comment></data>
+  <data name="LocalDateSuffix" xml:space="preserve"><value> (local)</value><comment>InvoicePage issued date suffix (leading space kept)</comment></data>
+  <data name="MergeButton" xml:space="preserve"><value>Merge</value><comment>IndexPage toolbar + merge-conflict modal</comment></data>
+  <data name="MergeConfirmBody" xml:space="preserve"><value>Merge the selected {0} draft invoices into one new draft invoice? The selected invoices remain unchanged.</value><comment>IndexPage merge confirm dialog body</comment></data>
+  <data name="MergeConfirmTitle" xml:space="preserve"><value>Merge invoices</value><comment>IndexPage merge confirm dialog title</comment></data>
+  <data name="MergeConflictModalBody" xml:space="preserve"><value>The selected invoices do not all carry the same document-level adjustments. Checked adjustments are carried into the merged invoice; unchecked ones are dropped.</value><comment>IndexPage merge-conflict modal body</comment></data>
+  <data name="MergeConflictModalTitle" xml:space="preserve"><value>Document-level adjustments differ</value><comment>IndexPage merge-conflict modal title</comment></data>
+  <data name="MergeDisabledBuyerMismatchTooltip" xml:space="preserve"><value>The selected invoices must all have the same buyer.</value><comment>IndexPage merge button tooltip (buyer mismatch)</comment></data>
+  <data name="MergeDisabledCurrencyMismatchTooltip" xml:space="preserve"><value>The selected invoices must all use the same currency.</value><comment>IndexPage merge button tooltip (currency mismatch)</comment></data>
+  <data name="MergeDisabledKindMismatchTooltip" xml:space="preserve"><value>The selected invoices must all have the same kind (invoice or credit note).</value><comment>IndexPage merge button tooltip (kind mismatch)</comment></data>
+  <data name="MergeDisabledMinCountSelectedTooltip" xml:space="preserve"><value>Select at least two draft invoices to merge them (currently {0} selected).</value><comment>IndexPage merge button tooltip (1 selected)</comment></data>
+  <data name="MergeDisabledMinCountTooltip" xml:space="preserve"><value>Select at least two draft invoices to merge them.</value><comment>IndexPage merge button tooltip (no selection)</comment></data>
+  <data name="MergeDisabledNonDraftTooltip" xml:space="preserve"><value>Only draft invoices can be merged.</value><comment>IndexPage merge button tooltip (non-draft selected)</comment></data>
+  <data name="NameCodeOptionFormat" xml:space="preserve"><value>{0} ({1})</value><comment>shared: option text name (code) — customer select, country selects</comment></data>
+  <data name="NameColumnHeader" xml:space="preserve"><value>Name</value><comment>shared: name column (block position/adjustment tables, editor block modal, picker)</comment></data>
+  <data name="NameRequiredFieldLabel" xml:space="preserve"><value>Name (required)</value><comment>shared: seller name label (SettingsPage) + block name label (blocks modals)</comment></data>
+  <data name="NameRequiredValidation" xml:space="preserve"><value>A name is required.</value><comment>BuildingBlocksPage position/adjustment modal validation</comment></data>
+  <data name="NetAmountColumnHeader" xml:space="preserve"><value>Net amount</value><comment>editor lines table header</comment></data>
+  <data name="NetPriceColumnHeader" xml:space="preserve"><value>Net price</value><comment>shared: net price column (editor lines, editor block modal, blocks positions table)</comment></data>
+  <data name="NetUnitPriceLabel" xml:space="preserve"><value>Net unit price</value><comment>shared: readonly column header, editor tooltip, blocks modal label</comment></data>
+  <data name="NewAdjustmentButton" xml:space="preserve"><value>+ New adjustment</value><comment>BuildingBlocksPage toolbar</comment></data>
+  <data name="NewBlockAdjustmentModalTitle" xml:space="preserve"><value>New building block adjustment</value><comment>BuildingBlocksPage adjustment modal title (create)</comment></data>
+  <data name="NewBlockPositionModalTitle" xml:space="preserve"><value>New building block position</value><comment>BuildingBlocksPage position modal title (create)</comment></data>
+  <data name="NewCreditNoteButton" xml:space="preserve"><value>New credit note</value><comment>IndexPage toolbar</comment></data>
+  <data name="NewDocumentPageTitle" xml:space="preserve"><value>New document</value><comment>CreatePage page heading</comment></data>
+  <data name="NewInvoiceButton" xml:space="preserve"><value>New invoice</value><comment>IndexPage toolbar + empty state</comment></data>
+  <data name="NewLineUnsavedTooltip" xml:space="preserve"><value>New line — save the invoice to persist it</value><comment>editor unsaved-line badge tooltip</comment></data>
+  <data name="NewPositionButton" xml:space="preserve"><value>+ New position</value><comment>BuildingBlocksPage toolbar</comment></data>
+  <data name="NextSequenceLabel" xml:space="preserve"><value>Next sequence</value><comment>SettingsPage field label</comment></data>
+  <data name="NoAdjustmentsEmptyText" xml:space="preserve"><value>No adjustments.</value><comment>adjustment editor empty text</comment></data>
+  <data name="NoBlockPositionsEmptyState" xml:space="preserve"><value>No building block positions available (global or for this customer).</value><comment>editor position blocks modal empty state</comment></data>
+  <data name="NoBlocksEmptyState" xml:space="preserve"><value>No building blocks yet. Use the buttons above to create your first one — blocks in the Global tab are available for every customer.</value><comment>BuildingBlocksPage empty state</comment></data>
+  <data name="NoInvoicesEmptyState" xml:space="preserve"><value>No invoices yet</value><comment>IndexPage empty state title</comment></data>
+  <data name="NoInvoicesEmptyStateHint" xml:space="preserve"><value>Create your first invoice or credit note.</value><comment>IndexPage empty state hint</comment></data>
+  <data name="NoLineBlocksEmptyState" xml:space="preserve"><value>No line building blocks in this scope yet.</value><comment>BuildingBlocksPage positions empty state</comment></data>
+  <data name="NoLinesEmptyState" xml:space="preserve"><value>No lines yet. Add a line or insert one from a building block.</value><comment>editor lines empty state</comment></data>
+  <data name="NoMatchingInvoicesEmptyState" xml:space="preserve"><value>No matching invoices</value><comment>IndexPage filtered empty state title</comment></data>
+  <data name="NoMatchingInvoicesHint" xml:space="preserve"><value>No invoices match the current filters.</value><comment>IndexPage filtered empty state hint</comment></data>
+  <data name="NoStandaloneAdjustmentBlocksEmptyState" xml:space="preserve"><value>No standalone adjustment blocks in this scope yet.</value><comment>BuildingBlocksPage standalone empty state</comment></data>
+  <data name="NoStandaloneBlocksEmptyState" xml:space="preserve"><value>No standalone building block adjustments available (global or for this customer).</value><comment>picker empty state</comment></data>
+  <data name="NoTemplatesEmptyState" xml:space="preserve"><value>No invoice templates found — create one on the document templates page first.</value><comment>SettingsPage template empty state</comment></data>
+  <data name="NoZugferdXmlEmptyState" xml:space="preserve"><value>No ZUGFeRD XML available for this invoice.</value><comment>InvoicePage XML tab empty state</comment></data>
+  <data name="NotesDisplayLabel" xml:space="preserve"><value>Notes:</value><comment>readonly terms display label</comment></data>
+  <data name="NotesLabel" xml:space="preserve"><value>Notes</value><comment>editor terms &amp; notes card label</comment></data>
+  <data name="NotesPlaceholder" xml:space="preserve"><value>Free-text notes (BT-22)</value><comment>editor terms card notes placeholder</comment></data>
+  <data name="NumberColumnHeader" xml:space="preserve"><value>Number</value><comment>IndexPage table header</comment></data>
+  <data name="NumberingCurrencyCardHeader" xml:space="preserve"><value>Numbering &amp; currency</value><comment>SettingsPage card header</comment></data>
+  <data name="NumberingPatternHelp" xml:space="preserve"><value>Placeholders: {yyyy}, {yy}, {MM}; # = zero-padded sequence digit.</value><comment>SettingsPage numbering pattern help (braces are literal, key has no format args)</comment></data>
+  <data name="NumberingPatternLabel" xml:space="preserve"><value>Numbering pattern</value><comment>SettingsPage field label</comment></data>
+  <data name="OnlyDraftsDeletableTooltip" xml:space="preserve"><value>Only draft invoices can be deleted.</value><comment>IndexPage row delete button aria-label</comment></data>
+  <data name="OptionalDetailsCardHeader" xml:space="preserve"><value>Optional details</value><comment>CreatePage optional details card header</comment></data>
+  <data name="OptionalDetailsHelp" xml:space="preserve"><value>Notes, payment terms and prepaid amount can be set on the invoice page after creation.</value><comment>CreatePage optional details help text</comment></data>
+  <data name="OrderReferenceDisplayLabel" xml:space="preserve"><value>Order reference:</value><comment>readonly terms display label</comment></data>
+  <data name="OrderReferenceLabel" xml:space="preserve"><value>Order reference</value><comment>shared: order reference field label (CreatePage, editor terms card)</comment></data>
+  <data name="OrderReferencePlaceholder" xml:space="preserve"><value>Buyer order reference (BT-92)</value><comment>shared: order reference placeholder (CreatePage, editor)</comment></data>
+  <data name="OriginalInvoiceNumberDisplayLabel" xml:space="preserve"><value>Original invoice number:</value><comment>readonly terms display label (credit notes)</comment></data>
+  <data name="OriginalInvoiceNumberLabel" xml:space="preserve"><value>Original invoice number</value><comment>shared: original invoice number field label (CreatePage, editor)</comment></data>
+  <data name="OriginalInvoiceNumberPlaceholder" xml:space="preserve"><value>Number of the original invoice (BT-25)</value><comment>shared: original invoice number placeholder (CreatePage, editor)</comment></data>
+  <data name="OtherSuffixFormat" xml:space="preserve"><value>{0} (other)</value><comment>Models.cs CountryOptionsIncluding + PaymentMeansSelect legacy value option</comment></data>
+  <data name="PaymentMeansDisplayLabel" xml:space="preserve"><value>Payment means:</value><comment>readonly terms display label</comment></data>
+  <data name="PaymentMeansLabel" xml:space="preserve"><value>Payment means</value><comment>shared: payment means label (SettingsPage, editor)</comment></data>
+  <data name="PaymentMeansSelectTitle" xml:space="preserve"><value>Payment means (UN/CEFACT code list 4461)</value><comment>payment means select title attribute</comment></data>
+  <data name="PaymentTermsDisplayLabel" xml:space="preserve"><value>Payment terms:</value><comment>readonly terms display label</comment></data>
+  <data name="PaymentTermsLabel" xml:space="preserve"><value>Payment terms</value><comment>editor terms &amp; notes card label</comment></data>
+  <data name="PaymentTermsPlaceholder" xml:space="preserve"><value>e.g. "Payable within 30 days net"</value><comment>shared: payment terms placeholder (SettingsPage, editor)</comment></data>
+  <data name="PaymentTermsTextLabel" xml:space="preserve"><value>Payment terms text</value><comment>SettingsPage field label</comment></data>
+  <data name="PdfTab" xml:space="preserve"><value>PDF</value><comment>InvoicePage tab: PDF view</comment></data>
+  <data name="PercentFormat" xml:space="preserve"><value>{0} %</value><comment>shared: percent display (IndexPage merge modal, editor summary, blocks tables, picker)</comment></data>
+  <data name="PercentOption" xml:space="preserve"><value>Percent</value><comment>shared: basis option Percent (AdjustmentEditorSection, blocks modals) + dynamic value label</comment></data>
+  <data name="PerformanceDateColumnHeader" xml:space="preserve"><value>Performance date</value><comment>editor lines table header</comment></data>
+  <data name="PerformanceDateDisplayLabel" xml:space="preserve"><value>Performance date:</value><comment>readonly terms display label</comment></data>
+  <data name="PerformanceDateInputTooltip" xml:space="preserve"><value>Optional line-level performance date (Leistungsdatum); emitted as Factur-X BT-X-85</value><comment>editor line performance date input tooltip</comment></data>
+  <data name="PerformanceDateLabel" xml:space="preserve"><value>Delivery/performance date: (required)</value><comment>editor terms card performance date label</comment></data>
+  <data name="PosColumnHeader" xml:space="preserve"><value>Pos</value><comment>shared: position number column (editor lines, readonly lines)</comment></data>
+  <data name="PositionInsertedFeedback" xml:space="preserve"><value>Position inserted from building block.</value><comment>editor success feedback after inserting a block position</comment></data>
+  <data name="PositionNumberTooltip" xml:space="preserve"><value>Position</value><comment>editor line position number tooltip</comment></data>
+  <data name="PositionsCardHeader" xml:space="preserve"><value>Positions</value><comment>BuildingBlocksPage positions card header</comment></data>
+  <data name="PrepaidDisplayLabel" xml:space="preserve"><value>Prepaid:</value><comment>readonly terms display label</comment></data>
+  <data name="PrepaidLabel" xml:space="preserve"><value>Prepaid ({0})</value><comment>editor terms card prepaid label ({0}=currency)</comment></data>
+  <data name="QtyColumnHeader" xml:space="preserve"><value>Qty</value><comment>shared: quantity column (editor lines, readonly lines, blocks positions table)</comment></data>
+  <data name="QuantityLabel" xml:space="preserve"><value>Quantity</value><comment>BuildingBlocksPage position modal field label</comment></data>
+  <data name="QuantityTooltip" xml:space="preserve"><value>Quantity</value><comment>editor quantity input tooltip</comment></data>
+  <data name="ReasonLabel" xml:space="preserve"><value>Reason</value><comment>shared: reason label/header (merge modal, blocks tables, adjustment editor, picker)</comment></data>
+  <data name="ReasonPlaceholder" xml:space="preserve"><value>e.g. Early payment discount</value><comment>shared: adjustment reason placeholder (blocks modal, AdjustmentEditorSection)</comment></data>
+  <data name="ReasonRequiredFieldLabel" xml:space="preserve"><value>Reason (required)</value><comment>BuildingBlocksPage standalone adjustment modal label</comment></data>
+  <data name="ReasonRequiredValidation" xml:space="preserve"><value>A reason is required.</value><comment>BuildingBlocksPage adjustment modal validation</comment></data>
+  <data name="RemoveAdjustmentButtonTooltip" xml:space="preserve"><value>Remove adjustment</value><comment>adjustment editor remove button title</comment></data>
+  <data name="RemoveAdjustmentRowTooltip" xml:space="preserve"><value>Remove this adjustment</value><comment>editor line adjustment remove button tooltip</comment></data>
+  <data name="RemoveLineTooltip" xml:space="preserve"><value>Remove line</value><comment>editor remove-line button tooltip</comment></data>
+  <data name="SaveButton" xml:space="preserve"><value>Save</value><comment>shared: save button (editor detail modal, blocks modals)</comment></data>
+  <data name="SaveFirstForBlockAdjustmentsValidation" xml:space="preserve"><value>Save the invoice first: building block adjustments can only be inserted into saved lines.</value><comment>editor error when opening blocks modal for an unsaved line</comment></data>
+  <data name="SaveSettingsButton" xml:space="preserve"><value>Save settings</value><comment>SettingsPage submit button</comment></data>
+  <data name="SaveTitleMessageBoxTitle" xml:space="preserve"><value>Save title</value><comment>InvoicePage error box title when saving the title fails</comment></data>
+  <data name="ScopeCustomerBadge" xml:space="preserve"><value>Customer</value><comment>shared: customer scope badge (editor block modal, picker)</comment></data>
+  <data name="ScopeGlobalBadge" xml:space="preserve"><value>Global</value><comment>shared: global scope badge/tab (editor block modal, picker, BuildingBlocksPage tabs+badges)</comment></data>
+  <data name="ScopeLabel" xml:space="preserve"><value>Scope</value><comment>shared: scope column/badge label (editor block modal, blocks tables+modals, picker)</comment></data>
+  <data name="SelectCustomerOption" xml:space="preserve"><value>- select a customer -</value><comment>CreatePage customer select null text</comment></data>
+  <data name="SelectCustomerOrAdHocFeedback" xml:space="preserve"><value>Select a customer, or switch to the ad-hoc address form.</value><comment>CreatePage buyer card feedback (no selection)</comment></data>
+  <data name="SelectedLineNoLongerExists" xml:space="preserve"><value>The selected line no longer exists.</value><comment>editor feedback when a remembered line position is gone after a full-replace save</comment></data>
+  <data name="SellerNameRequired" xml:space="preserve"><value>Seller name is required.</value><comment>SettingsPage save validation</comment></data>
+  <data name="SellerProfileCardHeader" xml:space="preserve"><value>Seller profile</value><comment>SettingsPage card header</comment></data>
+  <data name="SellerSnapshotCardHeader" xml:space="preserve"><value>Seller (snapshot at creation)</value><comment>readonly seller card header</comment></data>
+  <data name="SellerVatIdPlaceholder" xml:space="preserve"><value>e.g. DE123456789 (required for issue)</value><comment>SettingsPage seller VAT ID placeholder</comment></data>
+  <data name="SetVatRateReducedTooltip" xml:space="preserve"><value>Set VAT rate to 7%</value><comment>editor VAT quick-set button tooltip (7)</comment></data>
+  <data name="SetVatRateStandardTooltip" xml:space="preserve"><value>Set VAT rate to 19%</value><comment>editor VAT quick-set button tooltip (19)</comment></data>
+  <data name="SetVatRateZeroTooltip" xml:space="preserve"><value>Set VAT rate to 0%</value><comment>editor VAT quick-set button tooltip (0)</comment></data>
+  <data name="SettingsButton" xml:space="preserve"><value>Settings</value><comment>IndexPage toolbar (link to settings page)</comment></data>
+  <data name="SettingsSavedFeedback" xml:space="preserve"><value>Settings saved.</value><comment>SettingsPage success feedback</comment></data>
+  <data name="SettingsSnapshotHelp" xml:space="preserve"><value>New invoices take a snapshot of the seller profile, currency and default terms at creation time — changing these settings does not affect existing invoices.</value><comment>SettingsPage intro help text</comment></data>
+  <data name="SourceColumnHeader" xml:space="preserve"><value>Source</value><comment>IndexPage merge-conflict modal table header</comment></data>
+  <data name="StandaloneAdjustmentsCardHeader" xml:space="preserve"><value>Standalone adjustments</value><comment>BuildingBlocksPage standalone card header</comment></data>
+  <data name="StandaloneBlockScopeHelp" xml:space="preserve"><value>This block is level-agnostic: it can be inserted as a line-level or a document-level adjustment on any invoice. The VAT rate only matters when the block is inserted at document level as an absolute amount (it must match one of the line VAT rates).</value><comment>BuildingBlocksPage standalone modal help text</comment></data>
+  <data name="StatusColumnHeader" xml:space="preserve"><value>Status</value><comment>IndexPage table header / status filter group label</comment></data>
+  <data name="StatusDraft" xml:space="preserve"><value>Draft</value><comment>IndexPage status filter badge (enum display)</comment></data>
+  <data name="StatusIssued" xml:space="preserve"><value>Issued</value><comment>IndexPage status filter badge (enum display)</comment></data>
+  <data name="StatusVoided" xml:space="preserve"><value>Voided</value><comment>IndexPage status filter badge (enum display)</comment></data>
+  <data name="StreetLabel" xml:space="preserve"><value>Street</value><comment>shared: street field label (CreatePage, SettingsPage, editor buyer card)</comment></data>
+  <data name="StreetPlaceholder" xml:space="preserve"><value>Street</value><comment>CreatePage ad-hoc buyer street placeholder</comment></data>
+  <data name="StreetPlaceholderEditor" xml:space="preserve"><value>Street (required before issuing)</value><comment>editor buyer card street placeholder</comment></data>
+  <data name="TaxBaseRow" xml:space="preserve"><value>Tax base</value><comment>totals panel row label</comment></data>
+  <data name="TaxNumberDisplayLabel" xml:space="preserve"><value>Tax number:</value><comment>readonly seller card display label</comment></data>
+  <data name="TaxNumberLabel" xml:space="preserve"><value>Tax number</value><comment>SettingsPage seller profile field label</comment></data>
+  <data name="TemplateOptionFirstAvailable" xml:space="preserve"><value>First available (no explicit selection)</value><comment>SettingsPage template select option (empty value)</comment></data>
+  <data name="TemplateOptionMissing" xml:space="preserve"><value>Previously selected template no longer exists</value><comment>SettingsPage template select option (stale value)</comment></data>
+  <data name="TemplateUnavailableValidation" xml:space="preserve"><value>The selected invoice template is no longer available. Choose a valid template.</value><comment>SettingsPage save validation</comment></data>
+  <data name="TermsNotesCardHeader" xml:space="preserve"><value>Terms &amp; notes</value><comment>shared: editor terms card header + readonly terms card header</comment></data>
+  <data name="TitleColumnHeader" xml:space="preserve"><value>Title</value><comment>IndexPage table header</comment></data>
+  <data name="TotalVatRow" xml:space="preserve"><value>Total VAT</value><comment>totals panel row label</comment></data>
+  <data name="TotalsCardHeader" xml:space="preserve"><value>Totals</value><comment>totals panel card header</comment></data>
+  <data name="TotalsEmptyState" xml:space="preserve"><value>No lines yet — the live totals will appear here.</value><comment>totals panel empty state</comment></data>
+  <data name="TypeLabel" xml:space="preserve"><value>Type</value><comment>shared: type label/header (merge modal, blocks tables, adjustment editor)</comment></data>
+  <data name="UnitLabel" xml:space="preserve"><value>Unit</value><comment>shared: unit column (editor, readonly) + unit field label (blocks modal)</comment></data>
+  <data name="UnitSelectTitle" xml:space="preserve"><value>Unit of measure (UN/ECE Rec 20 CUD code)</value><comment>unit select title attribute</comment></data>
+  <data name="UnknownCustomerScopeLabel" xml:space="preserve"><value>unknown customer</value><comment>BuildingBlocksPage scope badge fallback (lowercase kept)</comment></data>
+  <data name="UnsavedBadgeText" xml:space="preserve"><value>unsaved</value><comment>editor unsaved-line badge text</comment></data>
+  <data name="UntitledInvoicePlaceholder" xml:space="preserve"><value>Untitled invoice</value><comment>InvoicePage title input placeholder</comment></data>
+  <data name="ValueLabel" xml:space="preserve"><value>Value</value><comment>shared: value label/header (merge modal, blocks tables, picker)</comment></data>
+  <data name="ValuePositiveValidation" xml:space="preserve"><value>The value must be greater than zero (enter the positive magnitude).</value><comment>BuildingBlocksPage adjustment modal validation</comment></data>
+  <data name="VatCalculatedRowLabel" xml:space="preserve"><value>→ VAT</value><comment>totals panel calculated-VAT row label</comment></data>
+  <data name="VatCategoryExemptLabel" xml:space="preserve"><value>Exempt (E)</value><comment>shared: VAT category option (editor, blocks modal)</comment></data>
+  <data name="VatCategoryExportLabel" xml:space="preserve"><value>Export (G)</value><comment>shared: VAT category option (editor, blocks modal)</comment></data>
+  <data name="VatCategoryIntraCommunityLabel" xml:space="preserve"><value>Intra-community (K)</value><comment>shared: VAT category option (editor, blocks modal)</comment></data>
+  <data name="VatCategoryOtherLabel" xml:space="preserve"><value>Other (O)</value><comment>shared: VAT category option (editor, blocks modal)</comment></data>
+  <data name="VatCategoryReverseChargeLabel" xml:space="preserve"><value>Reverse charge (AE)</value><comment>shared: VAT category option (editor, blocks modal)</comment></data>
+  <data name="VatCategoryStandardLabel" xml:space="preserve"><value>Standard (S)</value><comment>shared: VAT category option (editor, blocks modal)</comment></data>
+  <data name="VatCategoryTaxBaseRowFormat" xml:space="preserve"><value>VAT {0} ({1}) — tax base</value><comment>totals panel per-category row ({0}=category code, {1}=rate)</comment></data>
+  <data name="VatCategoryTooltip" xml:space="preserve"><value>VAT category</value><comment>editor VAT category select tooltip</comment></data>
+  <data name="VatCategoryZeroRatedLabel" xml:space="preserve"><value>Zero-rated (Z)</value><comment>shared: VAT category option (editor, blocks modal)</comment></data>
+  <data name="VatColumnHeader" xml:space="preserve"><value>VAT</value><comment>shared: VAT column (editor block modal, readonly lines, blocks positions table)</comment></data>
+  <data name="VatIdDisplayLabel" xml:space="preserve"><value>VAT ID:</value><comment>readonly buyer/seller card display label</comment></data>
+  <data name="VatIdLabel" xml:space="preserve"><value>VAT ID</value><comment>shared: VAT ID field label (CreatePage, editor buyer card)</comment></data>
+  <data name="VatIdPlaceholder" xml:space="preserve"><value>e.g. DE123456789</value><comment>shared: VAT ID placeholder (CreatePage, editor)</comment></data>
+  <data name="VatPercentColumnHeader" xml:space="preserve"><value>VAT %</value><comment>editor lines table header (VAT percent column)</comment></data>
+  <data name="VatRateCategoryFormat" xml:space="preserve"><value>{0} % ({1})</value><comment>shared: VAT rate + category code cell (readonly lines, editor block modal, blocks table)</comment></data>
+  <data name="VatRateFieldHelp" xml:space="preserve"><value>The VAT rate is required for absolute amounts: it must match one of the line VAT rates (the adjustment is attributed to that category). Percent adjustments are allocated across all categories automatically.</value><comment>adjustment editor VAT rate help text (document-level)</comment></data>
+  <data name="VatRateInputTooltip" xml:space="preserve"><value>VAT rate in %</value><comment>editor VAT rate input tooltip</comment></data>
+  <data name="VatRateLabel" xml:space="preserve"><value>VAT rate</value><comment>shared: VAT rate header (IndexPage merge modal, BuildingBlocksPage standalone table)</comment></data>
+  <data name="VatRateOptionalPlaceholder" xml:space="preserve"><value>e.g. 19 (optional)</value><comment>BuildingBlocksPage adjustment modal VAT rate placeholder</comment></data>
+  <data name="VatRatePercentLabel" xml:space="preserve"><value>VAT rate %</value><comment>shared: blocks modals + AdjustmentEditorSection field label</comment></data>
+  <data name="VatRatePositiveValidation" xml:space="preserve"><value>The VAT rate must be a positive number (e.g. 19).</value><comment>BuildingBlocksPage adjustment modal validation</comment></data>
+  <data name="VoidButton" xml:space="preserve"><value>Void</value><comment>InvoicePage header action</comment></data>
+  <data name="VoidConfirmBody" xml:space="preserve"><value>Void {0}? The document number is kept and the invoice can no longer be used. This cannot be undone.</value><comment>InvoicePage void confirm dialog body ({0}=number or VoidThisInvoice)</comment></data>
+  <data name="VoidConfirmTitle" xml:space="preserve"><value>Void invoice</value><comment>InvoicePage void confirm dialog title</comment></data>
+  <data name="VoidThisInvoice" xml:space="preserve"><value>this invoice</value><comment>InvoicePage void confirm fallback when the draft has no number yet</comment></data>
+  <data name="ZipCodeLabel" xml:space="preserve"><value>Zip code</value><comment>shared: zip code field label (CreatePage, SettingsPage, editor)</comment></data>
+  <data name="ZipPlaceholder" xml:space="preserve"><value>Zip</value><comment>CreatePage ad-hoc buyer zip placeholder</comment></data>
+  <data name="ZipPlaceholderEditor" xml:space="preserve"><value>Zip (required before issuing)</value><comment>editor buyer card zip placeholder</comment></data>
+  <data name="ZugferdXmlCardHeader" xml:space="preserve"><value>ZUGFeRD XML ({0})</value><comment>InvoicePage XML card header ({0}=number)</comment></data>
+  <data name="ZugferdXmlTab" xml:space="preserve"><value>ZUGFeRD XML</value><comment>InvoicePage tab: ZUGFeRD XML view</comment></data>
+</root>

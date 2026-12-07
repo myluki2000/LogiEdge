@@ -1,9 +1,12 @@
 @using LogiEdge.Shared.Units
 
-<select class="form-select @(Small ? " form-control-sm unit-select-sm" : null)" title="Unit of measure (UN/ECE Rec 20 CUD code)" value="@Value" @onchange="HandleChangeAsync">
-    @foreach (var option in MeasureUnits.All.OrderBy(o => o.Name, StringComparer.Ordinal))
+@inject IStringLocalizer<InvoicingUi> L
+@inject ICultureStateProvider CultureState
+
+<select class="form-select @(Small ? " form-control-sm unit-select-sm" : null)" title="@L["UnitSelectTitle"]" value="@Value" @onchange="HandleChangeAsync">
+    @foreach (var option in MeasureUnits.All.OrderBy(o => o.NameForCulture(CultureState.CurrentUICulture), StringComparer.Ordinal))
     {
-        <option value="@option.Code">@option.Label</option>
+        <option value="@option.Code">@option.LabelForCulture(CultureState.CurrentUICulture)</option>
     }
 </select>
 

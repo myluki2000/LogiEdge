@@ -4,36 +4,39 @@
 @using LogiEdge.Service.Invoicing.Data
 @using LogiEdge.Service.Invoicing.Dto
 
+@inject IStringLocalizer<InvoicingUi> L
+@inject ICultureStateProvider CultureState
+
 <div class="invoice-readonly">
     <div class="row g-4 mb-4">
         <div class="col-md-6">
             <div class="card h-100">
-                <div class="card-header">Buyer</div>
+                <div class="card-header">@L["BuyerLabel"]</div>
                 <div class="card-body small">
                     <div class="fw-bold">@Invoice.BuyerName</div>
                     <div>@Invoice.BuyerStreet@(string.IsNullOrWhiteSpace(Invoice.BuyerHouseNumber) ? "" : " " + Invoice.BuyerHouseNumber)</div>
                     <div>@Invoice.BuyerZipCode @Invoice.BuyerCity, @Invoice.BuyerCountryCode</div>
                     @if (!string.IsNullOrWhiteSpace(Invoice.BuyerVatId))
                     {
-                        <div>VAT ID: @Invoice.BuyerVatId</div>
+                        <div>@L["VatIdDisplayLabel"] @Invoice.BuyerVatId</div>
                     }
                 </div>
             </div>
         </div>
         <div class="col-md-6">
             <div class="card h-100">
-                <div class="card-header">Seller (snapshot at creation)</div>
+                <div class="card-header">@L["SellerSnapshotCardHeader"]</div>
                 <div class="card-body small">
                     <div class="fw-bold">@Invoice.SellerName</div>
                     <div>@Invoice.SellerStreet@(string.IsNullOrWhiteSpace(Invoice.SellerHouseNumber) ? "" : " " + Invoice.SellerHouseNumber)</div>
                     <div>@Invoice.SellerZipCode @Invoice.SellerCity, @Invoice.SellerCountryCode</div>
                     @if (!string.IsNullOrWhiteSpace(Invoice.SellerVatId))
                     {
-                        <div>VAT ID: @Invoice.SellerVatId</div>
+                        <div>@L["VatIdDisplayLabel"] @Invoice.SellerVatId</div>
                     }
                     @if (!string.IsNullOrWhiteSpace(Invoice.SellerTaxNumber))
                     {
-                        <div>Tax number: @Invoice.SellerTaxNumber</div>
+                        <div>@L["TaxNumberDisplayLabel"] @Invoice.SellerTaxNumber</div>
                     }
                 </div>
             </div>
@@ -41,35 +44,35 @@
     </div>
 
     <div class="card mb-4">
-        <div class="card-header">Terms &amp; notes</div>
+        <div class="card-header">@L["TermsNotesCardHeader"]</div>
         <div class="card-body small invoice-terms-grid">
             @if (!string.IsNullOrWhiteSpace(Invoice.OrderReference))
             {
-                <div><span class="text-muted">Order reference:</span> @Invoice.OrderReference</div>
+                <div><span class="text-muted">@L["OrderReferenceDisplayLabel"]</span> @Invoice.OrderReference</div>
             }
             @if (Invoice.Kind == InvoiceKind.CreditNote && !string.IsNullOrWhiteSpace(Invoice.OriginalInvoiceNumber))
             {
-                <div><span class="text-muted">Original invoice number:</span> @Invoice.OriginalInvoiceNumber</div>
+                <div><span class="text-muted">@L["OriginalInvoiceNumberDisplayLabel"]</span> @Invoice.OriginalInvoiceNumber</div>
             }
             @if (Invoice.PerformanceDate is not null)
             {
-                <div><span class="text-muted">Performance date:</span> @Invoice.PerformanceDate.Value.ToString("dd.MM.yyyy")</div>
+                <div><span class="text-muted">@L["PerformanceDateDisplayLabel"]</span> @Invoice.PerformanceDate.Value.ToString(InvoiceUiHelpers.ShortDatePattern(CultureState.CurrentUICulture))</div>
             }
             @if (!string.IsNullOrWhiteSpace(Invoice.PaymentTermsText))
             {
-                <div><span class="text-muted">Payment terms:</span> @Invoice.PaymentTermsText</div>
+                <div><span class="text-muted">@L["PaymentTermsDisplayLabel"]</span> @Invoice.PaymentTermsText</div>
             }
             @if (!string.IsNullOrWhiteSpace(Invoice.PaymentMeansCode))
             {
-                <div><span class="text-muted">Payment means:</span> @PaymentMeansDisplay(Invoice.PaymentMeansCode)</div>
+                <div><span class="text-muted">@L["PaymentMeansDisplayLabel"]</span> @PaymentMeansDisplay(Invoice.PaymentMeansCode)</div>
             }
             @if (Invoice.PrepaidAmount != 0m)
             {
-                <div><span class="text-muted">Prepaid:</span> @InvoiceUiHelpers.FormatAmount(Invoice.PrepaidAmount, Invoice.Currency)</div>
+                <div><span class="text-muted">@L["PrepaidDisplayLabel"]</span> @InvoiceUiHelpers.FormatAmount(Invoice.PrepaidAmount, Invoice.Currency, CultureState.CurrentUICulture)</div>
             }
             @if (!string.IsNullOrWhiteSpace(Invoice.Notes))
             {
-                <div><span class="text-muted">Notes:</span> @Invoice.Notes</div>
+                <div><span class="text-muted">@L["NotesDisplayLabel"]</span> @Invoice.Notes</div>
             }
             @if (string.IsNullOrWhiteSpace(Invoice.OrderReference) && string.IsNullOrWhiteSpace(Invoice.OriginalInvoiceNumber)
                 && Invoice.PerformanceDate is null
@@ -82,18 +85,18 @@
     </div>
 
     <div class="card mb-4">
-        <div class="card-header">Lines</div>
+        <div class="card-header">@L["LinesCardHeader"]</div>
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
                 <thead>
                     <tr>
-                        <th>Pos</th>
-                        <th>Description</th>
-                        <th class="text-end">Qty</th>
-                        <th>Unit</th>
-                        <th class="text-end">Net unit price</th>
-                        <th>VAT</th>
-                        <th class="text-end">Line net</th>
+                        <th>@L["PosColumnHeader"]</th>
+                        <th>@L["DescriptionColumnHeader"]</th>
+                        <th class="text-end">@L["QtyColumnHeader"]</th>
+                        <th>@L["UnitLabel"]</th>
+                        <th class="text-end">@L["NetUnitPriceLabel"]</th>
+                        <th>@L["VatColumnHeader"]</th>
+                        <th class="text-end">@L["LineNetColumnHeader"]</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -112,20 +115,20 @@
                                 {
                                     AdjustmentResult? adjustmentResult = lineResult?.Adjustments.FirstOrDefault(r => r.Reason == adjustment.Reason);
                                     <div class="small text-muted">
-                                        @(adjustment.Type) — @adjustment.Reason
-                                        (@(adjustment.Amount is { } amount ? $"{amount.ToString(System.Globalization.CultureInfo.InvariantCulture)} (abs.)" : $"{adjustment.Percent!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)} %"))
+                                        @InvoiceUiHelpers.AdjustmentTypeLabel(L, adjustment.Type) — @adjustment.Reason
+                                        (@(adjustment.Amount is { } amount ? L["AmountAbsFormat", InvoiceUiHelpers.FormatNumber(amount, "0.##", CultureState.CurrentUICulture)] : L["PercentFormat", InvoiceUiHelpers.FormatNumber(adjustment.Percent!.Value, "0.##", CultureState.CurrentUICulture)]))
                                         @if (adjustmentResult is not null)
                                         {
-                                            <span class="font-monospace">= @adjustmentResult.ActualAmount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)</span>
+                                            <span class="font-monospace">= @InvoiceUiHelpers.FormatNumber(adjustmentResult.ActualAmount, "0.00", CultureState.CurrentUICulture)</span>
                                         }
                                     </div>
                                 }
                             </td>
-                            <td class="text-end">@line.Quantity.ToString(System.Globalization.CultureInfo.InvariantCulture)</td>
-                            <td title="@line.UnitCode">@MeasureUnits.DisplayName(line.UnitCode)</td>
-                            <td class="text-end">@line.NetUnitPrice.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)</td>
-                            <td>@line.VatRate.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) % (@line.VatCategory.ToCode())</td>
-                            <td class="text-end">@(lineResult is null ? "—" : lineResult.NetAmount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))</td>
+                            <td class="text-end">@InvoiceUiHelpers.FormatNumber(line.Quantity, "0.##", CultureState.CurrentUICulture)</td>
+                            <td title="@line.UnitCode">@MeasureUnits.DisplayName(line.UnitCode, CultureState.CurrentUICulture)</td>
+                            <td class="text-end">@InvoiceUiHelpers.FormatNumber(line.NetUnitPrice, "0.00", CultureState.CurrentUICulture)</td>
+                            <td>@L["VatRateCategoryFormat", InvoiceUiHelpers.FormatNumber(line.VatRate, "0.##", CultureState.CurrentUICulture), line.VatCategory.ToCode()]</td>
+                            <td class="text-end">@(lineResult is null ? "—" : InvoiceUiHelpers.FormatNumber(lineResult.NetAmount, "0.00", CultureState.CurrentUICulture))</td>
                         </tr>
                     }
                 </tbody>
@@ -136,21 +139,21 @@
     @if (Invoice.Adjustments.Any(a => a.LineId is null))
     {
         <div class="card mb-4">
-            <div class="card-header">Document-level adjustments</div>
+            <div class="card-header">@L["DocLevelAdjustmentsCardHeader"]</div>
             <div class="card-body small d-flex flex-column gap-1">
                 @foreach (InvoiceAdjustmentDto adjustment in Invoice.Adjustments.Where(a => a.LineId is null))
                 {
                     <div class="d-flex align-items-center gap-2">
-                        <span class="badge @(adjustment.Type == AdjustmentType.Charge ? "text-bg-info" : "text-bg-secondary")">@adjustment.Type</span>
+                        <span class="badge @(adjustment.Type == AdjustmentType.Charge ? "text-bg-info" : "text-bg-secondary")">@InvoiceUiHelpers.AdjustmentTypeLabel(L, adjustment.Type)</span>
                         <span>@adjustment.Reason</span>
                         <span class="font-monospace ms-auto">
                             @(adjustment.Amount is { } amount
-                                ? $"{amount.ToString(System.Globalization.CultureInfo.InvariantCulture)} (abs.)"
-                                : $"{adjustment.Percent!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)} %")
+                                ? L["AmountAbsFormat", InvoiceUiHelpers.FormatNumber(amount, "0.##", CultureState.CurrentUICulture)]
+                                : L["PercentFormat", InvoiceUiHelpers.FormatNumber(adjustment.Percent!.Value, "0.##", CultureState.CurrentUICulture)])
                         </span>
                         @if (adjustment.VatRate is not null && adjustment.Amount is not null)
                         {
-                            <span class="text-muted">VAT @adjustment.VatRate!.Value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) %</span>
+                            <span class="text-muted">@L["LineAdjustmentVatSuffix", InvoiceUiHelpers.FormatNumber(adjustment.VatRate!.Value, "0.##", CultureState.CurrentUICulture)]</span>
                         }
                     </div>
                 }
@@ -165,8 +168,8 @@
     [Parameter] public InvoiceDto Invoice { get; set; } = null!;
 
     /// <summary>Human-readable payment means label ("SEPA credit transfer (58)"), raw code for legacy values.</summary>
-    private static string PaymentMeansDisplay(string? code) =>
-        PaymentMeans.FindByCode(code)?.Label ?? (code?.Trim() ?? string.Empty);
+    private string PaymentMeansDisplay(string? code) =>
+        PaymentMeans.FindByCode(code)?.LabelForCulture(CultureState.CurrentUICulture) ?? (code?.Trim() ?? string.Empty);
 
     private Dictionary<int, LineCalculationResult> _lineResultsByPosition = [];
     private InvoiceCalculationResult? _calculationResult;

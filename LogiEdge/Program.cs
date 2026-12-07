@@ -23,8 +23,10 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using System.Globalization;
 
 namespace LogiEdge
 {
@@ -79,6 +81,18 @@ namespace LogiEdge
             builder.Services.AddSingleton<IUserDirectory, UserDirectory>();
             builder.Services.AddScoped<IAuthTokenService, AuthTokenService>();
             builder.Services.Configure<ApiTokensOptions>(builder.Configuration.GetSection(ApiTokensOptions.SectionName));
+
+            // Request localization: "en" is the default culture; users can switch to "de-DE" via the language
+            // switcher in the nav bar. See .notes/erechnung/i18n-design.md.
+            builder.Services.AddLocalization();
+            var supportedCultures = new[] { CultureInfo.GetCultureInfo("en"), CultureInfo.GetCultureInfo("de-DE") };
+            builder.Services.AddRequestLocalization(options =>
+            {
+                options.DefaultRequestCulture = new RequestCulture("en");
+                options.SupportedCultures = supportedCultures;
+                options.SupportedUICultures = supportedCultures;
+            });
+            builder.Services.AddScoped<LogiEdge.WebUI.Shared.Culture.ICultureStateProvider, LogiEdge.WebUI.Shared.Culture.CultureStateProvider>();
 
             builder.Services.AddSingleton<ServiceModuleConfigurationCollection>();
             builder.Services.AddSingleton<WebUIModuleConfigurationCollection>();
@@ -152,6 +166,8 @@ namespace LogiEdge
             app.UseHttpsRedirection();
 
             app.UseStaticFiles();
+
+            app.UseRequestLocalization();
 
             app.UseRouting();
 

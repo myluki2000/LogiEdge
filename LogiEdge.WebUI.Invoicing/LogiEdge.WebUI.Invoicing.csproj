@@ -21,6 +21,17 @@
     <ProjectReference Include="..\LogiEdge.Service.Invoicing\LogiEdge.Service.Invoicing.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Update="Resources\InvoicingUi.Designer.cs">
+      <DesignTime>True</DesignTime>
+      <AutoGen>True</AutoGen>
+      <DependentUpon>InvoicingUi.resx</DependentUpon>
+    </Compile>
+  </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Update="Resources/InvoicingUi.resx" />
+    <EmbeddedResource Update="Resources/InvoicingUi.de-DE.resx" DependentUpon="InvoicingUi.resx" />
+  </ItemGroup>
 
 </Project>

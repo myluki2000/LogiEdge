@@ -1,9 +1,11 @@
 @using LogiEdge.Service.Invoicing.Data
 
+@inject IStringLocalizer<InvoicingUi> L
+
 <div class="invoice-adjustment-section">
     @if (Adjustments.Count == 0)
     {
-        <p class="text-muted small mb-2">No adjustments.</p>
+        <p class="text-muted small mb-2">@L["NoAdjustmentsEmptyText"]</p>
     }
     else
     {
@@ -12,35 +14,35 @@
             {
                 <div class="d-flex flex-wrap align-items-end gap-2 invoice-adjustment-row">
                     <div>
-                        <label class="form-label small mb-0">Type</label>
+                        <label class="form-label small mb-0">@L["TypeLabel"]</label>
                         <InputSelect @bind-Value="adjustment.Type" class="form-select form-select-sm">
-                            <option value="@AdjustmentType.Allowance">Allowance</option>
-                            <option value="@AdjustmentType.Charge">Charge</option>
+                            <option value="@AdjustmentType.Allowance">@L["AdjAllowance"]</option>
+                            <option value="@AdjustmentType.Charge">@L["AdjCharge"]</option>
                         </InputSelect>
                     </div>
                     <div>
-                        <label class="form-label small mb-0">Basis</label>
+                        <label class="form-label small mb-0">@L["BasisLabel"]</label>
                         <InputSelect @bind-Value="adjustment.IsPercent" class="form-select form-select-sm">
-                            <option value="false">Amount</option>
-                            <option value="true">Percent</option>
+                            <option value="false">@L["AmountOption"]</option>
+                            <option value="true">@L["PercentOption"]</option>
                         </InputSelect>
                     </div>
                     <div>
-                        <label class="form-label small mb-0">@(adjustment.IsPercent ? "Percent" : "Amount")</label>
+                        <label class="form-label small mb-0">@(adjustment.IsPercent ? L["PercentOption"] : L["AmountOption"])</label>
                         <InputNumber @bind-Value="adjustment.Value" Step="0.01" class="form-control form-control-sm invoice-adjustment-value-input" />
                     </div>
                     <div class="flex-fill" style="min-width: 160px;">
-                        <label class="form-label small mb-0">Reason</label>
-                        <InputText @bind-Value="adjustment.Reason" class="form-control form-control-sm" Placeholder="e.g. Early payment discount" />
+                        <label class="form-label small mb-0">@L["ReasonLabel"]</label>
+                        <InputText @bind-Value="adjustment.Reason" class="form-control form-control-sm" Placeholder="@L["ReasonPlaceholder"]" />
                     </div>
                     @if (ShowVatRateField && !adjustment.IsPercent)
                     {
                         <div>
-                            <label class="form-label small mb-0">VAT rate %</label>
+                            <label class="form-label small mb-0">@L["VatRatePercentLabel"]</label>
                             <InputNumber @bind-Value="adjustment.VatRateInput" Step="1" class="form-control form-control-sm invoice-adjustment-value-input" />
                         </div>
                     }
-                    <button type="button" class="btn btn-sm btn-outline-danger invoice-adjustment-remove-btn" title="Remove adjustment"
+                    <button type="button" class="btn btn-sm btn-outline-danger invoice-adjustment-remove-btn" title="@L["RemoveAdjustmentButtonTooltip"]"
                             @onclick="@(() => RemoveAsync(adjustment))">
                         <span class="material-symbols-rounded invoice-adjustment-remove-icon" aria-hidden="true">delete</span>
                     </button>
@@ -52,18 +54,17 @@
     @if (ShowButtons)
     {
         <div class="d-flex flex-wrap gap-2">
-            <HxButton Color="ThemeColor.Secondary" Text="+ Add adjustment" Size="ButtonSize.Small" OnClick="AddAsync" />
+            <HxButton Color="ThemeColor.Secondary" Text="@L["AddAdjustmentButton"]" Size="ButtonSize.Small" OnClick="AddAsync" />
             @if (OnInsertFromBlockClick.HasDelegate)
             {
-                <HxButton Color="ThemeColor.Primary" Text="Add from building blocks…" Size="ButtonSize.Small" OnClick="@(() => OnInsertFromBlockClick.InvokeAsync())" />
+                <HxButton Color="ThemeColor.Primary" Text="@L["AddFromBlocksButton"]" Size="ButtonSize.Small" OnClick="@(() => OnInsertFromBlockClick.InvokeAsync())" />
             }
         </div>
     }
     @if (ShowVatRateField)
     {
         <div class="form-text mt-2">
-            The VAT rate is required for absolute amounts: it must match one of the line VAT rates
-            (the adjustment is attributed to that category). Percent adjustments are allocated across all categories automatically.
+            @L["VatRateFieldHelp"]
         </div>
     }
 </div>

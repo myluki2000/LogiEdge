@@ -1,30 +1,33 @@
 @using LogiEdge.Service.Invoicing.Dto
 
+@inject IStringLocalizer<InvoicingUi> L
+@inject ICultureStateProvider CultureState
+
 @if (Loading)
 {
     <HxSpinner />
 }
 else if (Blocks.Count == 0)
 {
-    <p class="text-muted mb-0">No standalone building block adjustments available (global or for this customer).</p>
+    <p class="text-muted mb-0">@L["NoStandaloneBlocksEmptyState"]</p>
 }
 else
 {
     <table class="table table-hover align-middle mb-0">
         <thead>
-            <tr><th>Name</th><th>Type</th><th>Value</th><th>Reason</th><th>Scope</th><th></th></tr>
+            <tr><th>@L["NameColumnHeader"]</th><th>@L["TypeLabel"]</th><th>@L["ValueLabel"]</th><th>@L["ReasonLabel"]</th><th>@L["ScopeLabel"]</th><th></th></tr>
         </thead>
         <tbody>
             @foreach (BuildingBlockAdjustmentDto block in Blocks)
             {
                 <tr>
                     <td>@block.Name</td>
-                    <td>@block.Type</td>
-                    <td class="font-monospace small">@(block.Amount is { } amount ? $"{amount.ToString(System.Globalization.CultureInfo.InvariantCulture)} (abs.)" : $"{block.Percent!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)} %")</td>
+                    <td>@InvoiceUiHelpers.AdjustmentTypeLabel(L, block.Type)</td>
+                    <td class="font-monospace small">@(block.Amount is { } amount ? L["AmountAbsFormat", InvoiceUiHelpers.FormatNumber(amount, "0.##", CultureState.CurrentUICulture)] : L["PercentFormat", InvoiceUiHelpers.FormatNumber(block.Percent!.Value, "0.##", CultureState.CurrentUICulture)])</td>
                     <td class="small">@block.Reason</td>
-                    <td><span class="badge @(block.CustomerId is null ? "text-bg-light" : "text-bg-primary")">@(block.CustomerId is null ? "Global" : "Customer")</span></td>
+                    <td><span class="badge @(block.CustomerId is null ? "text-bg-light" : "text-bg-primary")">@(block.CustomerId is null ? L["ScopeGlobalBadge"] : L["ScopeCustomerBadge"])</span></td>
                     <td class="text-end">
-                        <HxButton Color="ThemeColor.Primary" Text="Insert" Size="ButtonSize.Small" OnClick="@(() => OnInsert.InvokeAsync(block.Id))" />
+                        <HxButton Color="ThemeColor.Primary" Text="@L["InsertButton"]" Size="ButtonSize.Small" OnClick="@(() => OnInsert.InvokeAsync(block.Id))" />
                     </td>
                 </tr>
             }

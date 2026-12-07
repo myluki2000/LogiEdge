@@ -1,6 +1,9 @@
 @using LogiEdge.Shared.Utility
 
-<select class="form-select" title="Payment means (UN/CEFACT code list 4461)" value="@Value" @onchange="HandleChangeAsync">
+@inject IStringLocalizer<InvoicingUi> L
+@inject ICultureStateProvider CultureState
+
+<select class="form-select" title="@L["PaymentMeansSelectTitle"]" value="@Value" @onchange="HandleChangeAsync">
     <option value="">—</option>
     @foreach ((string optionCode, string optionLabel) in Options)
     {
@@ -21,9 +24,9 @@
     {
         get
         {
-            List<(string OptionCode, string OptionLabel)> options = PaymentMeans.All.Select(option => (option.Code, option.Label)).ToList();
+            List<(string OptionCode, string OptionLabel)> options = PaymentMeans.All.Select(option => (option.Code, option.LabelForCulture(CultureState.CurrentUICulture))).ToList();
             if (!string.IsNullOrWhiteSpace(Value) && PaymentMeans.FindByCode(Value) is null)
-                options.Add((Value.Trim(), $"{Value.Trim()} (other)"));
+                options.Add((Value.Trim(), L["OtherSuffixFormat", Value.Trim()]));
             return options;
         }
     }
