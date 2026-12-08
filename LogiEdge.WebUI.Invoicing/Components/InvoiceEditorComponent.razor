@@ -155,14 +155,6 @@
                               @ondragend="HandleLineDragEnd">drag_indicator</span>
                         <div class="invoice-line-id">
                             <span class="invoice-line-pos" title="@L["PositionNumberTooltip"]">@position</span>
-                            @if (line.BuildingBlockPositionId is not null)
-                            {
-                                <span class="badge text-bg-light" title="@L["InsertedFromBlockTooltip"]">@L["FromBlockBadgeText"]</span>
-                            }
-                            @if (!_savedLineKeys.Contains(line.Key))
-                            {
-                                <span class="badge text-bg-warning" title="@L["NewLineUnsavedTooltip"]">@L["UnsavedBadgeText"]</span>
-                            }
                         </div>
                         <InputDate @bind-Value="line.PerformanceDate" class="form-control form-control-sm" title="@L["PerformanceDateInputTooltip"]" />
                         <InputText @bind-Value="line.Description" class="form-control form-control-sm" Placeholder="@L["ItemNamePlaceholder"]" title="@L["DescriptionFieldTooltip"]" />
@@ -936,8 +928,8 @@
     }
 
     /// <summary>Adopts a freshly persisted DTO without rebuilding the edit models: only the "initialized from"
-    /// reference and the saved-line key set are refreshed, so the OnParametersSet re-init guard and the unsaved
-    /// badges stay correct while local state (and its line keys) remains authoritative.</summary>
+    /// reference and the saved-line key set are refreshed, so the OnParametersSet re-init guard and saved-line
+    /// checks stay correct while local state (and its line keys) remains authoritative.</summary>
     private void AdoptDto(InvoiceDto dto)
     {
         _initializedFrom = dto;

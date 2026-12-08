@@ -103,7 +103,6 @@
   <data name="EmbeddedAdjustmentValueValidation" xml:space="preserve"><value>Die Werte eingebetteter Nachlässe/Zuschläge müssen größer als null sein.</value><comment>BuildingBlocksPage position modal validation</comment></data>
   <data name="EmbeddedCountSuffix" xml:space="preserve"><value>{0} eingebettet</value><comment>BuildingBlocksPage positions table adjustments column</comment></data>
   <data name="EmbeddedLineAdjustmentsHeading" xml:space="preserve"><value>Eingebettete Positionsanpassungen</value><comment>BuildingBlocksPage position modal section heading</comment></data>
-  <data name="FromBlockBadgeText" xml:space="preserve"><value>aus Baukasten</value><comment>editor line badge: inserted from building block</comment></data>
   <data name="GenerateIssueButton" xml:space="preserve"><value>Ausstellen</value><comment>InvoicePage header action</comment></data>
   <data name="GenerateIssueConfirmBody" xml:space="preserve"><value>Dadurch wird eine Dokumentennummer vergeben, das hybride ZUGFeRD-PDF erstellt und die Rechnung unveränderbar. Fortfahren?</value><comment>editor generate &amp; issue confirm dialog body</comment></data>
   <data name="GenerateIssueConfirmTitle" xml:space="preserve"><value>Ausstellen</value><comment>editor generate &amp; issue confirm dialog title</comment></data>
@@ -114,7 +113,6 @@
   <data name="IbanLabel" xml:space="preserve"><value>IBAN</value><comment>SettingsPage seller profile field label</comment></data>
   <data name="IbanPlaceholder" xml:space="preserve"><value>Erforderlich für Zahlungsart 58/30</value><comment>SettingsPage IBAN placeholder</comment></data>
   <data name="InsertButton" xml:space="preserve"><value>Einfügen</value><comment>shared: insert button (editor block modal, adjustments picker)</comment></data>
-  <data name="InsertedFromBlockTooltip" xml:space="preserve"><value>Aus einem Baukasten eingefügt</value><comment>editor line block-provenance tooltip</comment></data>
   <data name="InvoiceCountTooltip" xml:space="preserve"><value>Gesamtanzahl der Rechnungen</value><comment>IndexPage count badge tooltip</comment></data>
   <data name="InvoiceNotFoundText" xml:space="preserve"><value>Rechnung nicht gefunden</value><comment>InvoicePage missing-invoice state</comment></data>
   <data name="InvoicePdfCardHeader" xml:space="preserve"><value>Rechnungs-PDF ({0})</value><comment>InvoicePage PDF card header ({0}=number)</comment></data>
@@ -164,7 +162,6 @@
   <data name="NewCreditNoteButton" xml:space="preserve"><value>Neue Gutschrift</value><comment>IndexPage toolbar</comment></data>
   <data name="NewDocumentPageTitle" xml:space="preserve"><value>Neues Dokument</value><comment>CreatePage page heading</comment></data>
   <data name="NewInvoiceButton" xml:space="preserve"><value>Neue Rechnung</value><comment>IndexPage toolbar + empty state</comment></data>
-  <data name="NewLineUnsavedTooltip" xml:space="preserve"><value>Neue Position — speichern Sie die Rechnung, um sie zu übernehmen.</value><comment>editor unsaved-line badge tooltip</comment></data>
   <data name="NewPositionButton" xml:space="preserve"><value>+ Neue Position</value><comment>BuildingBlocksPage toolbar</comment></data>
   <data name="NextSequenceLabel" xml:space="preserve"><value>Nächste Sequenz</value><comment>SettingsPage field label</comment></data>
   <data name="NoAdjustmentsEmptyText" xml:space="preserve"><value>Keine Anpassungen.</value><comment>adjustment editor empty text</comment></data>
@@ -272,7 +269,6 @@
   <data name="UnitLabel" xml:space="preserve"><value>Einheit</value><comment>shared: unit column (editor, readonly) + unit field label (blocks modal)</comment></data>
   <data name="UnitSelectTitle" xml:space="preserve"><value>Maßeinheit (UN/ECE Rec 20 CUD-Code)</value><comment>unit select title attribute</comment></data>
   <data name="UnknownCustomerScopeLabel" xml:space="preserve"><value>unbekannter Kunde</value><comment>BuildingBlocksPage scope badge fallback (lowercase kept)</comment></data>
-  <data name="UnsavedBadgeText" xml:space="preserve"><value>nicht gespeichert</value><comment>editor unsaved-line badge text</comment></data>
   <data name="UntitledInvoicePlaceholder" xml:space="preserve"><value>Unbenannte Rechnung</value><comment>InvoicePage title input placeholder</comment></data>
   <data name="ValueLabel" xml:space="preserve"><value>Wert</value><comment>shared: value label/header (merge modal, blocks tables, picker)</comment></data>
   <data name="ValuePositiveValidation" xml:space="preserve"><value>Der Wert muss größer als null sein (positiven Betrag eingeben).</value><comment>BuildingBlocksPage adjustment modal validation</comment></data>
