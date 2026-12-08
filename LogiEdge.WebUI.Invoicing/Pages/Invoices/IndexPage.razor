@@ -18,6 +18,7 @@
     private List<InvoiceListEntryDto>? _invoices;
     private List<Guid> _selectedIds = [];
     private bool _mergeInProgress;
+    private bool _duplicateInProgress;
     private MergeInvoicesPreviewDto? _mergePreview;
     private List<Guid> _keptAdjustmentIds = [];
     private HxModal? _mergeModal;
@@ -116,6 +117,40 @@
         catch (Exception ex)
         {
             await MessageBox.ShowAsync(L["DeleteInvoiceConfirmTitle"], ex.Message);
+        }
+    }
+
+    // --- Duplicate ----------------------------------------------------------------
+
+    private async Task BtnDuplicateInvoiceOnClick(InvoiceListEntryDto invoice)
+    {
+        if (_duplicateInProgress || _mergeInProgress)
+            return;
+
+        if (invoice.Status == InvoiceStatus.Issued)
+        {
+            bool confirmed = await MessageBox.ConfirmAsync(
+                L["DuplicateIssuedConfirmTitle"],
+                L["DuplicateIssuedConfirmBody", invoice.Number]);
+            if (!confirmed)
+                return;
+        }
+
+        _duplicateInProgress = true;
+        StateHasChanged();
+        try
+        {
+            Invoice newInvoice = await InvoiceService.DuplicateAsync(invoice.Id);
+            NavigationManager.NavigateTo(RouteTo<InvoicePage>("Id", newInvoice.Id));
+        }
+        catch (Exception ex)
+        {
+            await MessageBox.ShowAsync(L["DuplicateIssuedConfirmTitle"], ex.Message);
+        }
+        finally
+        {
+            _duplicateInProgress = false;
+            StateHasChanged();
         }
     }
 
@@ -385,6 +420,10 @@
                                         : "—")</td>
                                     <td>@CreatedDate(invoice.CreatedAtUtc)</td>
                                     <td @onclick:stopPropagation="true">
+                                        <HxButton Icon="BootstrapIcon.Copy" Outline="true" Color="ThemeColor.Secondary" Size="ButtonSize.Small"
+                                                  Disabled="@(_duplicateInProgress || _mergeInProgress)"
+                                                  Tooltip="@L["DuplicateInvoiceRowTooltip"]"
+                                                  OnClick="@(() => BtnDuplicateInvoiceOnClick(invoice))" />
                                         <HxButton Icon="BootstrapIcon.Trash" Outline="true" Color="ThemeColor.Danger" Size="ButtonSize.Small"
                                                   Disabled="@(invoice.Status != InvoiceStatus.Draft)"
                                                   Tooltip="@(invoice.Status == InvoiceStatus.Draft ? L["DeleteDraftRowTooltip"] : L["OnlyDraftsDeletableTooltip"])"

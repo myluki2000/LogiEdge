@@ -291,6 +291,117 @@ public class InvoiceService(
         return ToDto(invoice);
     }
 
+    // --- Duplicate ------------------------------------------------------------------
+
+    /// <summary>
+    /// Deep-copies an invoice in any status (draft, issued, voided) into a new editable draft:
+    /// header fields, lines and adjustments are copied with fresh ids and line positions are
+    /// renumbered 1..n. Number, issue date, totals, attachments and all performance dates are
+    /// reset, so the copy is completed like a freshly created draft before issuing. The source
+    /// invoice stays untouched. Single transaction: one SaveChangesAsync.
+    /// </summary>
+    public async Task<Invoice> DuplicateAsync(Guid sourceId)
+    {
+        await using InvoicingDbContext db = await dbContextFactory.CreateDbContextAsync();
+
+        Invoice? source = await db.Invoices.AsNoTracking()
+            .Include(i => i.Lines)
+            .ThenInclude(l => l.Adjustments)
+            .Include(i => i.Adjustments)
+            .FirstOrDefaultAsync(i => i.Id == sourceId);
+        if (source is null)
+            throw new InvalidOperationException($"Invoice {sourceId} does not exist.");
+
+        DateTime now = DateTime.UtcNow;
+        Invoice copy = new()
+        {
+            Kind = source.Kind,
+            Status = InvoiceStatus.Draft,
+            Currency = source.Currency,
+            CustomerId = source.CustomerId,
+            BuyerName = source.BuyerName,
+            BuyerStreet = source.BuyerStreet,
+            BuyerHouseNumber = source.BuyerHouseNumber,
+            BuyerZipCode = source.BuyerZipCode,
+            BuyerCity = source.BuyerCity,
+            BuyerCountryCode = source.BuyerCountryCode,
+            BuyerVatId = source.BuyerVatId,
+            SellerName = source.SellerName,
+            SellerStreet = source.SellerStreet,
+            SellerHouseNumber = source.SellerHouseNumber,
+            SellerZipCode = source.SellerZipCode,
+            SellerCity = source.SellerCity,
+            SellerCountryCode = source.SellerCountryCode,
+            SellerVatId = source.SellerVatId,
+            SellerTaxNumber = source.SellerTaxNumber,
+            SellerIban = source.SellerIban,
+            SellerBic = source.SellerBic,
+            Title = source.Title is null ? null! : source.Title + " (Copy)",
+            OrderReference = source.OrderReference,
+            OriginalInvoiceNumber = source.Kind == InvoiceKind.CreditNote ? source.OriginalInvoiceNumber : null,
+            PerformanceDate = null,
+            Notes = source.Notes,
+            PaymentTermsText = source.PaymentTermsText,
+            PaymentMeansCode = source.PaymentMeansCode,
+            PrepaidAmount = source.PrepaidAmount,
+            CreatedAtUtc = now,
+            UpdatedAtUtc = now,
+        };
+
+        int position = 1;
+        foreach (InvoiceLine line in source.Lines.OrderBy(l => l.Position))
+        {
+            InvoiceLine copiedLine = new()
+            {
+                Position = position++,
+                Description = line.Description,
+                Detail = line.Detail,
+                Quantity = line.Quantity,
+                UnitCode = line.UnitCode,
+                NetUnitPrice = line.NetUnitPrice,
+                VatRate = line.VatRate,
+                VatCategory = line.VatCategory,
+                PerformanceDate = null,
+                BuildingBlockPositionId = line.BuildingBlockPositionId,
+            };
+
+            foreach (InvoiceAdjustment adjustment in line.Adjustments)
+            {
+                // Registered in both collections (as loaded rows are): the invoice fixes up the
+                // required InvoiceId, the line fixes up LineId.
+                InvoiceAdjustment copied = new()
+                {
+                    Type = adjustment.Type,
+                    Amount = adjustment.Amount,
+                    Percent = adjustment.Percent,
+                    Reason = adjustment.Reason,
+                };
+                copiedLine.Adjustments.Add(copied);
+                copy.Adjustments.Add(copied);
+            }
+
+            copy.Lines.Add(copiedLine);
+        }
+
+        foreach (InvoiceAdjustment adjustment in source.Adjustments.Where(a => a.LineId is null))
+        {
+            copy.Adjustments.Add(new InvoiceAdjustment
+            {
+                LineId = null,
+                Type = adjustment.Type,
+                Amount = adjustment.Amount,
+                Percent = adjustment.Percent,
+                Reason = adjustment.Reason,
+                VatRate = adjustment.VatRate,
+            });
+        }
+
+        db.Invoices.Add(copy);
+        await db.SaveChangesAsync();
+
+        return copy;
+    }
+
     // --- Merge drafts ----------------------------------------------------------
 
     /// <summary>
@@ -600,7 +711,7 @@ public class InvoiceService(
         if (duplicatedId is not null)
             throw new ArgumentException($"Invoice {duplicatedId} is selected more than once.");
 
-        List<Invoice> loaded = await db.Invoices.AsTracking()
+        List<Invoice> loaded = await db.Invoices.AsNoTracking()
             .Include(i => i.Lines)
             .ThenInclude(l => l.Adjustments)
             .Include(i => i.Adjustments)

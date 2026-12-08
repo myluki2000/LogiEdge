@@ -89,6 +89,9 @@
   <data name="DraftSuffix" xml:space="preserve"><value>(Entwurf)</value><comment>InvoicePage header: shown instead of number for drafts</comment></data>
   <data name="DragReorderTooltip" xml:space="preserve"><value>Ziehen zum Neuordnen der Position</value><comment>editor line drag handle tooltip</comment></data>
   <data name="DuePayableRow" xml:space="preserve"><value>Fälliger Betrag</value><comment>totals panel row label</comment></data>
+  <data name="DuplicateInvoiceRowTooltip" xml:space="preserve"><value>Diese Rechnung als neuen Entwurf duplizieren.</value><comment>IndexPage row duplicate button tooltip</comment></data>
+  <data name="DuplicateIssuedConfirmBody" xml:space="preserve"><value>Eine neue Entwurfskopie der ausgestellten Rechnung {0} erstellen? Die ursprüngliche Rechnung bleibt gültig und unverändert. Die Kopie erhält bei der Ausstellung eine eigene Rechnungsnummer.</value><comment>IndexPage issued-duplicate confirm dialog body ({0}=source invoice number)</comment></data>
+  <data name="DuplicateIssuedConfirmTitle" xml:space="preserve"><value>Rechnung duplizieren</value><comment>shared: duplicate confirm title + error box (IndexPage)</comment></data>
   <data name="DuplicateLineTooltip" xml:space="preserve"><value>Position duplizieren (Tiefenkopie)</value><comment>editor duplicate-line button tooltip</comment></data>
   <data name="EditBlockAdjustmentModalTitle" xml:space="preserve"><value>Baukastenanpassung bearbeiten</value><comment>BuildingBlocksPage adjustment modal title (edit)</comment></data>
   <data name="EditBlockPositionModalTitle" xml:space="preserve"><value>Baukastenposition bearbeiten</value><comment>BuildingBlocksPage position modal title (edit)</comment></data>

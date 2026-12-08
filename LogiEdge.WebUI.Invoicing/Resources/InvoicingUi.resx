@@ -89,6 +89,9 @@
   <data name="DraftSuffix" xml:space="preserve"><value>(draft)</value><comment>InvoicePage header: shown instead of number for drafts</comment></data>
   <data name="DragReorderTooltip" xml:space="preserve"><value>Drag to reorder the line</value><comment>editor line drag handle tooltip</comment></data>
   <data name="DuePayableRow" xml:space="preserve"><value>Due payable</value><comment>totals panel row label</comment></data>
+  <data name="DuplicateInvoiceRowTooltip" xml:space="preserve"><value>Duplicate this invoice as a new draft.</value><comment>IndexPage row duplicate button tooltip</comment></data>
+  <data name="DuplicateIssuedConfirmBody" xml:space="preserve"><value>Create a new draft copy of issued invoice {0}? The original invoice stays valid and unchanged. The copy gets its own number when issued.</value><comment>IndexPage issued-duplicate confirm dialog body ({0}=source invoice number)</comment></data>
+  <data name="DuplicateIssuedConfirmTitle" xml:space="preserve"><value>Duplicate invoice</value><comment>shared: duplicate confirm title + error box (IndexPage)</comment></data>
   <data name="DuplicateLineTooltip" xml:space="preserve"><value>Duplicate line (deep copy)</value><comment>editor duplicate-line button tooltip</comment></data>
   <data name="EditBlockAdjustmentModalTitle" xml:space="preserve"><value>Edit building block adjustment</value><comment>BuildingBlocksPage adjustment modal title (edit)</comment></data>
   <data name="EditBlockPositionModalTitle" xml:space="preserve"><value>Edit building block position</value><comment>BuildingBlocksPage position modal title (edit)</comment></data>
