@@ -184,7 +184,6 @@
   <data name="NumberingCurrencyCardHeader" xml:space="preserve"><value>Nummerierung &amp; Währung</value><comment>SettingsPage card header</comment></data>
   <data name="NumberingPatternHelp" xml:space="preserve"><value>Platzhalter: {yyyy}, {yy}, {MM}; # = Sequenzziffer mit führenden Nullen.</value><comment>SettingsPage numbering pattern help (braces are literal, key has no format args)</comment></data>
   <data name="NumberingPatternLabel" xml:space="preserve"><value>Nummerierungsmuster</value><comment>SettingsPage field label</comment></data>
-  <data name="OnlyDraftsDeletableTooltip" xml:space="preserve"><value>Nur Entwurfsrechnungen können gelöscht werden.</value><comment>IndexPage row delete button aria-label</comment></data>
   <data name="OptionalDetailsCardHeader" xml:space="preserve"><value>Optionale Angaben</value><comment>CreatePage optional details card header</comment></data>
   <data name="OptionalDetailsHelp" xml:space="preserve"><value>Bemerkungen, Zahlungsbedingungen und Vorauszahlung können nach dem Erstellen auf der Rechnungsseite festgelegt werden.</value><comment>CreatePage optional details help text</comment></data>
   <data name="OrderReferenceDisplayLabel" xml:space="preserve"><value>Auftragsreferenz:</value><comment>readonly terms display label</comment></data>

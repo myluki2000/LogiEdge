@@ -420,14 +420,18 @@
                                         : "—")</td>
                                     <td>@CreatedDate(invoice.CreatedAtUtc)</td>
                                     <td @onclick:stopPropagation="true">
-                                        <HxButton Icon="BootstrapIcon.Copy" Outline="true" Color="ThemeColor.Secondary" Size="ButtonSize.Small"
-                                                  Disabled="@(_duplicateInProgress || _mergeInProgress)"
-                                                  Tooltip="@L["DuplicateInvoiceRowTooltip"]"
-                                                  OnClick="@(() => BtnDuplicateInvoiceOnClick(invoice))" />
-                                        <HxButton Icon="BootstrapIcon.Trash" Outline="true" Color="ThemeColor.Danger" Size="ButtonSize.Small"
-                                                  Disabled="@(invoice.Status != InvoiceStatus.Draft)"
-                                                  Tooltip="@(invoice.Status == InvoiceStatus.Draft ? L["DeleteDraftRowTooltip"] : L["OnlyDraftsDeletableTooltip"])"
-                                                  OnClick="@(() => BtnDeleteInvoiceOnClick(invoice))" />
+                                        <span class="d-inline-flex align-items-center gap-1">
+                                            <HxButton Icon="BootstrapIcon.Copy" Outline="true" Color="ThemeColor.Secondary" Size="ButtonSize.Small"
+                                                      Disabled="@(_duplicateInProgress || _mergeInProgress)"
+                                                      Tooltip="@L["DuplicateInvoiceRowTooltip"]"
+                                                      OnClick="@(() => BtnDuplicateInvoiceOnClick(invoice))" />
+                                            @if (invoice.Status == InvoiceStatus.Draft)
+                                            {
+                                                <HxButton Icon="BootstrapIcon.Trash" Outline="true" Color="ThemeColor.Danger" Size="ButtonSize.Small"
+                                                          Tooltip="@L["DeleteDraftRowTooltip"]"
+                                                          OnClick="@(() => BtnDeleteInvoiceOnClick(invoice))" />
+                                            }
+                                        </span>
                                     </td>
                                 </tr>
                             }
