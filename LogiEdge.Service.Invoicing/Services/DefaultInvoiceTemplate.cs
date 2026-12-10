@@ -11,7 +11,7 @@ public static class DefaultInvoiceTemplate
 <!-- Default ZUGFeRD invoice template (German). Rendered client-side from the injected `data` JSON:
      InvoicePrintModel { kind, number, issueDate, performanceDate, orderReference, currency, seller{...}, buyer{...},
        originalInvoiceNumber, precedingInvoiceIssueDate, correctionReason, notes,
-       paymentTermsText, paymentMeansCode, iban, bic, lines[{position, description, detail, performanceDate, quantity, unitCode,
+       paymentTermsText, paymentMeansCode, iban, bic, lines[{position, description, detail, performanceDate, quantity, unitName,
        netUnitPrice, vatRate, adjustments[{amount, percent, reason}]}],
        documentAdjustments[{amount, percent, reason}], vatCategories[{category, rate, taxBasis, vat}],
        totals{lineTotal, allowanceTotal, chargeTotal, taxBasisTotal, taxTotal, grandTotal, prepaid, duePayable} } -->
@@ -113,7 +113,7 @@ public static class DefaultInvoiceTemplate
 
   html.push('<table class="lines"><thead><tr>');
   html.push("<th style=\"width:30px\">Pos.</th><th class=\"center\" style=\"width:85px\">Leistungsdatum</th><th>Bezeichnung</th>");
-  html.push('<th class="num" style="width:70px">Menge</th><th style="width:40px">Einheit</th>');
+  html.push('<th class="num" style="width:120px">Menge</th>');
   html.push('<th class="num" style="width:90px">Einzelpreis</th><th class="center" style="width:60px">USt-Satz</th>');
   html.push('<th class="num" style="width:100px">Gesamtpreis</th></tr></thead><tbody>');
 
@@ -124,15 +124,17 @@ public static class DefaultInvoiceTemplate
     html.push("<td>" + esc(line.description));
     if (line.detail) html.push('<div class="detail">' + esc(line.detail) + "</div>");
     html.push("</td>");
-    html.push('<td class="num">' + fmtQty(line.quantity) + "</td>");
-    html.push("<td>" + esc(line.unitCode) + "</td>");
+    // The unit reads as a name next to the quantity (no separate column); the raw code is the
+    // fallback so older injected data without `unitName` still renders something.
+    var unit = line.unitName || line.unitCode || "";
+    html.push('<td class="num">' + fmtQty(line.quantity) + (unit ? " " + esc(unit) : "") + "</td>");
     html.push('<td class="num">' + fmtMoney(line.netUnitPrice) + "</td>");
     html.push('<td class="center">' + line.vatRate.toLocaleString("de-DE", { maximumFractionDigits: 2 }) + " %</td>");
     html.push('<td class="num" data-line-total="' + line.position + '"></td>');
     html.push("</tr>");
     (line.adjustments || []).forEach(function (adj) {
       var value = adj.percent != null ? fmtQty(Math.abs(adj.percent)) + " %" : fmtMoney(Math.abs(adj.amount));
-      html.push('<tr class="adjustment-row"><td></td><td></td><td colspan="5">' + esc(adj.reason) + " (" + value + ")</td>");
+      html.push('<tr class="adjustment-row"><td></td><td></td><td colspan="4">' + esc(adj.reason) + " (" + value + ")</td>");
       html.push('<td class="num">' + (adj.computedAmount != null ? fmtMoney(adj.computedAmount) : "") + "</td></tr>");
     });
   });

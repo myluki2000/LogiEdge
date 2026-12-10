@@ -1,6 +1,8 @@
 using LogiEdge.Service.Invoicing.Data;
 using LogiEdge.Service.Invoicing.Dto;
 using LogiEdge.Service.Invoicing.Services;
+using LogiEdge.Shared.Units;
+using System.Globalization;
 
 namespace LogiEdge.Service.Invoicing.Calculation;
 
@@ -70,6 +72,8 @@ public static class InvoiceCalculationMapper
     }
 
     /// <summary>Builds the print model consumed by the default invoice template (see InvoicePrintModel).</summary>
+    /// <remarks>Unit names are resolved with <see cref="PrintCulture"/> because both bundled templates are
+    /// German documents and the issue pipeline carries no UI culture.</remarks>
     public static InvoicePrintModel ToPrintModel(Invoice invoice, InvoiceCalculationResult calculation)
     {
         Dictionary<int, LineCalculationResult> lineResultsByPosition =
@@ -123,6 +127,7 @@ public static class InvoiceCalculationMapper
                     PerformanceDate = line.PerformanceDate,
                     Quantity = line.Quantity,
                     UnitCode = line.UnitCode,
+                    UnitName = MeasureUnits.DisplayName(line.UnitCode, PrintCulture)!,
                     NetUnitPrice = line.NetUnitPrice,
                     VatRate = line.VatRate,
                     Adjustments = line.Adjustments
@@ -175,6 +180,10 @@ public static class InvoiceCalculationMapper
                 .ToList(),
         };
     }
+
+    /// <summary>Culture for display strings in the print model (unit names). The bundled templates
+    /// ("Menge", "Einzelpreis", …) are German; pass a culture here once the pipeline gains one.</summary>
+    private static readonly CultureInfo PrintCulture = new CultureInfo("de");
 
     /// <summary>
     /// The engine only uses the VAT rate for document-level absolute adjustments (category

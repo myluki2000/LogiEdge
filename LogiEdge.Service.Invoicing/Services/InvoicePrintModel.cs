@@ -65,6 +65,11 @@ public class PrintLine
     public DateOnly? PerformanceDate { get; set; }
     public decimal Quantity { get; set; }
     public string UnitCode { get; set; } = "H87";
+    /// <summary>Unit name to render next to the quantity (e.g. "1.000 Meter"); resolved server-side from
+    /// <see cref="UnitCode"/> via <c>MeasureUnits</c>, since the templates render client-side and cannot
+    /// look the code up themselves. German, matching the bundled templates' labels; the raw code stays
+    /// in the model so existing/custom templates that still show it keep working.</summary>
+    public string UnitName { get; set; } = "";
     public decimal NetUnitPrice { get; set; }
     public decimal VatRate { get; set; }
     public List<PrintAdjustment> Adjustments { get; set; } = [];

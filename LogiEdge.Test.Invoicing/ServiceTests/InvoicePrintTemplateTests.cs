@@ -51,6 +51,20 @@ public class InvoicePrintTemplateTests
         Assert.Contains("Korrekturgrund:", script);
     }
 
+    [Fact]
+    public void DefaultInvoiceTemplate_RendersTheUnitNameBesideTheQuantity_NotAsItsOwnColumn()
+    {
+        // The unit is part of the quantity cell (e.g. "1.000 Meter"); the separate "Einheit" column
+        // was removed, so the adjustment row's leading colspan matches the reduced column count.
+        string script = ExtractScriptBlock(DefaultInvoiceTemplate.Html);
+
+        Assert.DoesNotContain(">Einheit</th>", DefaultInvoiceTemplate.Html);
+        Assert.Contains("var unit = line.unitName || line.unitCode || \"\";", script);
+        Assert.Contains("fmtQty(line.quantity) + (unit ? \" \" + esc(unit) : \"\")", script);
+        Assert.Contains("<td colspan=\"4\">", script);
+        Assert.DoesNotContain("<td colspan=\"5\">", script);
+    }
+
     private static string ExtractScriptBlock(string html)
     {
         // The template has exactly one <script> block (the render IIFE).

@@ -46,6 +46,25 @@ public class InvoicePrintModelTests
     }
 
     [Fact]
+    public void ToPrintModel_ResolvesTheUnitNameForTheTemplate_AndKeepsTheRawCode()
+    {
+        Invoice invoice = ZugferdTestHelper.SimpleInvoice();
+        invoice.Lines[0].UnitCode = "MTR";
+        invoice.Lines[1].UnitCode = "ZZZ"; // legacy/free-text code, not in MeasureUnits.All
+
+        (Invoice calculated, InvoiceCalculationResult calculation) = ZugferdTestHelper.Calculate(invoice);
+
+        InvoicePrintModel model = InvoiceCalculationMapper.ToPrintModel(calculated, calculation);
+
+        // The templates render client-side and cannot look codes up, so the mapper resolves the
+        // German display name (the templates' language); unknown codes fall back to the code itself.
+        Assert.Equal("MTR", model.Lines[0].UnitCode);
+        Assert.Equal("Meter", model.Lines[0].UnitName);
+        Assert.Equal("ZZZ", model.Lines[1].UnitCode);
+        Assert.Equal("ZZZ", model.Lines[1].UnitName);
+    }
+
+    [Fact]
     public void ToPrintModel_Correction_MapsOriginalInvoiceReferenceAndReason()
     {
         (Invoice invoice, InvoiceCalculationResult calculation) =
