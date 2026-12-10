@@ -9,7 +9,8 @@ public static class DefaultInvoiceTemplate
 {
     public const string Html = """
 <!-- Default ZUGFeRD invoice template (German). Rendered client-side from the injected `data` JSON:
-     InvoicePrintModel { kind, number, issueDate, performanceDate, orderReference, currency, seller{...}, buyer{...}, notes,
+     InvoicePrintModel { kind, number, issueDate, performanceDate, orderReference, currency, seller{...}, buyer{...},
+       originalInvoiceNumber, precedingInvoiceIssueDate, correctionReason, notes,
        paymentTermsText, paymentMeansCode, iban, bic, lines[{position, description, detail, performanceDate, quantity, unitCode,
        netUnitPrice, vatRate, adjustments[{amount, percent, reason}]}],
        documentAdjustments[{amount, percent, reason}], vatCategories[{category, rate, taxBasis, vat}],
@@ -45,6 +46,8 @@ public static class DefaultInvoiceTemplate
   table.totals tr.grand td { font-weight: 700; font-size: 11pt; border-top: 2px solid #2c3e50; border-bottom: none; padding-top: 5px; }
   .payment-block { margin-top: 14px; font-size: 9pt; line-height: 1.5; background: #f5f6f7; padding: 8px 10px; border-radius: 4px; }
   .payment-block b { font-weight: 600; }
+  .correction-block { margin-top: 10px; font-size: 9pt; line-height: 1.5; background: #f5f6f7; padding: 8px 10px; border-radius: 4px; }
+  .correction-block b { font-weight: 600; }
   .notes { margin-top: 12px; font-size: 9pt; white-space: pre-wrap; color: #333; }
   .footer-note { margin-top: 14px; font-size: 7.5pt; color: #888; text-align: center; }
 </style>
@@ -75,7 +78,8 @@ public static class DefaultInvoiceTemplate
 
   var d = data || {};
   var isCreditNote = d.kind === "CreditNote";
-  var title = isCreditNote ? "GUTSCHRIFT" : "RECHNUNG";
+  var isCorrection = d.kind === "Correction";
+  var title = isCreditNote ? "GUTSCHRIFT" : (isCorrection ? "RECHNUNGS-KORREKTUR" : "RECHNUNG");
 
   var html = [];
   html.push('<div class="header">');
@@ -99,6 +103,14 @@ public static class DefaultInvoiceTemplate
   if (d.buyer.vatId) html.push("<br/>USt-IdNr.: " + esc(d.buyer.vatId));
   html.push("</div>");
 
+  if (isCorrection) {
+    var correctionParts = [];
+    if (d.originalInvoiceNumber) correctionParts.push("<b>Original-Rechnungsnummer:</b> " + esc(d.originalInvoiceNumber));
+    if (d.precedingInvoiceIssueDate) correctionParts.push("<b>Ausstellungsdatum der Originalrechnung:</b> " + fmtDateOnly(d.precedingInvoiceIssueDate));
+    if (d.correctionReason) correctionParts.push("<b>Korrekturgrund:</b> " + esc(d.correctionReason));
+    if (correctionParts.length > 0) html.push('<div class="correction-block">' + correctionParts.join("<br/>") + "</div>");
+  }
+
   html.push('<table class="lines"><thead><tr>');
   html.push("<th style=\"width:30px\">Pos.</th><th class=\"center\" style=\"width:85px\">Leistungsdatum</th><th>Bezeichnung</th>");
   html.push('<th class="num" style="width:70px">Menge</th><th style="width:40px">Einheit</th>');
@@ -119,10 +131,8 @@ public static class DefaultInvoiceTemplate
     html.push('<td class="num" data-line-total="' + line.position + '"></td>');
     html.push("</tr>");
     (line.adjustments || []).forEach(function (adj) {
-      var adjValue = adj.percent != null ? adj.percent : adj.amount;
-      var label = adjValue >= 0 ? "Zuschlag" : "Rabatt";
       var value = adj.percent != null ? fmtQty(Math.abs(adj.percent)) + " %" : fmtMoney(Math.abs(adj.amount));
-      html.push('<tr class="adjustment-row"><td></td><td></td><td colspan="5">' + label + ": " + esc(adj.reason) + " (" + value + ")</td>");
+      html.push('<tr class="adjustment-row"><td></td><td></td><td colspan="5">' + esc(adj.reason) + " (" + value + ")</td>");
       html.push('<td class="num">' + (adj.computedAmount != null ? fmtMoney(adj.computedAmount) : "") + "</td></tr>");
     });
   });
@@ -131,10 +141,8 @@ public static class DefaultInvoiceTemplate
   if ((d.documentAdjustments || []).length > 0) {
     html.push('<div style="margin-top:10px;font-size:9pt">');
     d.documentAdjustments.forEach(function (adj) {
-      var adjValue = adj.percent != null ? adj.percent : adj.amount;
-      var label = adjValue >= 0 ? "Zuschlag" : "Rabatt";
       var value = adj.percent != null ? fmtQty(Math.abs(adj.percent)) + " %" : fmtMoney(Math.abs(adj.amount));
-      html.push("<div>" + label + ": " + esc(adj.reason) + " (" + value + ")</div>");
+      html.push("<div>" + esc(adj.reason) + " (" + value + ")</div>");
     });
     html.push("</div>");
   }

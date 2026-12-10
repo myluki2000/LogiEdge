@@ -20,6 +20,9 @@ internal static class CalculationTestHelpers
     public static InvoiceCalculationInput CreditNote(params LineCalculationInput[] lines)
         => new(InvoiceKind.CreditNote, "EUR", 0m, lines, Array.Empty<AdjustmentCalculationInput>());
 
+    public static InvoiceCalculationInput Correction(params LineCalculationInput[] lines)
+        => new(InvoiceKind.Correction, "EUR", 0m, lines, Array.Empty<AdjustmentCalculationInput>());
+
     /// <summary>
     /// Asserts the header totals identity TaxBasisTotal == LineTotal - AllowanceTotal + ChargeTotal
     /// (BR-CO-13 in the bundled Factur-X schematron; referred to as BR-CO-18 in the task) and its

@@ -15,7 +15,7 @@
 @inject ICultureStateProvider CultureState
 
 @code {
-    /// <summary>Route query parameter: "Invoice" (default) or "CreditNote".</summary>
+    /// <summary>Route query parameter: "Invoice" (default), "CreditNote" or "Correction".</summary>
     [Parameter] public string? Kind { get; set; }
 
     private List<CustomerDto>? _customers;
@@ -36,13 +36,17 @@
     // Optional terms at creation (notes/terms/prepaid can be added on the invoice page).
     private string? _orderReference;
     private string? _originalInvoiceNumber;
+    private DateOnly? _precedingInvoiceIssueDate;
+    private string? _correctionReason;
 
     private string? _feedbackError;
 
     protected override async Task OnInitializedAsync()
     {
         await base.OnInitializedAsync();
-        _kind = string.Equals(Kind, "CreditNote", StringComparison.OrdinalIgnoreCase) ? InvoiceKind.CreditNote : InvoiceKind.Invoice;
+        _kind = string.Equals(Kind, "CreditNote", StringComparison.OrdinalIgnoreCase) ? InvoiceKind.CreditNote
+            : string.Equals(Kind, "Correction", StringComparison.OrdinalIgnoreCase) ? InvoiceKind.Correction
+            : InvoiceKind.Invoice;
         _customers = await CustomerService.GetCustomersAsync();
     }
 
@@ -120,7 +124,9 @@
                 Kind = _kind,
                 CustomerId = _selectedCustomerId,
                 OrderReference = NullIfEmpty(_orderReference),
-                OriginalInvoiceNumber = _kind == InvoiceKind.CreditNote ? NullIfEmpty(_originalInvoiceNumber) : null,
+                OriginalInvoiceNumber = _kind != InvoiceKind.Invoice ? NullIfEmpty(_originalInvoiceNumber) : null,
+                PrecedingInvoiceIssueDate = _kind == InvoiceKind.Correction ? _precedingInvoiceIssueDate : null,
+                CorrectionReason = _kind == InvoiceKind.Correction ? NullIfEmpty(_correctionReason) : null,
             };
         }
         else
@@ -135,7 +141,9 @@
             {
                 Kind = _kind,
                 OrderReference = NullIfEmpty(_orderReference),
-                OriginalInvoiceNumber = _kind == InvoiceKind.CreditNote ? NullIfEmpty(_originalInvoiceNumber) : null,
+                OriginalInvoiceNumber = _kind != InvoiceKind.Invoice ? NullIfEmpty(_originalInvoiceNumber) : null,
+                PrecedingInvoiceIssueDate = _kind == InvoiceKind.Correction ? _precedingInvoiceIssueDate : null,
+                CorrectionReason = _kind == InvoiceKind.Correction ? NullIfEmpty(_correctionReason) : null,
                 BuyerName = _buyerName.Trim(),
                 BuyerStreet = _buyerStreet.Trim(),
                 BuyerHouseNumber = NullIfEmpty(_buyerHouseNumber),
@@ -184,6 +192,9 @@
             </button>
             <button type="button" class="btn @(_kind == InvoiceKind.CreditNote ? "btn-primary" : "btn-outline-primary")" @onclick="@(() => SelectKind(InvoiceKind.CreditNote))">
                 <span class="material-symbols-rounded align-middle" style="font-size: 18px;">receipt_long</span> @L["KindCreditNote"]
+            </button>
+            <button type="button" class="btn @(_kind == InvoiceKind.Correction ? "btn-primary" : "btn-outline-primary")" @onclick="@(() => SelectKind(InvoiceKind.Correction))">
+                <span class="material-symbols-rounded align-middle" style="font-size: 18px;">receipt_long</span> @L["KindCorrection"]
             </button>
         </div>
     </div>
@@ -282,11 +293,22 @@
                     <label class="form-label">@L["OrderReferenceLabel"]</label>
                     <InputText @bind-Value="_orderReference" class="form-control" Placeholder="@L["OrderReferencePlaceholder"]" />
                 </div>
-                @if (_kind == InvoiceKind.CreditNote)
+                @if (_kind != InvoiceKind.Invoice)
                 {
                     <div class="col-md-6">
                         <label class="form-label">@L["OriginalInvoiceNumberLabel"]</label>
                         <InputText @bind-Value="_originalInvoiceNumber" class="form-control" Placeholder="@L["OriginalInvoiceNumberPlaceholder"]" />
+                    </div>
+                }
+                @if (_kind == InvoiceKind.Correction)
+                {
+                    <div class="col-md-6">
+                        <label class="form-label">@L["PrecedingInvoiceIssueDateLabel"]</label>
+                        <InputDate @bind-Value="_precedingInvoiceIssueDate" class="form-control" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">@L["CorrectionReasonLabel"]</label>
+                        <textarea rows="2" class="form-control" maxlength="500" placeholder="@L["CorrectionReasonPlaceholder"]" @bind="_correctionReason"></textarea>
                     </div>
                 }
             </div>

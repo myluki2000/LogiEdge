@@ -22,6 +22,7 @@
     private string? _loadError;
     private InvoiceIssueResult? _issueResult;
     private bool _issuing;
+    private bool _creatingCorrection;
 
     private DebouncerComponent _debouncer = null!;
     private InvoiceEditorComponent _editor = null!;
@@ -143,6 +144,30 @@
         }
     }
 
+    /// <summary>Creates a correction draft (384) as the full mirror of this issued invoice and opens it. No confirm dialog: non-destructive — the source stays valid and the draft is deletable.</summary>
+    private async Task CreateCorrectionAsync()
+    {
+        if (_invoice is null || _creatingCorrection)
+            return;
+
+        _creatingCorrection = true;
+        StateHasChanged();
+        try
+        {
+            Invoice correction = await InvoiceService.CreateCorrectionAsync(Id);
+            NavigationManager.NavigateToRoute<InvoicePage>(new Dictionary<string, object> { ["Id"] = correction.Id });
+        }
+        catch (Exception ex)
+        {
+            await MessageBox.ShowAsync(L["CreateCorrectionButton"], ex.Message);
+        }
+        finally
+        {
+            _creatingCorrection = false;
+            StateHasChanged();
+        }
+    }
+
     private string IssuedDate(DateTime? utc) =>
         utc is { } date ? $"{date.ToLocalTime().ToString(InvoiceUiHelpers.ShortDatePattern(CultureState.CurrentUICulture))} {date.ToLocalTime().ToString("HH:mm")}{L["LocalDateSuffix"]}" : "—";
 }
@@ -198,6 +223,10 @@ else
                     }
                     else
                     {
+                        @if (_invoice.Status == InvoiceStatus.Issued)
+                        {
+                            <HxButton Color="ThemeColor.Secondary" Text="@L["CreateCorrectionButton"]" Enabled="@(!_creatingCorrection)" OnClick="CreateCorrectionAsync" />
+                        }
                         <HxButton Color="ThemeColor.Danger" Text="@L["VoidButton"]" OnClick="VoidAsync" />
                     }
                 </div>

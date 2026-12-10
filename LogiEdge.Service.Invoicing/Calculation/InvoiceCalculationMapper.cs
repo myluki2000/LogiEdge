@@ -85,6 +85,9 @@ public static class InvoiceCalculationMapper
                 ?? throw new InvalidOperationException("Cannot render an invoice without a performance date (required before issuing)."),
             OrderReference = invoice.OrderReference,
             Currency = invoice.Currency,
+            OriginalInvoiceNumber = invoice.OriginalInvoiceNumber,
+            PrecedingInvoiceIssueDate = invoice.PrecedingInvoiceIssueDate,
+            CorrectionReason = invoice.CorrectionReason,
             Seller = new PrintParty
             {
                 Name = invoice.SellerName,
@@ -129,7 +132,10 @@ public static class InvoiceCalculationMapper
                             Percent = adj.Percent,
                             Reason = adj.Reason,
                             // The engine preserves adjustment order within a line.
-                            ComputedAmount = lineResultsByPosition[line.Position].Adjustments[index].ActualAmount,
+                            // Signed contribution (not the emission-space ActualAmount, a positive
+                            // magnitude for 380s), so the template's amount column carries the
+                            // arithmetic sign: allowances negative, charges positive.
+                            ComputedAmount = lineResultsByPosition[line.Position].Adjustments[index].ContributionToTaxBasis,
                         })
                         .ToList(),
                 })

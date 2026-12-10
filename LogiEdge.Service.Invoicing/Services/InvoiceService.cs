@@ -55,6 +55,8 @@ public class InvoiceService(
             SellerBic = settings.SellerBic,
             OrderReference = request.OrderReference,
             OriginalInvoiceNumber = request.OriginalInvoiceNumber,
+            PrecedingInvoiceIssueDate = request.PrecedingInvoiceIssueDate,
+            CorrectionReason = request.CorrectionReason,
             PaymentTermsText = settings.DefaultPaymentTermsText,
             PaymentMeansCode = settings.DefaultPaymentMeansCode,
             CreatedAtUtc = now,
@@ -127,6 +129,8 @@ public class InvoiceService(
 
         invoice.OrderReference = request.OrderReference;
         invoice.OriginalInvoiceNumber = request.OriginalInvoiceNumber;
+        invoice.PrecedingInvoiceIssueDate = request.PrecedingInvoiceIssueDate;
+        invoice.CorrectionReason = request.CorrectionReason;
         invoice.PerformanceDate = request.PerformanceDate;
         invoice.Notes = request.Notes;
         invoice.PaymentTermsText = request.PaymentTermsText;
@@ -398,6 +402,124 @@ public class InvoiceService(
         return copy;
     }
 
+    // --- Correction ----------------------------------------------------------------
+
+    /// <summary>
+    /// Creates a correction invoice (384) as the full mirror of an issued source: every line
+    /// quantity sign-flipped (price untouched), every adjustment deep-copied with the sign of
+    /// Amount flipped while Percent is carried over unchanged — the engine computes a percent
+    /// contribution as base × Percent / 100 against the already-flipped line base, so flipping
+    /// the percent too would double-negate it and break the exact cancellation — PrepaidAmount
+    /// negated so DuePayable offsets exactly, and the performance dates carried over (the
+    /// correction refers to the original's performance).
+    /// The header references are pre-filled (BT-25 = the source number, BT-26 = the source issue
+    /// date) and the correction reason stays empty until the user fills it in; number, totals
+    /// and attachments stay null, so the copy is a fresh draft completed like any other. The
+    /// source invoice stays untouched. Single transaction: one SaveChangesAsync.
+    /// </summary>
+    public async Task<Invoice> CreateCorrectionAsync(Guid sourceId)
+    {
+        await using InvoicingDbContext db = await dbContextFactory.CreateDbContextAsync();
+
+        Invoice? source = await db.Invoices.AsNoTracking()
+            .Include(i => i.Lines)
+            .ThenInclude(l => l.Adjustments)
+            .Include(i => i.Adjustments)
+            .FirstOrDefaultAsync(i => i.Id == sourceId);
+        if (source is null)
+            throw new InvalidOperationException($"Invoice {sourceId} does not exist.");
+        if (source.Status != InvoiceStatus.Issued)
+            throw new InvalidOperationException("Only issued invoices can be corrected.");
+
+        DateTime now = DateTime.UtcNow;
+        Invoice correction = new()
+        {
+            Kind = InvoiceKind.Correction,
+            Status = InvoiceStatus.Draft,
+            Currency = source.Currency,
+            CustomerId = source.CustomerId,
+            BuyerName = source.BuyerName,
+            BuyerStreet = source.BuyerStreet,
+            BuyerHouseNumber = source.BuyerHouseNumber,
+            BuyerZipCode = source.BuyerZipCode,
+            BuyerCity = source.BuyerCity,
+            BuyerCountryCode = source.BuyerCountryCode,
+            BuyerVatId = source.BuyerVatId,
+            SellerName = source.SellerName,
+            SellerStreet = source.SellerStreet,
+            SellerHouseNumber = source.SellerHouseNumber,
+            SellerZipCode = source.SellerZipCode,
+            SellerCity = source.SellerCity,
+            SellerCountryCode = source.SellerCountryCode,
+            SellerVatId = source.SellerVatId,
+            SellerTaxNumber = source.SellerTaxNumber,
+            SellerIban = source.SellerIban,
+            SellerBic = source.SellerBic,
+            Title = source.Title is null ? null! : source.Title + " (Correction)",
+            OrderReference = source.OrderReference,
+            OriginalInvoiceNumber = source.Number,
+            PrecedingInvoiceIssueDate = source.IssuedAtUtc is { } issuedAtUtc ? DateOnly.FromDateTime(issuedAtUtc) : null,
+            PerformanceDate = source.PerformanceDate,
+            Notes = source.Notes,
+            PaymentTermsText = source.PaymentTermsText,
+            PaymentMeansCode = source.PaymentMeansCode,
+            PrepaidAmount = -source.PrepaidAmount,
+            CreatedAtUtc = now,
+            UpdatedAtUtc = now,
+        };
+
+        int position = 1;
+        foreach (InvoiceLine line in source.Lines.OrderBy(l => l.Position))
+        {
+            InvoiceLine copiedLine = new()
+            {
+                Position = position++,
+                Description = line.Description,
+                Detail = line.Detail,
+                Quantity = -line.Quantity,
+                UnitCode = line.UnitCode,
+                NetUnitPrice = line.NetUnitPrice,
+                VatRate = line.VatRate,
+                VatCategory = line.VatCategory,
+                PerformanceDate = line.PerformanceDate,
+                BuildingBlockPositionId = line.BuildingBlockPositionId,
+            };
+
+            foreach (InvoiceAdjustment adjustment in line.Adjustments)
+            {
+                // Registered in both collections (as loaded rows are): the invoice fixes up the
+                // required InvoiceId, the line fixes up LineId.
+                InvoiceAdjustment copied = new()
+                {
+                    Amount = -adjustment.Amount,
+                    Percent = adjustment.Percent,
+                    Reason = adjustment.Reason,
+                };
+                copiedLine.Adjustments.Add(copied);
+                correction.Adjustments.Add(copied);
+            }
+
+            correction.Lines.Add(copiedLine);
+        }
+
+        foreach (InvoiceAdjustment adjustment in source.Adjustments.Where(a => a.LineId is null))
+        {
+            correction.Adjustments.Add(new InvoiceAdjustment
+            {
+                LineId = null,
+                Amount = -adjustment.Amount,
+                Percent = adjustment.Percent,
+                Reason = adjustment.Reason,
+                VatRate = adjustment.VatRate,
+            });
+        }
+
+        db.Invoices.Add(correction);
+        await db.SaveChangesAsync();
+
+        return correction;
+    }
+
     // --- Merge drafts ----------------------------------------------------------
 
     /// <summary>
@@ -639,7 +761,9 @@ public class InvoiceService(
     /// Checks that a fully drafted invoice can be issued: at least one line, the calculation
     /// engine accepts it (signs, XOR amount/percent, VAT attribution), buyer country is an ISO
     /// alpha-2 code, the performance date (BT-72) is set, the seller VAT ID is set and payment
-    /// means 58/30 carry a seller IBAN.
+    /// means 58/30 carry a seller IBAN. Corrections additionally require the original invoice
+    /// number (BT-25) and a correction reason; credit notes require the original invoice number
+    /// (BT-25).
     /// Throws InvoiceCalculationException with user-facing messages.
     /// </summary>
     public void ValidateForIssue(Invoice invoice)
@@ -649,6 +773,18 @@ public class InvoiceService(
 
         if (invoice.PerformanceDate is null)
             throw new InvoiceCalculationException("Performance date is required (set it on the invoice).");
+
+        if (invoice.Kind == InvoiceKind.Correction)
+        {
+            if (string.IsNullOrWhiteSpace(invoice.OriginalInvoiceNumber))
+                throw new InvoiceCalculationException("The original invoice number is required for a correction invoice (BT-25).");
+            if (string.IsNullOrWhiteSpace(invoice.CorrectionReason))
+                throw new InvoiceCalculationException("The reason for correction is required.");
+        }
+        else if (invoice.Kind == InvoiceKind.CreditNote && string.IsNullOrWhiteSpace(invoice.OriginalInvoiceNumber))
+        {
+            throw new InvoiceCalculationException("The original invoice number is required for a credit note (BT-25).");
+        }
 
         if (string.IsNullOrWhiteSpace(invoice.BuyerName))
             throw new InvoiceCalculationException("Buyer name is required (set it in the buyer card).");
@@ -882,6 +1018,8 @@ public class InvoiceService(
         Title = invoice.Title,
         OrderReference = invoice.OrderReference,
         OriginalInvoiceNumber = invoice.OriginalInvoiceNumber,
+        PrecedingInvoiceIssueDate = invoice.PrecedingInvoiceIssueDate,
+        CorrectionReason = invoice.CorrectionReason,
         PerformanceDate = invoice.PerformanceDate,
         Currency = invoice.Currency,
 

@@ -18,7 +18,6 @@
   <data name="AdjAllowance" xml:space="preserve"><value>Nachlass</value><comment>allowance label/badge, derived from a negative stored adjustment value</comment></data>
   <data name="AdjCharge" xml:space="preserve"><value>Zuschlag</value><comment>charge label/badge, derived from a positive stored adjustment value</comment></data>
   <data name="AdjustmentInsertedFeedback" xml:space="preserve"><value>Nachlass/Zuschlag aus Baukasten eingefügt.</value><comment>editor success feedback after inserting a block adjustment</comment></data>
-  <data name="AdjustmentSummaryFormat" xml:space="preserve"><value>{0} ({1})</value><comment>editor adjustment summary label: type (basis) — distinct from option format</comment></data>
   <data name="AdjustmentVatSuffix" xml:space="preserve"><value> · MwSt. {0} %</value><comment>editor adjustment summary VAT suffix (leading space + middle dot kept)</comment></data>
   <data name="AdjustmentsColumnHeader" xml:space="preserve"><value>Anpassungen</value><comment>BuildingBlocksPage positions table column (embedded adjustments)</comment></data>
   <data name="AllocationPartAmountFormat" xml:space="preserve"><value>, Betrag {0}</value><comment>totals panel allocation part: actual amount</comment></data>
@@ -57,8 +56,12 @@
   <data name="ClearFiltersButton" xml:space="preserve"><value>Filter zurücksetzen</value><comment>IndexPage filter toolbar badge</comment></data>
   <data name="ClearFiltersTooltip" xml:space="preserve"><value>Alle Filter zurücksetzen</value><comment>IndexPage filter badge tooltip</comment></data>
   <data name="CloseButton" xml:space="preserve"><value>Schließen</value><comment>shared: close button/aria (editor modals, blocks page dialog)</comment></data>
+  <data name="CorrectionReasonDisplayLabel" xml:space="preserve"><value>Korrekturgrund:</value><comment>readonly terms display label (corrections)</comment></data>
+  <data name="CorrectionReasonLabel" xml:space="preserve"><value>Korrekturgrund</value><comment>shared: correction reason field label (CreatePage, editor)</comment></data>
+  <data name="CorrectionReasonPlaceholder" xml:space="preserve"><value>Grund für die Korrektur (beim Ausstellen erforderlich)</value><comment>shared: correction reason placeholder (CreatePage, editor)</comment></data>
   <data name="CountryIsoLabel" xml:space="preserve"><value>Land (ISO-Code)</value><comment>shared: country select label (CreatePage, SettingsPage, editor)</comment></data>
   <data name="CountryResolveFailedFeedback" xml:space="preserve"><value>Für '{0}' konnte kein ISO-Ländercode ermittelt werden — Land manuell setzen oder Freie Adresse verwenden.</value><comment>CreatePage prefill warning</comment></data>
+  <data name="CreateCorrectionButton" xml:space="preserve"><value>Rechnung korrigieren</value><comment>shared: InvoicePage detail header button + error box title</comment></data>
   <data name="CreateDraftButton" xml:space="preserve"><value>Entwurf erstellen</value><comment>CreatePage submit button</comment></data>
   <data name="CreatedColumnHeader" xml:space="preserve"><value>Erstellt</value><comment>IndexPage table header</comment></data>
   <data name="CurrencyLabel" xml:space="preserve"><value>Währung</value><comment>SettingsPage numbering &amp; currency card</comment></data>
@@ -125,6 +128,7 @@
   <data name="IssuingFailedModalTitle" xml:space="preserve"><value>Ausstellen fehlgeschlagen</value><comment>editor issue error modal title</comment></data>
   <data name="ItemNamePlaceholder" xml:space="preserve"><value>Positionsbezeichnung (Pflicht vor dem Ausstellen)</value><comment>editor inline description placeholder</comment></data>
   <data name="KindColumnHeader" xml:space="preserve"><value>Typ</value><comment>IndexPage table header / kind filter group label</comment></data>
+  <data name="KindCorrection" xml:space="preserve"><value>Rechnungskorrektur</value><comment>Models.cs KindLabel; kind badge/picker</comment></data>
   <data name="KindCreditNote" xml:space="preserve"><value>Gutschrift</value><comment>Models.cs KindLabel; kind badge/picker/tab</comment></data>
   <data name="KindInvoice" xml:space="preserve"><value>Rechnung</value><comment>Models.cs KindLabel; kind badge/picker/tab</comment></data>
   <data name="KnownCustomerLabel" xml:space="preserve"><value>Bekannter Kunde</value><comment>CreatePage buyer mode radio label</comment></data>
@@ -211,6 +215,8 @@
   <data name="PositionInsertedFeedback" xml:space="preserve"><value>Position aus Baukasten eingefügt.</value><comment>editor success feedback after inserting a block position</comment></data>
   <data name="PositionNumberTooltip" xml:space="preserve"><value>Position</value><comment>editor line position number tooltip</comment></data>
   <data name="PositionsCardHeader" xml:space="preserve"><value>Positionen</value><comment>BuildingBlocksPage positions card header</comment></data>
+  <data name="PrecedingInvoiceIssueDateDisplayLabel" xml:space="preserve"><value>Ausstellungsdatum der Originalrechnung:</value><comment>readonly terms display label (corrections)</comment></data>
+  <data name="PrecedingInvoiceIssueDateLabel" xml:space="preserve"><value>Ausstellungsdatum der Originalrechnung</value><comment>shared: preceding invoice issue date field label (CreatePage, editor)</comment></data>
   <data name="PrepaidDisplayLabel" xml:space="preserve"><value>Vorauszahlung:</value><comment>readonly terms display label</comment></data>
   <data name="PrepaidLabel" xml:space="preserve"><value>Weniger Vorauszahlung ({0})</value><comment>editor terms card prepaid label ({0}=currency)</comment></data>
   <data name="QtyColumnHeader" xml:space="preserve"><value>Menge</value><comment>shared: quantity column (editor lines, readonly lines, blocks positions table)</comment></data>

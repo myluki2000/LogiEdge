@@ -186,6 +186,10 @@ namespace LogiEdge.Service.Invoicing.Migrations
                     b.Property<decimal?>("ChargeTotalAmount")
                         .HasColumnType("numeric");
 
+                    b.Property<string>("CorrectionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -236,6 +240,9 @@ namespace LogiEdge.Service.Invoicing.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<DateOnly?>("PerformanceDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("PrecedingInvoiceIssueDate")
                         .HasColumnType("date");
 
                     b.Property<decimal>("PrepaidAmount")

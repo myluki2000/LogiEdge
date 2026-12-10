@@ -1,10 +1,11 @@
 namespace LogiEdge.Service.Invoicing.Data;
 
-/// <summary>Kind of document. Maps to CII BT-35 invoice type codes 380 (Invoice) / 381 (CreditNote = Gutschrift).</summary>
+/// <summary>Kind of document. Maps to CII BT-3 invoice type codes 380 (Invoice) / 381 (CreditNote = Gutschrift) / 384 (Correction = Rechnungskorrektur).</summary>
 public enum InvoiceKind
 {
     Invoice,
     CreditNote,
+    Correction,
 }
 
 public enum InvoiceStatus

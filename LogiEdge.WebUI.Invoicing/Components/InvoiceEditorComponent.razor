@@ -77,7 +77,7 @@
                     <label class="form-label">@L["PerformanceDateLabel"]</label>
                     <InputDate @bind-Value="_performanceDate" class="form-control" @oninput="@(() => DebounceSave())" @onchange="@(() => DebounceSave())" />
                 </div>
-                @if (Invoice.Kind == InvoiceKind.CreditNote)
+                @if (Invoice.Kind != InvoiceKind.Invoice)
                 {
                     <div class="col-md-4">
                         <label class="form-label">@L["OriginalInvoiceNumberLabel"]</label>
@@ -85,6 +85,19 @@
                     </div>
                 }
             </div>
+            @if (Invoice.Kind == InvoiceKind.Correction)
+            {
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">@L["PrecedingInvoiceIssueDateLabel"]</label>
+                        <InputDate @bind-Value="_precedingInvoiceIssueDate" class="form-control" @oninput="@(() => DebounceSave())" @onchange="@(() => DebounceSave())" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">@L["CorrectionReasonLabel"]</label>
+                        <textarea rows="2" class="form-control" maxlength="500" placeholder="@L["CorrectionReasonPlaceholder"]" value="@_correctionReason" @oninput="e => { _correctionReason = e.Value?.ToString(); DebounceSave(); }"></textarea>
+                    </div>
+                </div>
+            }
             <div class="row g-3">
                 <div class="col-md-4">
                     <label class="form-label">@L["PaymentMeansLabel"]</label>
@@ -202,11 +215,10 @@
                         @for (int adjustmentIndex = 0; adjustmentIndex < line.Adjustments.Count; adjustmentIndex++)
                         {
                             InvoiceAdjustmentEditModel adjustment = line.Adjustments[adjustmentIndex];
-                            bool isCharge = adjustment.IsCharge;
                             // Subgrid of the summary row: label spanning the VAT + category slots, signed value under the net amount, trash in the actions slot.
                             <div class="invoice-line-adjustment">
                                 <span class="invoice-line-adjustment-label" title="@AdjustmentSummaryTitle(adjustment)">
-                                    <span class="invoice-line-adjustment-sign @(isCharge ? "is-charge" : null)" aria-hidden="true">@(isCharge ? "+" : "−")</span>@AdjustmentSummaryLabel(adjustment)
+                                    @AdjustmentSummaryLabel(adjustment)
                                     @if (!string.IsNullOrWhiteSpace(adjustment.Reason))
                                     {
                                         <span class="invoice-line-adjustment-reason">@adjustment.Reason</span>
@@ -374,6 +386,8 @@
     // Terms & notes.
     private string? _orderReference;
     private string? _originalInvoiceNumber;
+    private DateOnly? _precedingInvoiceIssueDate;
+    private string? _correctionReason;
     private DateOnly? _performanceDate;
     private string? _notes;
     private string? _paymentTermsText;
@@ -457,6 +471,8 @@
 
         _orderReference = dto.OrderReference;
         _originalInvoiceNumber = dto.OriginalInvoiceNumber;
+        _precedingInvoiceIssueDate = dto.PrecedingInvoiceIssueDate;
+        _correctionReason = dto.CorrectionReason;
         _performanceDate = dto.PerformanceDate;
         _notes = dto.Notes;
         _paymentTermsText = dto.PaymentTermsText;
@@ -791,19 +807,21 @@
     }
 
     /// <summary>
-    /// Collapsed-summary label for one line adjustment: "Charge (abs.)" / "Allowance (5 %):", plus
+    /// Collapsed-summary label for one line adjustment: the basis marker — "(abs.)" / "(-3 %)" — plus
     /// " · VAT x %" for absolute amounts carrying a VAT rate (same condition as AdjustmentEditorSection).
-    /// "(abs.)" is the section's existing wording for fixed amounts.
+    /// The kind word and ± glyph were removed on purpose (2026-12-10, matching the PDF templates): on
+    /// corrections the stored-sign kind can point opposite to the value's arithmetic sign, and the
+    /// reason text usually makes the kind clear. The expanded editor row keeps its kind badge.
     /// </summary>
     private string AdjustmentSummaryLabel(InvoiceAdjustmentEditModel adjustment)
     {
-        bool isCharge = adjustment.IsCharge;
         string basis = adjustment.Amount is not null
             ? L["AbsSuffix"]
             : adjustment.Percent is { } percent
                 ? L["PercentFormat", InvoiceUiHelpers.FormatNumber(percent, "0.##", CultureState.CurrentUICulture)]
                 : "";
-        string label = L["AdjustmentSummaryFormat", InvoiceUiHelpers.AdjustmentTypeLabel(L, isCharge), basis];
+        // AbsSuffix already carries its parentheses; the percent basis needs them added.
+        string label = adjustment.Amount is null && basis.Length > 0 ? $"({basis})" : basis;
         if (adjustment.VatRate is { } vatRate && adjustment.Amount is not null)
             label += L["AdjustmentVatSuffix", InvoiceUiHelpers.FormatNumber(vatRate, "0.##", CultureState.CurrentUICulture)];
         return label + ":";
@@ -820,35 +838,28 @@
 
     /// <summary>
     /// Signed display value for one line adjustment in the collapsed summary, formatted like the rest of
-    /// the editor (InvoiceUiHelpers.FormatAmount). Fixed amounts show the absolute stored amount (the sign picks
-    /// the prefix); percent adjustments show the engine's computed effect — Round2(signed base × p/100) with base =
-    /// Round2(qty × price), exactly as InvoiceCalculator applies it (Contracts.cs) — taken from the live
-    /// calculation result, so multiple percent adjustments on one base each show their own effect. While
-    /// the engine reports an error (e.g. zero price) no line result exists and only "p %" is shown. The
-    /// sign follows the row convention (+ Charge green, − Allowance red), matching the colored glyph: on
-    /// invoices this equals the engine's contribution to the line net; on credit notes it is the effect on
-    /// the document's absolute total.
+    /// the editor (InvoiceUiHelpers.FormatAmount). Whenever the engine has a line result the value is the
+    /// adjustment's signed contribution to the line net (ContributionToTaxBasis), so the sign is always the
+    /// arithmetic effect — which may differ from the stored sign on corrections (the mirrored base flips)
+    /// and on credit notes. While the engine reports an error (e.g. zero price) no line result exists:
+    /// fixed amounts then fall back to the stored value (its sign picks the prefix) and percent adjustments
+    /// show only "p %". Note the kind glyph/label next to the adjustment stays stored-sign-based (the D16
+    /// convention the XML ChargeIndicator follows) and can therefore point the other way.
     /// </summary>
     private string AdjustmentSummaryValue(InvoiceLineEditModel line, int adjustmentIndex, InvoiceAdjustmentEditModel adjustment)
     {
-        bool isCharge = adjustment.IsCharge;
-        decimal? magnitude = null;
+        if (LineAdjustmentResult(line, adjustmentIndex) is { } result)
+        {
+            decimal contribution = result.ContributionToTaxBasis;
+            return $"{(contribution >= 0m ? "+" : "−")}{InvoiceUiHelpers.FormatAmount(Math.Abs(contribution), Invoice.Currency, CultureState.CurrentUICulture)}";
+        }
 
         if (adjustment.Amount is { } amount)
-        {
-            magnitude = Math.Abs(amount); // signed user-entered value; the sign picks the prefix below
-        }
-        else if (LineAdjustmentResult(line, adjustmentIndex) is { } result)
-        {
-            magnitude = Math.Abs(result.ActualAmount); // engine: Round2(Round2(qty × price) × p / 100), signed
-        }
+            return $"{(adjustment.IsCharge ? "+" : "−")}{InvoiceUiHelpers.FormatAmount(Math.Abs(amount), Invoice.Currency, CultureState.CurrentUICulture)}";
 
-        if (magnitude is not { } value)
-            return adjustment.Percent is { } percent
-                ? L["PercentFormat", InvoiceUiHelpers.FormatNumber(percent, "0.##", CultureState.CurrentUICulture)]
-                : "—";
-
-        return $"{(isCharge ? "+" : "−")}{InvoiceUiHelpers.FormatAmount(value, Invoice.Currency, CultureState.CurrentUICulture)}";
+        return adjustment.Percent is { } percent
+            ? L["PercentFormat", InvoiceUiHelpers.FormatNumber(percent, "0.##", CultureState.CurrentUICulture)]
+            : "—";
     }
 
     /// <summary>Engine result for one line adjustment (the mapper preserves order within a line); null while the engine reports an error.</summary>
@@ -944,7 +955,9 @@
         BuyerCountryCode = _buyerCountryCode.Trim(),
         BuyerVatId = NullIfEmpty(_buyerVatId),
         OrderReference = NullIfEmpty(_orderReference),
-        OriginalInvoiceNumber = Invoice.Kind == InvoiceKind.CreditNote ? NullIfEmpty(_originalInvoiceNumber) : null,
+        OriginalInvoiceNumber = Invoice.Kind != InvoiceKind.Invoice ? NullIfEmpty(_originalInvoiceNumber) : null,
+        PrecedingInvoiceIssueDate = Invoice.Kind == InvoiceKind.Correction ? _precedingInvoiceIssueDate : null,
+        CorrectionReason = Invoice.Kind == InvoiceKind.Correction ? NullIfEmpty(_correctionReason) : null,
         PerformanceDate = _performanceDate,
         Notes = NullIfEmpty(_notes),
         PaymentTermsText = NullIfEmpty(_paymentTermsText),

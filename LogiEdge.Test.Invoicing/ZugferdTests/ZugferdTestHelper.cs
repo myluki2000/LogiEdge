@@ -105,6 +105,55 @@ internal static class ZugferdTestHelper
         return invoice;
     }
 
+    /// <summary>
+    /// (d) Correction invoice (384), full mirror / Storno of a source invoice (canonical use
+    /// case A): positive unit prices with negated quantities, document-level absolute
+    /// allowance and charge mirrored with flipped signs (kind-swap representation) plus a
+    /// document-level percent allowance carried over unchanged (the engine negates its
+    /// contribution through the already-flipped line bases), BT-25 + BT-26 set and
+    /// correction reason AND notes set (two IncludedNotes).
+    /// </summary>
+    public static Invoice CorrectionStorno()
+    {
+        var invoice = NewDocument("RE-2026-0012", new DateTime(2026, 11, 28, 9, 15, 0, DateTimeKind.Utc));
+        invoice.PerformanceDate = new DateOnly(2026, 11, 18);
+        invoice.Kind = InvoiceKind.Correction;
+        invoice.OriginalInvoiceNumber = "RE-2026-0004";
+        invoice.PrecedingInvoiceIssueDate = new DateOnly(2026, 11, 20);
+        invoice.CorrectionReason = "Falsch berechnete Positionen auf der Originalrechnung.";
+        invoice.Notes = "Korrektur aus Anlass der Kundenreklamation vom 26.11.2026.";
+        invoice.PaymentMeansCode = "58";
+        invoice.PaymentTermsText = "Zahlbar innerhalb 30 Tagen netto";
+
+        invoice.Lines.Add(NewLine(1, "Bürostuhl ergonomisch", "Schwarz, mit Armlehnen", -2m, 149.90m));
+        invoice.Lines.Add(NewLine(2, "Tischlampe LED", null, -1m, 39.50m));
+
+        invoice.Adjustments.Add(NewAdjustment(null, percent: -5m, reason: "Treuerabatt"));
+        invoice.Adjustments.Add(NewAdjustment(null, amount: 10.00m, vatRate: 19m, reason: "Sondernachlass"));
+        invoice.Adjustments.Add(NewAdjustment(null, amount: -5.80m, vatRate: 19m, reason: "Versandkosten"));
+
+        return invoice;
+    }
+
+    /// <summary>
+    /// (e) Correction invoice (384), pure addition (use case C): only new positive lines for
+    /// items forgotten on the original — no negative positions anywhere (the accepted
+    /// extension beyond the official example set), BT-25 + reason set, BT-26 and notes unset.
+    /// </summary>
+    public static Invoice CorrectionAddition()
+    {
+        var invoice = NewDocument("RE-2026-0013", new DateTime(2026, 11, 29, 14, 5, 0, DateTimeKind.Utc));
+        invoice.PerformanceDate = new DateOnly(2026, 11, 18);
+        invoice.Kind = InvoiceKind.Correction;
+        invoice.OriginalInvoiceNumber = "RE-2026-0004";
+        invoice.CorrectionReason = "Vergessene Positionen der Originalrechnung nachträglich in Rechnung gestellt.";
+
+        invoice.Lines.Add(NewLine(1, "Kabelkanal weiß 2 m", null, 10m, 3.50m));
+        invoice.Lines.Add(NewLine(2, "Montagezeit Standard", "pauschal", 1.5m, 45.00m));
+
+        return invoice;
+    }
+
     // ------------------------------------------------------------------ entity builders
 
     private static Invoice NewDocument(string number, DateTime issuedAtUtc) => new()

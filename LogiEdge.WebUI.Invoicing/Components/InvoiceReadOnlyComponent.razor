@@ -50,9 +50,17 @@
             {
                 <div><span class="text-muted">@L["OrderReferenceDisplayLabel"]</span> @Invoice.OrderReference</div>
             }
-            @if (Invoice.Kind == InvoiceKind.CreditNote && !string.IsNullOrWhiteSpace(Invoice.OriginalInvoiceNumber))
+            @if (Invoice.Kind != InvoiceKind.Invoice && !string.IsNullOrWhiteSpace(Invoice.OriginalInvoiceNumber))
             {
                 <div><span class="text-muted">@L["OriginalInvoiceNumberDisplayLabel"]</span> @Invoice.OriginalInvoiceNumber</div>
+            }
+            @if (Invoice.Kind == InvoiceKind.Correction && Invoice.PrecedingInvoiceIssueDate is not null)
+            {
+                <div><span class="text-muted">@L["PrecedingInvoiceIssueDateDisplayLabel"]</span> @Invoice.PrecedingInvoiceIssueDate.Value.ToString(InvoiceUiHelpers.ShortDatePattern(CultureState.CurrentUICulture))</div>
+            }
+            @if (Invoice.Kind == InvoiceKind.Correction && !string.IsNullOrWhiteSpace(Invoice.CorrectionReason))
+            {
+                <div><span class="text-muted">@L["CorrectionReasonDisplayLabel"]</span> @Invoice.CorrectionReason</div>
             }
             @if (Invoice.PerformanceDate is not null)
             {
@@ -76,6 +84,7 @@
             }
             @if (string.IsNullOrWhiteSpace(Invoice.OrderReference) && string.IsNullOrWhiteSpace(Invoice.OriginalInvoiceNumber)
                 && Invoice.PerformanceDate is null
+                && Invoice.PrecedingInvoiceIssueDate is null && string.IsNullOrWhiteSpace(Invoice.CorrectionReason)
                 && string.IsNullOrWhiteSpace(Invoice.PaymentTermsText) && string.IsNullOrWhiteSpace(Invoice.PaymentMeansCode)
                 && Invoice.PrepaidAmount == 0m && string.IsNullOrWhiteSpace(Invoice.Notes))
             {
@@ -114,13 +123,12 @@
                                 @foreach (InvoiceAdjustmentDto adjustment in Invoice.Adjustments.Where(a => a.LineId == line.Id))
                                 {
                                     AdjustmentResult? adjustmentResult = lineResult?.Adjustments.FirstOrDefault(r => r.Reason == adjustment.Reason);
-                                    bool isCharge = adjustment.IsCharge;
                                     <div class="small text-muted">
-                                        @InvoiceUiHelpers.AdjustmentTypeLabel(L, isCharge) — @adjustment.Reason
+                                        @adjustment.Reason
                                         (@(adjustment.Amount is { } amount ? L["AmountAbsFormat", InvoiceUiHelpers.FormatNumber(amount, "0.##", CultureState.CurrentUICulture)] : L["PercentFormat", InvoiceUiHelpers.FormatNumber(adjustment.Percent!.Value, "0.##", CultureState.CurrentUICulture)]))
                                         @if (adjustmentResult is not null)
                                         {
-                                            <span class="font-monospace">= @InvoiceUiHelpers.FormatNumber(adjustmentResult.ActualAmount, "0.00", CultureState.CurrentUICulture)</span>
+                                            <span class="font-monospace">= @InvoiceUiHelpers.FormatNumber(adjustmentResult.ContributionToTaxBasis, "0.00", CultureState.CurrentUICulture)</span>
                                         }
                                     </div>
                                 }
@@ -144,9 +152,7 @@
             <div class="card-body small d-flex flex-column gap-1">
                 @foreach (InvoiceAdjustmentDto adjustment in Invoice.Adjustments.Where(a => a.LineId is null))
                 {
-                    bool isCharge = adjustment.IsCharge;
                     <div class="d-flex align-items-center gap-2">
-                        <span class="badge @(isCharge ? "text-bg-info" : "text-bg-secondary")">@InvoiceUiHelpers.AdjustmentTypeLabel(L, isCharge)</span>
                         <span>@adjustment.Reason</span>
                         <span class="font-monospace ms-auto">
                             @(adjustment.Amount is { } amount

@@ -11,7 +11,12 @@ public class InvoiceDto
     public DateTime? IssuedAtUtc { get; set; }
     public string Title { get; set; } = string.Empty;
     public string? OrderReference { get; set; }
+    /// <summary>For credit notes and corrections: the original invoice number (BT-25).</summary>
     public string? OriginalInvoiceNumber { get; set; }
+    /// <summary>For corrections: issue date of the referenced original invoice (BT-26); emitted when set.</summary>
+    public DateOnly? PrecedingInvoiceIssueDate { get; set; }
+    /// <summary>For corrections: reason for the correction (required at issue); emitted as an IncludedNote with SubjectCode AAI.</summary>
+    public string? CorrectionReason { get; set; }
     /// <summary>Service/performance date (Leistungsdatum); required before issuing, null on fresh drafts.</summary>
     public DateOnly? PerformanceDate { get; set; }
     public string Currency { get; set; } = "EUR";

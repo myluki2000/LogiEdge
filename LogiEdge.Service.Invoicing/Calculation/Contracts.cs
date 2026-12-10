@@ -13,7 +13,9 @@ namespace LogiEdge.Service.Invoicing.Calculation;
 //   SIGNED — positive = charge (Zuschlag), negative = allowance (Rabatt). Exactly one
 //   of Amount/Percent is set and must be non-zero (validated).
 // * docSign = Kind == CreditNote ? -1 : +1.
-// * Line base b = Round2(Quantity * NetUnitPrice). Validated: invoice -> b > 0, credit note -> b < 0.
+// * Line base b = Round2(Quantity * NetUnitPrice). Validated: invoice -> b > 0, credit note -> b < 0,
+//   correction -> b != 0 (no sign constraint: pure additions are all-positive, mirrors flip the
+//   source's signs — positive, negative and mixed are all valid for kind Correction).
 // * Percent adjustment (line- or document-level) on a signed base b: computed value
 //   V = Round2(b * Percent / 100) — signed by both the base and the stored percent.
 //   Contribution to the tax base = V. Emitted CII ActualAmount = |V| * docSign.

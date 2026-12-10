@@ -146,9 +146,6 @@
 
     .invoice-line-adjustment > * { min-width: 0; }
     .invoice-line-adjustment-label { grid-column: span 2; overflow: hidden; text-overflow: ellipsis; }
-    .invoice-line-adjustment-sign { font-weight: 600; margin-right: 0.25rem; }
-    .invoice-line-adjustment-sign.is-charge { color: var(--bs-success, #198754); }
-    .invoice-line-adjustment-sign:not(.is-charge) { color: var(--bs-danger, #dc3545); }
     .invoice-line-adjustment-reason { margin-left: 0.25rem; }
 
     /* "Add allowance/charge" pill under the adjustment stack: its own subgrid over the last three columns so it

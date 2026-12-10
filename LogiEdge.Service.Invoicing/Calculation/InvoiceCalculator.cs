@@ -173,12 +173,19 @@ public static class InvoiceCalculator
         foreach (LineCalculationInput line in input.Lines)
         {
             decimal baseAmount = MoneyMath.Round2(line.Quantity * line.NetUnitPrice);
-            bool requiresPositiveBase = input.Kind == InvoiceKind.Invoice;
 
-            if ((requiresPositiveBase && baseAmount <= 0m) || (!requiresPositiveBase && baseAmount >= 0m))
+            // Invoice: strictly positive base; credit note: strictly negative base; correction: any
+            // non-zero sign (pure additions are all-positive, mirrors of originals with negative
+            // lines are positive — the spec has no sign rule for 384, only arithmetic consistency).
+            if (input.Kind switch
+                {
+                    InvoiceKind.Invoice => baseAmount <= 0m,
+                    InvoiceKind.CreditNote => baseAmount >= 0m,
+                    _ => baseAmount == 0m, // Correction
+                })
                 throw new InvoiceCalculationException(
                     $"Line at position {line.Position}: base amount {baseAmount} has an inconsistent sign for kind '{input.Kind}' " +
-                    "(invoice lines require a positive base, credit note lines a negative base).");
+                    "(invoice lines require a positive base, credit note lines a negative base, correction lines any non-zero base).");
 
             foreach (AdjustmentCalculationInput adjustment in line.Adjustments)
                 ValidateAdjustment(adjustment, $"line at position {line.Position}");

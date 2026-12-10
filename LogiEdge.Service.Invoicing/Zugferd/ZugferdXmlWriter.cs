@@ -8,8 +8,8 @@ using LogiEdge.Service.Invoicing.Data;
 namespace LogiEdge.Service.Invoicing.Zugferd;
 
 /// <summary>
-/// Hand-rolled ZUGFeRD EXTENDED (Factur-X 1.09.2, CII D22B) XML writer for invoices (380) and
-/// credit notes (381). Element order and the profile-subset restrictions follow
+/// Hand-rolled ZUGFeRD EXTENDED (Factur-X 1.09.2, CII D22B) XML writer for invoices (380),
+/// credit notes (381) and correction invoices (384). Element order and the profile-subset restrictions follow
 /// .notes/erechnung/xml-emission-checklist.md; all totals/tax values are taken verbatim from
 /// <see cref="InvoiceCalculationResult"/> — this writer never recomputes money.
 /// </summary>
@@ -62,12 +62,27 @@ public static class ZugferdXmlWriter
 
     private static XElement BuildExchangedDocument(Invoice invoice)
     {
-        bool isCreditNote = invoice.Kind == InvoiceKind.CreditNote;
+        (string Name, string TypeCode) = invoice.Kind switch
+        {
+            InvoiceKind.CreditNote => ("GUTSCHRIFT", "381"),
+            InvoiceKind.Correction => ("RECHNUNGS-KORREKTUR", "384"),
+            _ => ("RECHNUNG", "380"),
+        };
+
         var document = new XElement(RsmNs + "ExchangedDocument",
             new XElement(RamNs + "ID", invoice.Number!),
-            new XElement(RamNs + "Name", isCreditNote ? "GUTSCHRIFT" : "RECHNUNG"),
-            new XElement(RamNs + "TypeCode", isCreditNote ? "381" : "380"),
+            new XElement(RamNs + "Name", Name),
+            new XElement(RamNs + "TypeCode", TypeCode),
             DateElement(invoice.IssuedAtUtc!.Value));
+
+        // Correction reason as a dedicated IncludedNote (BT-22 usage note, SubjectCode AAI),
+        // emitted before the plain notes note. The profile XSD's NoteType sequence is
+        // ContentCode → Content → SubjectCode, so Content comes first (as in the official
+        // examples, e.g. B02_01_Rechnungskorrektur).
+        if (invoice.Kind == InvoiceKind.Correction && !string.IsNullOrWhiteSpace(invoice.CorrectionReason))
+            document.Add(new XElement(RamNs + "IncludedNote",
+                new XElement(RamNs + "Content", invoice.CorrectionReason),
+                new XElement(RamNs + "SubjectCode", "AAI")));
 
         if (!string.IsNullOrWhiteSpace(invoice.Notes))
             document.Add(new XElement(RamNs + "IncludedNote", new XElement(RamNs + "Content", invoice.Notes)));
@@ -250,11 +265,34 @@ public static class ZugferdXmlWriter
 
         settlement.Add(BuildHeaderSummation(invoice, calculation));
 
-        if (invoice.Kind == InvoiceKind.CreditNote && !string.IsNullOrWhiteSpace(invoice.OriginalInvoiceNumber))
-            settlement.Add(new XElement(RamNs + "InvoiceReferencedDocument",
-                new XElement(RamNs + "IssuerAssignedID", invoice.OriginalInvoiceNumber)));
+        if ((invoice.Kind == InvoiceKind.CreditNote || invoice.Kind == InvoiceKind.Correction)
+            && !string.IsNullOrWhiteSpace(invoice.OriginalInvoiceNumber))
+        {
+            var referencedDocument = new XElement(RamNs + "InvoiceReferencedDocument",
+                new XElement(RamNs + "IssuerAssignedID", invoice.OriginalInvoiceNumber));
+
+            // BT-26: issue date of the referenced original invoice, emitted when set (any kind).
+            if (invoice.PrecedingInvoiceIssueDate is { } precedingInvoiceIssueDate)
+                referencedDocument.Add(FormattedIssueDateTimeElement(precedingInvoiceIssueDate));
+
+            settlement.Add(referencedDocument);
+        }
 
         return settlement;
+    }
+
+    /// <summary>
+    /// BT-26 inside InvoiceReferencedDocument: qdt:DateTimeString with format 102 (calendar
+    /// date, CCYYMMDD). The child is in the QualifiedDataType namespace because the profile
+    /// XSD declares elementFormDefault="qualified" (FormattedDateTimeType's local DateTimeString
+    /// belongs to its schema's target namespace) — matching the official examples.
+    /// </summary>
+    private static XElement FormattedIssueDateTimeElement(DateOnly date)
+    {
+        var dateTimeString = new XElement(QdtNs + "DateTimeString", date.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
+        dateTimeString.Add(new XAttribute("format", "102"));
+
+        return new XElement(RamNs + "FormattedIssueDateTime", dateTimeString);
     }
 
     private static XElement BuildPaymentMeans(Invoice invoice)

@@ -24,6 +24,33 @@ public class InvoicePrintTemplateTests
         Assert.DoesNotContain("window.data", script);
     }
 
+    [Fact]
+    public void DefaultInvoiceTemplate_TitleIsThreeWayByKind()
+    {
+        // Pitfall #13: a "Correction" kind must not fall back to the "RECHNUNG" headline.
+        string script = ExtractScriptBlock(DefaultInvoiceTemplate.Html);
+
+        Assert.Contains("var isCorrection = d.kind === \"Correction\";", script);
+        Assert.Contains("var title = isCreditNote ? \"GUTSCHRIFT\" : (isCorrection ? \"RECHNUNGS-KORREKTUR\" : \"RECHNUNG\");", script);
+    }
+
+    [Fact]
+    public void DefaultInvoiceTemplate_CorrectionBlockIsGatedAndTolerantOfMissingFields()
+    {
+        // The correction info block renders only for corrections, and each entry is guarded by a
+        // truthiness check so old injected data / custom templates without the new fields stay safe.
+        string script = ExtractScriptBlock(DefaultInvoiceTemplate.Html);
+
+        Assert.Contains("if (isCorrection) {", script);
+        Assert.Contains("if (d.originalInvoiceNumber)", script);
+        Assert.Contains("if (d.precedingInvoiceIssueDate)", script);
+        Assert.Contains("fmtDateOnly(d.precedingInvoiceIssueDate)", script);
+        Assert.Contains("if (d.correctionReason)", script);
+        Assert.Contains("Original-Rechnungsnummer:", script);
+        Assert.Contains("Ausstellungsdatum der Originalrechnung:", script);
+        Assert.Contains("Korrekturgrund:", script);
+    }
+
     private static string ExtractScriptBlock(string html)
     {
         // The template has exactly one <script> block (the render IIFE).

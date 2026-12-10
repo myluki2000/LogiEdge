@@ -16,8 +16,14 @@ public class CreateInvoiceRequest
 
     public string? OrderReference { get; set; }
 
-    /// <summary>Credit notes only: original invoice number (BT-25).</summary>
+    /// <summary>For credit notes and corrections: the original invoice number (BT-25).</summary>
     public string? OriginalInvoiceNumber { get; set; }
+
+    /// <summary>For corrections: issue date of the referenced original invoice (BT-26); emitted when set.</summary>
+    public DateOnly? PrecedingInvoiceIssueDate { get; set; }
+
+    /// <summary>For corrections: reason for the correction (required at issue); emitted as an IncludedNote with SubjectCode AAI.</summary>
+    public string? CorrectionReason { get; set; }
 
     // --- Ad-hoc buyer fields (only used when CustomerId is null) -------------
 
@@ -47,6 +53,10 @@ public class UpdateInvoiceRequest
 
     public string? OrderReference { get; set; }
     public string? OriginalInvoiceNumber { get; set; }
+    /// <summary>For corrections: issue date of the referenced original invoice (BT-26); emitted when set.</summary>
+    public DateOnly? PrecedingInvoiceIssueDate { get; set; }
+    /// <summary>For corrections: reason for the correction (required at issue); emitted as an IncludedNote with SubjectCode AAI.</summary>
+    public string? CorrectionReason { get; set; }
     /// <summary>Delivery/performance date (Leistungsdatum); optional on drafts, required before issuing — emitted as the actual delivery date (BT-72).</summary>
     public DateOnly? PerformanceDate { get; set; }
     public string? Notes { get; set; }

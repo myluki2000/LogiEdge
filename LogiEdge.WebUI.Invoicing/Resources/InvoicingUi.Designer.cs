@@ -185,15 +185,6 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to the base (English) value of &quot;AdjustmentSummaryFormat&quot;.
-        /// </summary>
-        public static string AdjustmentSummaryFormat {
-            get {
-                return ResourceManager.GetString("AdjustmentSummaryFormat", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to the base (English) value of &quot;AdjustmentVatSuffix&quot;.
         /// </summary>
         public static string AdjustmentVatSuffix {
@@ -536,6 +527,33 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;CorrectionReasonDisplayLabel&quot;.
+        /// </summary>
+        public static string CorrectionReasonDisplayLabel {
+            get {
+                return ResourceManager.GetString("CorrectionReasonDisplayLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;CorrectionReasonLabel&quot;.
+        /// </summary>
+        public static string CorrectionReasonLabel {
+            get {
+                return ResourceManager.GetString("CorrectionReasonLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;CorrectionReasonPlaceholder&quot;.
+        /// </summary>
+        public static string CorrectionReasonPlaceholder {
+            get {
+                return ResourceManager.GetString("CorrectionReasonPlaceholder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to the base (English) value of &quot;CountryIsoLabel&quot;.
         /// </summary>
         public static string CountryIsoLabel {
@@ -550,6 +568,15 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         public static string CountryResolveFailedFeedback {
             get {
                 return ResourceManager.GetString("CountryResolveFailedFeedback", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;CreateCorrectionButton&quot;.
+        /// </summary>
+        public static string CreateCorrectionButton {
+            get {
+                return ResourceManager.GetString("CreateCorrectionButton", resourceCulture);
             }
         }
         
@@ -1135,6 +1162,15 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         public static string KindColumnHeader {
             get {
                 return ResourceManager.GetString("KindColumnHeader", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;KindCorrection&quot;.
+        /// </summary>
+        public static string KindCorrection {
+            get {
+                return ResourceManager.GetString("KindCorrection", resourceCulture);
             }
         }
         
@@ -1927,6 +1963,24 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         public static string PositionsCardHeader {
             get {
                 return ResourceManager.GetString("PositionsCardHeader", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;PrecedingInvoiceIssueDateDisplayLabel&quot;.
+        /// </summary>
+        public static string PrecedingInvoiceIssueDateDisplayLabel {
+            get {
+                return ResourceManager.GetString("PrecedingInvoiceIssueDateDisplayLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;PrecedingInvoiceIssueDateLabel&quot;.
+        /// </summary>
+        public static string PrecedingInvoiceIssueDateLabel {
+            get {
+                return ResourceManager.GetString("PrecedingInvoiceIssueDateLabel", resourceCulture);
             }
         }
         

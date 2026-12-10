@@ -11,7 +11,7 @@ namespace LogiEdge.Service.Invoicing.Services;
 /// </summary>
 public class InvoicePrintModel : IDocumentGeneratorInput
 {
-    /// <summary>"Invoice" or "CreditNote".</summary>
+    /// <summary>"Invoice", "CreditNote" or "Correction".</summary>
     public string Kind { get; set; } = "Invoice";
     public string? Number { get; set; }
     public DateTime? IssueDate { get; set; }
@@ -19,6 +19,13 @@ public class InvoicePrintModel : IDocumentGeneratorInput
     public DateOnly PerformanceDate { get; set; }
     public string? OrderReference { get; set; }
     public string Currency { get; set; } = "EUR";
+
+    /// <summary>For credit notes and corrections: the original invoice number (BT-25); rendered in the correction info block (corrections only) when set.</summary>
+    public string? OriginalInvoiceNumber { get; set; }
+    /// <summary>For corrections: issue date of the referenced original invoice (BT-26); rendered in the correction info block when set.</summary>
+    public DateOnly? PrecedingInvoiceIssueDate { get; set; }
+    /// <summary>For corrections: reason for the correction; rendered in the correction info block when set.</summary>
+    public string? CorrectionReason { get; set; }
 
     public PrintParty Seller { get; set; } = new();
     public PrintParty Buyer { get; set; } = new();
@@ -70,7 +77,9 @@ public class PrintAdjustment
     public decimal? Percent { get; set; }
     public string Reason { get; set; }
 
-    /// <summary>Signed computed amount (line-level only in the default template).</summary>
+    /// <summary>Signed contribution to the line's tax basis (negative = allowance, positive =
+    /// charge — the display-space value, unlike the CII emission's ActualAmount). Line-level only
+    /// in the default template.</summary>
     public decimal? ComputedAmount { get; set; }
 }
 

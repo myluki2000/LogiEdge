@@ -28,8 +28,20 @@ public class Invoice
     /// <summary>Buyer order reference (BT-92), EXTENDED profile.</summary>
     public string? OrderReference { get; set; }
 
-    /// <summary>For credit notes: the original invoice number (emitted as InvoiceReferencedDocument, BT-25).</summary>
+    /// <summary>For credit notes and corrections: the original invoice number (emitted as InvoiceReferencedDocument/IssuerAssignedID, BT-25).</summary>
     [MaxLength(64)] public string? OriginalInvoiceNumber { get; set; }
+
+    /// <summary>
+    /// For corrections (and optionally credit notes): issue date of the referenced original invoice;
+    /// emitted as InvoiceReferencedDocument/FormattedIssueDateTime (BT-26) when set.
+    /// </summary>
+    public DateOnly? PrecedingInvoiceIssueDate { get; set; }
+
+    /// <summary>
+    /// For corrections: reason for the correction (required at issue); emitted as a dedicated
+    /// IncludedNote with SubjectCode AAI (BT-22 usage note) before the plain notes note.
+    /// </summary>
+    [MaxLength(500)] public string? CorrectionReason { get; set; }
 
     /// <summary>
     /// Service/performance date (Leistungsdatum) — emitted as the actual delivery date (BT-72).

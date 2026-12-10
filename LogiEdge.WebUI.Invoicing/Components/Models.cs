@@ -249,9 +249,13 @@ namespace LogiEdge.WebUI.Invoicing.Components
             _ => "text-bg-light",
         };
 
-        /// <summary>Localized display name for an invoice kind (resource keys KindInvoice/KindCreditNote).</summary>
-        public static string KindLabel(IStringLocalizer<InvoicingUi> localizer, InvoiceKind kind) =>
-            kind == InvoiceKind.CreditNote ? localizer["KindCreditNote"] : localizer["KindInvoice"];
+        /// <summary>Localized display name for an invoice kind (resource keys KindInvoice/KindCreditNote/KindCorrection).</summary>
+        public static string KindLabel(IStringLocalizer<InvoicingUi> localizer, InvoiceKind kind) => kind switch
+        {
+            InvoiceKind.CreditNote => localizer["KindCreditNote"],
+            InvoiceKind.Correction => localizer["KindCorrection"],
+            _ => localizer["KindInvoice"],
+        };
 
         /// <summary>Localized display name for an invoice status (resource keys StatusDraft/StatusIssued/StatusVoided).</summary>
         public static string StatusLabel(IStringLocalizer<InvoicingUi> localizer, InvoiceStatus status) => status switch
