@@ -13,12 +13,10 @@ public class BuildingBlockAdjustment
     /// <summary>Display name in the building-block picker.</summary>
     [MaxLength(256)] public required string Name { get; set; }
 
-    public AdjustmentType Type { get; set; } = AdjustmentType.Allowance;
-
-    /// <summary>Absolute amount (positive magnitude). XOR with Percent.</summary>
+    /// <summary>Signed amount (positive = charge, negative = allowance). XOR with Percent.</summary>
     public decimal? Amount { get; set; }
 
-    /// <summary>Percentage. XOR with Amount.</summary>
+    /// <summary>Signed percentage (positive = charge, negative = allowance). XOR with Amount.</summary>
     public decimal? Percent { get; set; }
 
     /// <summary>Reason text emitted into the CII on insertion.</summary>

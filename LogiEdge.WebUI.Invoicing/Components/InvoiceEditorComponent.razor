@@ -202,7 +202,7 @@
                         @for (int adjustmentIndex = 0; adjustmentIndex < line.Adjustments.Count; adjustmentIndex++)
                         {
                             InvoiceAdjustmentEditModel adjustment = line.Adjustments[adjustmentIndex];
-                            bool isCharge = adjustment.Type == AdjustmentType.Charge;
+                            bool isCharge = adjustment.IsCharge;
                             // Subgrid of the summary row: label spanning the VAT + category slots, signed value under the net amount, trash in the actions slot.
                             <div class="invoice-line-adjustment">
                                 <span class="invoice-line-adjustment-label" title="@AdjustmentSummaryTitle(adjustment)">
@@ -504,7 +504,6 @@
         InvoiceAdjustmentEditModel model = new()
         {
             Key = adjustment.Id,
-            Type = adjustment.Type,
             Amount = adjustment.Amount,
             Percent = adjustment.Percent,
             Reason = adjustment.Reason,
@@ -552,7 +551,7 @@
 
         try
         {
-            _calculationResult = InvoiceCalculator.Calculate(InvoiceCalculationMapper.ToCalculationInput(BuildEntityForCalculation()));
+            _calculationResult = InvoiceCalculator.Calculate(InvoiceCalculationMapper.ToCalculationInput(BuildInvoiceDto()));
             _calculationError = null;
             _errorLinePosition = null;
         }
@@ -567,9 +566,11 @@
         }
     }
 
-    private LogiEdge.Service.Invoicing.Data.Invoice BuildEntityForCalculation()
+    /// <summary>Snapshot of the current editor state as a DTO for the live-totals calculation.
+    /// Address placeholders satisfy the DTO's required properties, which the calculation never reads.</summary>
+    private InvoiceDto BuildInvoiceDto()
     {
-        LogiEdge.Service.Invoicing.Data.Invoice entity = new()
+        return new InvoiceDto
         {
             Id = Guid.NewGuid(), // arbitrary: the mapper never persists it
             Kind = Invoice.Kind,
@@ -585,44 +586,40 @@
             SellerZipCode = " ",
             SellerCity = " ",
             SellerCountryCode = " ",
-        };
-
-        entity.Lines = _lines
-            .Select((line, index) => new InvoiceLine
-            {
-                Id = line.Key,
-                Position = index + 1,
-                Description = line.Description,
-                Detail = line.Detail,
-                Quantity = line.Quantity,
-                UnitCode = line.UnitCode,
-                NetUnitPrice = line.NetUnitPrice,
-                VatRate = line.VatRate,
-                VatCategory = line.VatCategory,
-                Adjustments = line.Adjustments
-                    .Select(adjustment => new InvoiceAdjustment
+            Lines = _lines
+                .Select((line, index) => new InvoiceLineDto
+                {
+                    Id = line.Key,
+                    Position = index + 1,
+                    Description = line.Description,
+                    Detail = line.Detail,
+                    Quantity = line.Quantity,
+                    UnitCode = line.UnitCode,
+                    NetUnitPrice = line.NetUnitPrice,
+                    VatRate = line.VatRate,
+                    VatCategory = line.VatCategory,
+                })
+                .ToList(),
+            // Flat DTO shape: line adjustments carry their LineId, document adjustments leave it null.
+            Adjustments = _lines
+                .SelectMany(line => line.Adjustments
+                    .Select(adjustment => new InvoiceAdjustmentDto
                     {
-                        Type = adjustment.Type,
+                        LineId = line.Key,
                         Amount = adjustment.Amount,
                         Percent = adjustment.Percent,
                         Reason = adjustment.Reason,
-                    })
-                    .ToList(),
-            })
-            .ToList();
-
-        entity.Adjustments = _documentAdjustments
-            .Select(adjustment => new InvoiceAdjustment
-            {
-                Type = adjustment.Type,
-                Amount = adjustment.Amount,
-                Percent = adjustment.Percent,
-                Reason = adjustment.Reason,
-                VatRate = adjustment.VatRate,
-            })
-            .ToList();
-
-        return entity;
+                    }))
+                .Concat(_documentAdjustments
+                    .Select(adjustment => new InvoiceAdjustmentDto
+                    {
+                        Amount = adjustment.Amount,
+                        Percent = adjustment.Percent,
+                        Reason = adjustment.Reason,
+                        VatRate = adjustment.VatRate,
+                    }))
+                .ToList(),
+        };
     }
 
     // --- Lines -----------------------------------------------------------------
@@ -665,7 +662,6 @@
             Adjustments = line.Adjustments
                 .Select(adjustment => new InvoiceAdjustmentEditModel
                 {
-                    Type = adjustment.Type,
                     Amount = adjustment.Amount,
                     Percent = adjustment.Percent,
                     Reason = adjustment.Reason,
@@ -801,12 +797,13 @@
     /// </summary>
     private string AdjustmentSummaryLabel(InvoiceAdjustmentEditModel adjustment)
     {
+        bool isCharge = adjustment.IsCharge;
         string basis = adjustment.Amount is not null
             ? L["AbsSuffix"]
             : adjustment.Percent is { } percent
                 ? L["PercentFormat", InvoiceUiHelpers.FormatNumber(percent, "0.##", CultureState.CurrentUICulture)]
                 : "";
-        string label = L["AdjustmentSummaryFormat", adjustment.Type.ToString(), basis];
+        string label = L["AdjustmentSummaryFormat", InvoiceUiHelpers.AdjustmentTypeLabel(L, isCharge), basis];
         if (adjustment.VatRate is { } vatRate && adjustment.Amount is not null)
             label += L["AdjustmentVatSuffix", InvoiceUiHelpers.FormatNumber(vatRate, "0.##", CultureState.CurrentUICulture)];
         return label + ":";
@@ -823,8 +820,8 @@
 
     /// <summary>
     /// Signed display value for one line adjustment in the collapsed summary, formatted like the rest of
-    /// the editor (InvoiceUiHelpers.FormatAmount). Fixed amounts show the user-entered positive magnitude;
-    /// percent adjustments show the engine's computed effect — Round2(signed base × p/100) with base =
+    /// the editor (InvoiceUiHelpers.FormatAmount). Fixed amounts show the absolute stored amount (the sign picks
+    /// the prefix); percent adjustments show the engine's computed effect — Round2(signed base × p/100) with base =
     /// Round2(qty × price), exactly as InvoiceCalculator applies it (Contracts.cs) — taken from the live
     /// calculation result, so multiple percent adjustments on one base each show their own effect. While
     /// the engine reports an error (e.g. zero price) no line result exists and only "p %" is shown. The
@@ -834,11 +831,12 @@
     /// </summary>
     private string AdjustmentSummaryValue(InvoiceLineEditModel line, int adjustmentIndex, InvoiceAdjustmentEditModel adjustment)
     {
+        bool isCharge = adjustment.IsCharge;
         decimal? magnitude = null;
 
         if (adjustment.Amount is { } amount)
         {
-            magnitude = amount; // positive user-entered magnitude; the engine signs it with docSign
+            magnitude = Math.Abs(amount); // signed user-entered value; the sign picks the prefix below
         }
         else if (LineAdjustmentResult(line, adjustmentIndex) is { } result)
         {
@@ -850,7 +848,7 @@
                 ? L["PercentFormat", InvoiceUiHelpers.FormatNumber(percent, "0.##", CultureState.CurrentUICulture)]
                 : "—";
 
-        return $"{(adjustment.Type == AdjustmentType.Charge ? "+" : "−")}{InvoiceUiHelpers.FormatAmount(value, Invoice.Currency, CultureState.CurrentUICulture)}";
+        return $"{(isCharge ? "+" : "−")}{InvoiceUiHelpers.FormatAmount(value, Invoice.Currency, CultureState.CurrentUICulture)}";
     }
 
     /// <summary>Engine result for one line adjustment (the mapper preserves order within a line); null while the engine reports an error.</summary>
@@ -973,7 +971,6 @@
 
     private static AdjustmentValueDto ToAdjustmentValueDto(InvoiceAdjustmentEditModel adjustment) => new()
     {
-        Type = adjustment.Type,
         Amount = adjustment.Amount,
         Percent = adjustment.Percent,
         Reason = adjustment.Reason,

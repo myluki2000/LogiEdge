@@ -82,19 +82,6 @@ public class ValidationTests
     }
 
     [Fact]
-    public void Adjustment_WithNegativeAmount_Throws()
-    {
-        InvoiceCalculationInput input = CalculationTestHelpers.Invoice(
-            CalculationTestHelpers.Line(1, 1m, 10.00m, 19m, VatCategory.Standard,
-                CalculationTestHelpers.Allowance(amount: -5.00m)));
-
-        InvoiceCalculationException exception = Assert.Throws<InvoiceCalculationException>(
-            () => InvoiceCalculator.Calculate(input));
-
-        Assert.Contains("non-positive amount", exception.Message);
-    }
-
-    [Fact]
     public void Adjustment_WithZeroAmount_Throws()
     {
         InvoiceCalculationInput input = CalculationTestHelpers.Invoice(
@@ -104,21 +91,7 @@ public class ValidationTests
         InvoiceCalculationException exception = Assert.Throws<InvoiceCalculationException>(
             () => InvoiceCalculator.Calculate(input));
 
-        Assert.Contains("non-positive amount", exception.Message);
-    }
-
-    [Fact]
-    public void Adjustment_WithNegativePercent_Throws()
-    {
-        InvoiceCalculationInput input = new(
-            InvoiceKind.Invoice, "EUR", 0m,
-            new[] { CalculationTestHelpers.Line(1, 1m, 10.00m, 19m) },
-            new[] { CalculationTestHelpers.Allowance(percent: -10m) });
-
-        InvoiceCalculationException exception = Assert.Throws<InvoiceCalculationException>(
-            () => InvoiceCalculator.Calculate(input));
-
-        Assert.Contains("non-positive percent", exception.Message);
+        Assert.Contains("zero amount", exception.Message);
     }
 
     [Fact]
@@ -132,7 +105,47 @@ public class ValidationTests
         InvoiceCalculationException exception = Assert.Throws<InvoiceCalculationException>(
             () => InvoiceCalculator.Calculate(input));
 
-        Assert.Contains("non-positive percent", exception.Message);
+        Assert.Contains("zero percent", exception.Message);
+    }
+
+    [Fact]
+    public void LineAdjustment_WithNegativeAmount_IsValidAndReducesTheLineNet()
+    {
+        // Negative = allowance: the stored sign carries the kind, so the contribution subtracts
+        // from the line base (what the old Allowance type produced for a positive magnitude).
+        InvoiceCalculationInput input = CalculationTestHelpers.Invoice(
+            CalculationTestHelpers.Line(1, 1m, 10.00m, 19m, VatCategory.Standard,
+                new AdjustmentCalculationInput(Amount: -5.00m, Percent: null, Reason: "Rabatt", VatRate: null)));
+
+        InvoiceCalculationResult result = InvoiceCalculator.Calculate(input);
+
+        CalculationTestHelpers.AssertTotalsIdentity(result);
+        LineCalculationResult line = Assert.Single(result.Lines);
+        Assert.Equal(5.00m, line.NetAmount);
+        AdjustmentResult adjustment = Assert.Single(line.Adjustments);
+        Assert.False(adjustment.IsCharge);
+        Assert.Equal(5.00m, adjustment.ActualAmount); // emitted magnitude, kind carried by the indicator
+        Assert.Equal(-5.00m, adjustment.ContributionToTaxBasis);
+    }
+
+    [Fact]
+    public void CreditNoteLine_WithPositivePercent_BehavesAsACharge()
+    {
+        // Positive percent on a credit-note line: indicator true, emitted ActualAmount takes
+        // the document sign (negative), the contribution stays signed with the negative line base.
+        InvoiceCalculationInput input = CalculationTestHelpers.CreditNote(
+            CalculationTestHelpers.Line(1, -1m, 10.00m, 19m, VatCategory.Standard,
+                CalculationTestHelpers.Charge(percent: 10m, reason: "Zuschlag")));
+
+        InvoiceCalculationResult result = InvoiceCalculator.Calculate(input);
+
+        CalculationTestHelpers.AssertTotalsIdentity(result);
+        LineCalculationResult line = Assert.Single(result.Lines);
+        Assert.Equal(-11.00m, line.NetAmount);
+        AdjustmentResult adjustment = Assert.Single(line.Adjustments);
+        Assert.True(adjustment.IsCharge);
+        Assert.Equal(-1.00m, adjustment.ActualAmount);
+        Assert.Equal(-1.00m, adjustment.ContributionToTaxBasis);
     }
 
     [Fact]

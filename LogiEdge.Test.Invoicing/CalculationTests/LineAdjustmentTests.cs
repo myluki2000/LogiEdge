@@ -31,7 +31,7 @@ public class LineAdjustmentTests
         Assert.Equal(90.04m, l1.NetAmount);
         var l1Adj = Assert.Single(l1.Adjustments);
         Assert.False(l1Adj.IsCharge);
-        Assert.Equal(10m, l1Adj.Percent);
+        Assert.Equal(-10m, l1Adj.Percent); // stored signed: negative = allowance
         Assert.Equal(10.01m, l1Adj.ActualAmount);      // Round2(10.005), half away from zero
         Assert.Equal(-10.01m, l1Adj.ContributionToTaxBasis);
 

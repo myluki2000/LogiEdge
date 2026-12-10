@@ -15,8 +15,8 @@
   <data name="AddLineAdjustmentFromBlocksModalTitle" xml:space="preserve"><value>Add line adjustment (position {0}) from building blocks</value><comment>editor line adjustments blocks modal title ({0}=position number)</comment></data>
   <data name="AddLineButton" xml:space="preserve"><value>+ Add line</value><comment>editor Lines card header button</comment></data>
   <data name="AddPositionFromBlocksModalTitle" xml:space="preserve"><value>Add position from building blocks</value><comment>editor position blocks modal title</comment></data>
-  <data name="AdjAllowance" xml:space="preserve"><value>Allowance</value><comment>adjustment type select/badge (AdjustmentType.Allowance)</comment></data>
-  <data name="AdjCharge" xml:space="preserve"><value>Charge</value><comment>adjustment type select/badge (AdjustmentType.Charge)</comment></data>
+  <data name="AdjAllowance" xml:space="preserve"><value>Allowance</value><comment>allowance label/badge, derived from a negative stored adjustment value</comment></data>
+  <data name="AdjCharge" xml:space="preserve"><value>Charge</value><comment>charge label/badge, derived from a positive stored adjustment value</comment></data>
   <data name="AdjustmentInsertedFeedback" xml:space="preserve"><value>Adjustment inserted from building block.</value><comment>editor success feedback after inserting a block adjustment</comment></data>
   <data name="AdjustmentSummaryFormat" xml:space="preserve"><value>{0} ({1})</value><comment>editor adjustment summary label: type (basis) — distinct from option format</comment></data>
   <data name="AdjustmentVatSuffix" xml:space="preserve"><value> · VAT {0} %</value><comment>editor adjustment summary VAT suffix (leading space + middle dot kept)</comment></data>
@@ -100,7 +100,7 @@
   <data name="EditDetailModalTitle" xml:space="preserve"><value>Edit detail</value><comment>editor line detail modal title (no specific line)</comment></data>
   <data name="EditDetailPositionModalTitle" xml:space="preserve"><value>Edit detail (position {0})</value><comment>editor line detail modal title ({0}=line position number)</comment></data>
   <data name="EmbeddedAdjustmentReasonValidation" xml:space="preserve"><value>Every embedded adjustment needs a reason.</value><comment>BuildingBlocksPage position modal validation</comment></data>
-  <data name="EmbeddedAdjustmentValueValidation" xml:space="preserve"><value>Embedded adjustment values must be greater than zero.</value><comment>BuildingBlocksPage position modal validation</comment></data>
+  <data name="EmbeddedAdjustmentValueValidation" xml:space="preserve"><value>Embedded adjustment values must not be zero.</value><comment>BuildingBlocksPage position modal validation (signed values: negative = allowance)</comment></data>
   <data name="EmbeddedCountSuffix" xml:space="preserve"><value>{0} embedded</value><comment>BuildingBlocksPage positions table adjustments column</comment></data>
   <data name="EmbeddedLineAdjustmentsHeading" xml:space="preserve"><value>Embedded line adjustments</value><comment>BuildingBlocksPage position modal section heading</comment></data>
   <data name="GenerateIssueButton" xml:space="preserve"><value>Generate &amp; issue</value><comment>InvoicePage header action</comment></data>
@@ -270,7 +270,7 @@
   <data name="UnknownCustomerScopeLabel" xml:space="preserve"><value>unknown customer</value><comment>BuildingBlocksPage scope badge fallback (lowercase kept)</comment></data>
   <data name="UntitledInvoicePlaceholder" xml:space="preserve"><value>Untitled invoice</value><comment>InvoicePage title input placeholder</comment></data>
   <data name="ValueLabel" xml:space="preserve"><value>Value</value><comment>shared: value label/header (merge modal, blocks tables, picker)</comment></data>
-  <data name="ValuePositiveValidation" xml:space="preserve"><value>The value must be greater than zero (enter the positive magnitude).</value><comment>BuildingBlocksPage adjustment modal validation</comment></data>
+  <data name="ValuePositiveValidation" xml:space="preserve"><value>The value must not be zero (a negative value is an allowance).</value><comment>BuildingBlocksPage adjustment modal validation (signed values: negative = allowance)</comment></data>
   <data name="VatCalculatedRowLabel" xml:space="preserve"><value>→ VAT</value><comment>totals panel calculated-VAT row label</comment></data>
   <data name="VatCategoryExemptLabel" xml:space="preserve"><value>Exempt (E)</value><comment>shared: VAT category option (editor, blocks modal)</comment></data>
   <data name="VatCategoryExportLabel" xml:space="preserve"><value>Export (G)</value><comment>shared: VAT category option (editor, blocks modal)</comment></data>

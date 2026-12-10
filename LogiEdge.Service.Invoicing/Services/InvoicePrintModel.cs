@@ -65,8 +65,7 @@ public class PrintLine
 
 public class PrintAdjustment
 {
-    /// <summary>"Allowance" or "Charge".</summary>
-    public string Type { get; set; }
+    /// <summary>Signed amount (positive = charge, negative = allowance). XOR Percent; templates derive the label from the sign.</summary>
     public decimal? Amount { get; set; }
     public decimal? Percent { get; set; }
     public string Reason { get; set; }

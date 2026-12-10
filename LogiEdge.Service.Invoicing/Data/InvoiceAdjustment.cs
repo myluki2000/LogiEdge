@@ -4,9 +4,10 @@ namespace LogiEdge.Service.Invoicing.Data;
 
 /// <summary>
 /// A trade allowance or charge (discount/surcharge) on a line or at document level.
-/// Amount and Percent are mutually exclusive (exactly one must be set). Both are stored
-/// as positive magnitudes; the calculation engine applies signs per adjustment type and
-/// document kind (see Calculation/Contracts.cs for the full sign convention).
+/// Amount and Percent are mutually exclusive (exactly one must be set, non-zero). Both are
+/// stored signed: positive = charge (Zuschlag), negative = allowance (Rabatt); the calculation
+/// engine combines them with the document kind's sign (see Calculation/Contracts.cs for the
+/// full sign convention).
 /// </summary>
 public class InvoiceAdjustment
 {
@@ -16,12 +17,10 @@ public class InvoiceAdjustment
     /// <summary>Target line; null for document-level adjustments (level is derivable from this).</summary>
     public Guid? LineId { get; set; }
 
-    public AdjustmentType Type { get; set; } = AdjustmentType.Allowance;
-
-    /// <summary>Absolute amount (positive magnitude). XOR with Percent.</summary>
+    /// <summary>Signed amount (positive = charge, negative = allowance). XOR with Percent.</summary>
     public decimal? Amount { get; set; }
 
-    /// <summary>Percentage (e.g. 10 for 10 %). XOR with Amount.</summary>
+    /// <summary>Signed percentage (e.g. 10 for +10 %, -10 for -10 %). XOR with Amount.</summary>
     public decimal? Percent { get; set; }
 
     /// <summary>Reason text (BT-112/BT-135), emitted as CII Reason.</summary>

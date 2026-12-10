@@ -125,11 +125,11 @@ public class InvoiceServiceTests : IAsyncLifetime
                     Quantity = 2m,
                     NetUnitPrice = 100m,
                     VatRate = 19m,
-                    Adjustments = [new() { Percent = 10m, Reason = "Rabatt" }],
+                    Adjustments = [new() { Percent = -10m, Reason = "Rabatt" }],
                 },
                 new() { Id = Guid.NewGuid(), Description = "Zeile B", NetUnitPrice = 50m, VatRate = 7m },
             ],
-            DocumentAdjustments = [new() { Type = AdjustmentType.Charge, Amount = 5m, Reason = "Verpackung", VatRate = 19m }],
+            DocumentAdjustments = [new() { Amount = 5m, Reason = "Verpackung", VatRate = 19m }],
         });
 
         Assert.Equal(["Zeile A", "Zeile B"], updated.Lines.Select(l => l.Description));
@@ -266,11 +266,11 @@ public class InvoiceServiceTests : IAsyncLifetime
                     Quantity = 2m,
                     NetUnitPrice = 100m,
                     VatRate = 19m,
-                    Adjustments = [new() { Percent = 10m, Reason = "Rabatt" }],
+                    Adjustments = [new() { Percent = -10m, Reason = "Rabatt" }],
                 },
                 new() { Id = Guid.NewGuid(), Description = "Zeile B", NetUnitPrice = 50m, VatRate = 19m },
             ],
-            DocumentAdjustments = [new() { Amount = 5m, Reason = "Skonto" }],
+            DocumentAdjustments = [new() { Amount = -5m, Reason = "Skonto" }],
         });
 
         await invoices.DeleteAsync(created.Id);
@@ -333,8 +333,8 @@ public class InvoiceServiceTests : IAsyncLifetime
             VatRate = 19m,
             Adjustments =
             [
-                new() { Type = AdjustmentType.Allowance, Percent = 10m, Reason = "Rabatt" },
-                new() { Type = AdjustmentType.Charge, Amount = 3m, Reason = "Zuschlag" },
+                new() { Percent = -10m, Reason = "Rabatt" },
+                new() { Amount = 3m, Reason = "Zuschlag" },
             ],
         });
 
@@ -377,8 +377,7 @@ public class InvoiceServiceTests : IAsyncLifetime
         BuildingBlockAdjustmentDto block = await blocks.CreateAdjustmentAsync(new BuildingBlockAdjustmentRequest
         {
             Name = "Sonder-Rabatt 10 %",
-            Type = AdjustmentType.Allowance,
-            Percent = 10m,
+            Percent = -10m,
             Reason = "Sonderrabatt",
             VatRate = 19m,
         });
@@ -398,7 +397,7 @@ public class InvoiceServiceTests : IAsyncLifetime
         InvoiceDto withDocumentAdjustment = await invoices.InsertAdjustmentFromBlockAsync(created.Id, block.Id);
         InvoiceAdjustmentDto documentAdjustment = Assert.Single(withDocumentAdjustment.Adjustments);
         Assert.Null(documentAdjustment.LineId);
-        Assert.Equal(10m, documentAdjustment.Percent);
+        Assert.Equal(-10m, documentAdjustment.Percent);
         Assert.Equal(19m, documentAdjustment.VatRate);
 
         InvoiceDto withLineAdjustment = await invoices.InsertAdjustmentFromBlockAsync(created.Id, block.Id, withLine.Lines[0].Id);
@@ -422,7 +421,7 @@ public class InvoiceServiceTests : IAsyncLifetime
 
         BuildingBlockAdjustmentDto? reloadedBlock = await blocks.GetAdjustmentAsync(block.Id);
         Assert.NotNull(reloadedBlock);
-        Assert.Equal(10m, reloadedBlock!.Percent);
+        Assert.Equal(-10m, reloadedBlock!.Percent);
         Assert.Equal("Sonderrabatt", reloadedBlock.Reason);
     }
 

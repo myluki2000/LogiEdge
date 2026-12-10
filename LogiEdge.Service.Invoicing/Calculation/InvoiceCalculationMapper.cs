@@ -1,13 +1,14 @@
 using LogiEdge.Service.Invoicing.Data;
+using LogiEdge.Service.Invoicing.Dto;
 using LogiEdge.Service.Invoicing.Services;
 
 namespace LogiEdge.Service.Invoicing.Calculation;
 
 /// <summary>
-/// Shared mapping from the invoice entity to the pure calculation engine input (and to the
-/// print model for PDF rendering). Used by the issue pipeline and by the UI for live totals.
+/// Shared mapping from the invoice entity (issue pipeline) or invoice DTO (UI for live totals)
+/// to the pure calculation engine input (and to the print model for PDF rendering).
 /// Lines are always ordered by Position, which keeps engine result indices aligned with the
-/// entity's line order.
+/// source's line order.
 /// </summary>
 public static class InvoiceCalculationMapper
 {
@@ -21,12 +22,43 @@ public static class InvoiceCalculationMapper
                 line.NetUnitPrice,
                 line.VatRate,
                 line.VatCategory,
-                line.Adjustments.Select(adj => ToAdjustmentInput(adj, null)).ToList()))
+                line.Adjustments.Select(adj => ToAdjustmentInput(adj.Amount, adj.Percent, adj.Reason, null)).ToList()))
             .ToList();
 
         List<AdjustmentCalculationInput> documentAdjustments = invoice.Adjustments
             .Where(a => a.LineId is null)
-            .Select(adj => ToAdjustmentInput(adj, adj.VatRate))
+            .Select(adj => ToAdjustmentInput(adj.Amount, adj.Percent, adj.Reason, adj.VatRate))
+            .ToList();
+
+        return new InvoiceCalculationInput(
+            invoice.Kind,
+            invoice.Currency,
+            invoice.PrepaidAmount,
+            lines,
+            documentAdjustments);
+    }
+
+    /// <summary>Maps a loaded invoice DTO (UI live totals) to the engine input. Line adjustments
+    /// are matched to their line via LineId, mirroring the entity graph's nesting.</summary>
+    public static InvoiceCalculationInput ToCalculationInput(InvoiceDto invoice)
+    {
+        List<LineCalculationInput> lines = invoice.Lines
+            .OrderBy(line => line.Position)
+            .Select(line => new LineCalculationInput(
+                line.Position,
+                line.Quantity,
+                line.NetUnitPrice,
+                line.VatRate,
+                line.VatCategory,
+                invoice.Adjustments
+                    .Where(adj => adj.LineId == line.Id)
+                    .Select(adj => ToAdjustmentInput(adj.Amount, adj.Percent, adj.Reason, null))
+                    .ToList()))
+            .ToList();
+
+        List<AdjustmentCalculationInput> documentAdjustments = invoice.Adjustments
+            .Where(a => a.LineId is null)
+            .Select(adj => ToAdjustmentInput(adj.Amount, adj.Percent, adj.Reason, adj.VatRate))
             .ToList();
 
         return new InvoiceCalculationInput(
@@ -93,7 +125,6 @@ public static class InvoiceCalculationMapper
                     Adjustments = line.Adjustments
                         .Select((adj, index) => new PrintAdjustment
                         {
-                            Type = adj.Type.ToString(),
                             Amount = adj.Amount,
                             Percent = adj.Percent,
                             Reason = adj.Reason,
@@ -107,7 +138,6 @@ public static class InvoiceCalculationMapper
                 .Where(a => a.LineId is null)
                 .Select(a => new PrintAdjustment
                 {
-                    Type = a.Type.ToString(),
                     Amount = a.Amount,
                     Percent = a.Percent,
                     Reason = a.Reason,
@@ -142,14 +172,9 @@ public static class InvoiceCalculationMapper
 
     /// <summary>
     /// The engine only uses the VAT rate for document-level absolute adjustments (category
-    /// attribution), so each call site passes it explicitly: null in the line loop, the entity's
-    /// VatRate in the document loop.
+    /// attribution), so each call site passes it explicitly: null in the line loop, the
+    /// adjustment's VatRate in the document loop.
     /// </summary>
-    private static AdjustmentCalculationInput ToAdjustmentInput(InvoiceAdjustment adjustment, decimal? vatRate) =>
-        new(
-            adjustment.Type == AdjustmentType.Charge,
-            adjustment.Amount,
-            adjustment.Percent,
-            adjustment.Reason,
-            vatRate);
+    private static AdjustmentCalculationInput ToAdjustmentInput(decimal? amount, decimal? percent, string reason, decimal? vatRate) =>
+        new(amount, percent, reason, vatRate);
 }

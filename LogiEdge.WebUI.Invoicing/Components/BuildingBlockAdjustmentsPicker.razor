@@ -22,7 +22,7 @@ else
             {
                 <tr>
                     <td>@block.Name</td>
-                    <td>@InvoiceUiHelpers.AdjustmentTypeLabel(L, block.Type)</td>
+                    <td>@InvoiceUiHelpers.AdjustmentTypeLabel(L, block.IsCharge)</td>
                     <td class="font-monospace small">@(block.Amount is { } amount ? L["AmountAbsFormat", InvoiceUiHelpers.FormatNumber(amount, "0.##", CultureState.CurrentUICulture)] : L["PercentFormat", InvoiceUiHelpers.FormatNumber(block.Percent!.Value, "0.##", CultureState.CurrentUICulture)])</td>
                     <td class="small">@block.Reason</td>
                     <td><span class="badge @(block.CustomerId is null ? "text-bg-light" : "text-bg-primary")">@(block.CustomerId is null ? L["ScopeGlobalBadge"] : L["ScopeCustomerBadge"])</span></td>

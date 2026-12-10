@@ -201,7 +201,6 @@ public class InvoiceService(
                 // required InvoiceId, the line fixes up LineId.
                 InvoiceAdjustment lineAdjustment = new()
                 {
-                    Type = adjustment.Type,
                     Amount = adjustment.Amount,
                     Percent = adjustment.Percent,
                     Reason = adjustment.Reason,
@@ -216,7 +215,6 @@ public class InvoiceService(
             invoice.Adjustments.Add(new InvoiceAdjustment
             {
                 LineId = null,
-                Type = adjustment.Type,
                 Amount = adjustment.Amount,
                 Percent = adjustment.Percent,
                 Reason = adjustment.Reason,
@@ -371,7 +369,6 @@ public class InvoiceService(
                 // required InvoiceId, the line fixes up LineId.
                 InvoiceAdjustment copied = new()
                 {
-                    Type = adjustment.Type,
                     Amount = adjustment.Amount,
                     Percent = adjustment.Percent,
                     Reason = adjustment.Reason,
@@ -388,7 +385,6 @@ public class InvoiceService(
             copy.Adjustments.Add(new InvoiceAdjustment
             {
                 LineId = null,
-                Type = adjustment.Type,
                 Amount = adjustment.Amount,
                 Percent = adjustment.Percent,
                 Reason = adjustment.Reason,
@@ -514,7 +510,6 @@ public class InvoiceService(
                     // required InvoiceId, the line fixes up LineId.
                     InvoiceAdjustment copied = new()
                     {
-                        Type = adjustment.Type,
                         Amount = adjustment.Amount,
                         Percent = adjustment.Percent,
                         Reason = adjustment.Reason,
@@ -537,7 +532,6 @@ public class InvoiceService(
                 merged.Adjustments.Add(new InvoiceAdjustment
                 {
                     LineId = null,
-                    Type = adjustment.Type,
                     Amount = adjustment.Amount,
                     Percent = adjustment.Percent,
                     Reason = adjustment.Reason,
@@ -590,7 +584,6 @@ public class InvoiceService(
             // required InvoiceId, the line fixes up LineId.
             InvoiceAdjustment lineAdjustment = new()
             {
-                Type = adjustment.Type,
                 Amount = adjustment.Amount,
                 Percent = adjustment.Percent,
                 Reason = adjustment.Reason,
@@ -628,7 +621,6 @@ public class InvoiceService(
         invoice.Adjustments.Add(new InvoiceAdjustment
         {
             LineId = lineId,
-            Type = block.Type,
             Amount = block.Amount,
             Percent = block.Percent,
             Reason = block.Reason,
@@ -801,25 +793,24 @@ public class InvoiceService(
         return joined.Length <= 64 ? joined : primaryValue;
     }
 
-    /// <summary>Equivalence key of a document-level adjustment (design §1.4): type, value, VAT rate, reason.</summary>
-    private static (AdjustmentType Type, decimal Value, decimal? VatRate, string Reason) AdjustmentKey(InvoiceAdjustment adjustment)
+    /// <summary>Equivalence key of a document-level adjustment (design §1.4): signed value, VAT rate, reason.</summary>
+    private static (decimal Value, decimal? VatRate, string Reason) AdjustmentKey(InvoiceAdjustment adjustment)
     {
         // Amount XOR Percent is enforced at write time; both being null would be corrupt data.
         decimal value = adjustment.Amount ?? adjustment.Percent
             ?? throw new InvalidOperationException($"Adjustment '{adjustment.Reason}' has neither an amount nor a percent.");
 
-        return (adjustment.Type, value, adjustment.VatRate, adjustment.Reason);
+        return (value, adjustment.VatRate, adjustment.Reason);
     }
 
     /// <summary>True when every source carries the same multiset of document-level adjustment keys (order-insensitive, multiplicities count).</summary>
     private static bool DocumentAdjustmentsEqual(List<Invoice> sources)
     {
-        List<List<(AdjustmentType Type, decimal Value, decimal? VatRate, string Reason)>> keyLists = sources
+        List<List<(decimal Value, decimal? VatRate, string Reason)>> keyLists = sources
             .Select(source => source.Adjustments
                 .Where(a => a.LineId is null)
                 .Select(AdjustmentKey)
-                .OrderBy(key => key.Type)
-                .ThenBy(key => key.Value)
+                .OrderBy(key => key.Value)
                 .ThenBy(key => key.VatRate ?? -1m)
                 .ThenBy(key => key.Reason, StringComparer.Ordinal)
                 .ToList())
@@ -962,7 +953,6 @@ public class InvoiceService(
     {
         Id = adjustment.Id,
         LineId = adjustment.LineId,
-        Type = adjustment.Type,
         Amount = adjustment.Amount,
         Percent = adjustment.Percent,
         Reason = adjustment.Reason,

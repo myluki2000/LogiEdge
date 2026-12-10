@@ -6,10 +6,10 @@ namespace LogiEdge.Test.Invoicing.CalculationTests;
 internal static class CalculationTestHelpers
 {
     public static AdjustmentCalculationInput Allowance(decimal? amount = null, decimal? percent = null, string reason = "Rabatt", decimal? vatRate = null)
-        => new(IsCharge: false, amount, percent, reason, vatRate);
+        => new(Amount: amount is null ? null : -amount.Value, Percent: percent is null ? null : -percent.Value, reason, vatRate);
 
     public static AdjustmentCalculationInput Charge(decimal? amount = null, decimal? percent = null, string reason = "Zuschlag", decimal? vatRate = null)
-        => new(IsCharge: true, amount, percent, reason, vatRate);
+        => new(amount, percent, reason, vatRate);
 
     public static LineCalculationInput Line(int position, decimal quantity, decimal price, decimal rate, VatCategory category = VatCategory.Standard, params AdjustmentCalculationInput[] adjustments)
         => new(position, quantity, price, rate, category, adjustments);

@@ -84,7 +84,7 @@
                     @foreach (DocumentAdjustmentAllocation allocation in Result.DocumentAdjustments)
                     {
                         <div class="small mt-1">
-                            <strong>@InvoiceUiHelpers.AdjustmentTypeLabel(L, allocation.IsCharge ? AdjustmentType.Charge : AdjustmentType.Allowance):</strong> @allocation.Reason
+                            <strong style="color:red;">@InvoiceUiHelpers.AdjustmentTypeLabel(L, allocation.IsCharge):</strong> @allocation.Reason
                             @L["AllocationTotalSuffix", InvoiceUiHelpers.FormatAmount(allocation.TotalActualAmount, Currency, CultureState.CurrentUICulture)]
                             @foreach (DocumentAdjustmentCategoryPart part in allocation.Categories)
                             {

@@ -50,9 +50,6 @@ namespace LogiEdge.Service.Invoicing.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
-                    b.Property<int>("Type")
-                        .HasColumnType("integer");
-
                     b.Property<DateTime>("UpdatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -136,9 +133,6 @@ namespace LogiEdge.Service.Invoicing.Migrations
                         .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
-
-                    b.Property<int>("Type")
-                        .HasColumnType("integer");
 
                     b.HasKey("Id");
 
@@ -347,9 +341,6 @@ namespace LogiEdge.Service.Invoicing.Migrations
                         .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
-
-                    b.Property<int>("Type")
-                        .HasColumnType("integer");
 
                     b.Property<decimal?>("VatRate")
                         .HasColumnType("numeric");

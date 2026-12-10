@@ -83,10 +83,9 @@ public class InvoiceLineUpdateDto
     public List<AdjustmentValueDto> Adjustments { get; set; } = [];
 }
 
-/// <summary>Values for one trade allowance/charge. Amount and Percent are positive magnitudes, exactly one must be set.</summary>
+/// <summary>Values for one trade allowance/charge. Amount and Percent are signed (positive = charge, negative = allowance); exactly one must be set.</summary>
 public class AdjustmentValueDto
 {
-    public AdjustmentType Type { get; set; } = AdjustmentType.Allowance;
     public decimal? Amount { get; set; }
     public decimal? Percent { get; set; }
     public required string Reason { get; set; }
@@ -145,7 +144,6 @@ public class BuildingBlockPositionRequest
 
 public class BuildingBlockPositionAdjustmentRequest
 {
-    public AdjustmentType Type { get; set; } = AdjustmentType.Allowance;
     public decimal? Amount { get; set; }
     public decimal? Percent { get; set; }
     public required string Reason { get; set; }
@@ -154,7 +152,6 @@ public class BuildingBlockPositionAdjustmentRequest
 public class BuildingBlockAdjustmentRequest
 {
     public required string Name { get; set; }
-    public AdjustmentType Type { get; set; } = AdjustmentType.Allowance;
     public decimal? Amount { get; set; }
     public decimal? Percent { get; set; }
     public required string Reason { get; set; }

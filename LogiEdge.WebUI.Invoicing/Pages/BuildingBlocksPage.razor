@@ -47,7 +47,6 @@
     private bool _editingAdjustment;
     private Guid? _editingAdjustmentId;
     private string _adjName = string.Empty;
-    private AdjustmentType _adjType = AdjustmentType.Allowance;
     private bool _adjIsPercent;
     private decimal _adjValue;
     private string _adjReason = string.Empty;
@@ -158,7 +157,6 @@
         _posAdjustments = block.Adjustments
             .Select(a => new PositionAdjustmentEdit
             {
-                Type = a.Type,
                 IsPercent = a.Percent is not null,
                 Value = a.Percent ?? a.Amount ?? 0m,
                 Reason = a.Reason,
@@ -200,7 +198,7 @@
                 StateHasChanged();
                 return;
             }
-            if (adjustment.Value <= 0m)
+            if (adjustment.Value == 0m)
             {
                 _positionFormError = L["EmbeddedAdjustmentValueValidation"];
                 StateHasChanged();
@@ -222,7 +220,6 @@
             Adjustments = _posAdjustments
                 .Select(a => new BuildingBlockPositionAdjustmentRequest
                 {
-                    Type = a.Type,
                     Amount = a.IsPercent ? null : a.Value,
                     Percent = a.IsPercent ? a.Value : null,
                     Reason = a.Reason.Trim(),
@@ -285,7 +282,6 @@
         _editingAdjustment = true;
         _editingAdjustmentId = block.Id;
         _adjName = block.Name;
-        _adjType = block.Type;
         _adjIsPercent = block.Percent is not null;
         _adjValue = block.Percent ?? block.Amount ?? 0m;
         _adjReason = block.Reason;
@@ -298,7 +294,6 @@
     {
         _editingAdjustmentId = null;
         _adjName = string.Empty;
-        _adjType = AdjustmentType.Allowance;
         _adjIsPercent = false;
         _adjValue = 0m;
         _adjReason = string.Empty;
@@ -322,7 +317,7 @@
             StateHasChanged();
             return;
         }
-        if (_adjValue <= 0m)
+        if (_adjValue == 0m)
         {
             _adjustmentFormError = L["ValuePositiveValidation"];
             StateHasChanged();
@@ -344,7 +339,6 @@
         BuildingBlockAdjustmentRequest request = new()
         {
             Name = _adjName.Trim(),
-            Type = _adjType,
             Amount = _adjIsPercent ? null : _adjValue,
             Percent = _adjIsPercent ? _adjValue : null,
             Reason = _adjReason.Trim(),
@@ -395,16 +389,14 @@
 
     private void AddPositionAdjustment()
     {
-        if (_posNewAdjReason.Length == 0 || _posNewAdjValue <= 0m)
+        if (_posNewAdjReason.Length == 0 || _posNewAdjValue == 0m)
             return;
         _posAdjustments.Add(new PositionAdjustmentEdit
         {
-            Type = _posNewAdjType,
             IsPercent = _posNewAdjIsPercent,
             Value = _posNewAdjValue,
             Reason = _posNewAdjReason.Trim(),
         });
-        _posNewAdjType = AdjustmentType.Allowance;
         _posNewAdjIsPercent = false;
         _posNewAdjValue = 0m;
         _posNewAdjReason = string.Empty;
@@ -412,14 +404,12 @@
 
     private void RemovePositionAdjustment(PositionAdjustmentEdit adjustment) => _posAdjustments.Remove(adjustment);
 
-    private AdjustmentType _posNewAdjType = AdjustmentType.Allowance;
     private bool _posNewAdjIsPercent;
     private decimal _posNewAdjValue;
     private string _posNewAdjReason = string.Empty;
 
     private sealed class PositionAdjustmentEdit
     {
-        public AdjustmentType Type { get; set; } = AdjustmentType.Allowance;
         public bool IsPercent { get; set; }
         public decimal Value { get; set; }
         public string Reason { get; set; } = string.Empty;
@@ -569,9 +559,10 @@
                                             <tbody>
                                                 @foreach (BuildingBlockAdjustmentDto block in adjustments)
                                                 {
+                                                    bool isCharge = block.IsCharge;
                                                     <tr>
                                                         <td>@block.Name</td>
-                                                        <td><span class="badge @(block.Type == AdjustmentType.Charge ? "text-bg-info" : "text-bg-secondary")">@InvoiceUiHelpers.AdjustmentTypeLabel(L, block.Type)</span></td>
+                                                        <td><span class="badge @(isCharge ? "text-bg-info" : "text-bg-secondary")">@InvoiceUiHelpers.AdjustmentTypeLabel(L, isCharge)</span></td>
                                                         <td class="font-monospace small">@(block.Amount is { } amount ? L["AmountAbsFormat", InvoiceUiHelpers.FormatNumber(amount, "0.##", CultureState.CurrentUICulture)] : L["PercentFormat", InvoiceUiHelpers.FormatNumber(block.Percent!.Value, "0.##", CultureState.CurrentUICulture)])</td>
                                                         <td class="small">@block.Reason</td>
                                                         <td class="small text-muted">@(block.VatRate is { } rate ? L["PercentFormat", InvoiceUiHelpers.FormatNumber(rate, "0.##", CultureState.CurrentUICulture)] : "—")</td>
@@ -661,8 +652,9 @@
                 <div class="d-flex flex-column gap-1 mb-2">
                     @foreach (PositionAdjustmentEdit adjustment in _posAdjustments)
                     {
+                        bool isCharge = adjustment.Value > 0m; // signed value: positive = charge, negative = allowance
                         <div class="d-flex align-items-center gap-2 small">
-                            <span class="badge @(adjustment.Type == AdjustmentType.Charge ? "text-bg-info" : "text-bg-secondary")">@InvoiceUiHelpers.AdjustmentTypeLabel(L, adjustment.Type)</span>
+                            <span class="badge @(isCharge ? "text-bg-info" : "text-bg-secondary")">@InvoiceUiHelpers.AdjustmentTypeLabel(L, isCharge)</span>
                             <span>@adjustment.Reason</span>
                             <span class="font-monospace ms-auto">@(adjustment.IsPercent ? L["PercentFormat", InvoiceUiHelpers.FormatNumber(adjustment.Value, "0.##", CultureState.CurrentUICulture)] : InvoiceUiHelpers.FormatNumber(adjustment.Value, "0.00", CultureState.CurrentUICulture))</span>
                             <button type="button" class="btn btn-sm btn-outline-danger py-0 px-1" @onclick="@(() => RemovePositionAdjustment(adjustment))">
@@ -673,13 +665,6 @@
                 </div>
             }
             <div class="d-flex flex-wrap gap-2 align-items-end">
-                <div>
-                    <label class="form-label small mb-0">@L["TypeLabel"]</label>
-                    <InputSelect @bind-Value="_posNewAdjType" class="form-select form-select-sm">
-                        <option value="@AdjustmentType.Allowance">@L["AdjAllowance"]</option>
-                        <option value="@AdjustmentType.Charge">@L["AdjCharge"]</option>
-                    </InputSelect>
-                </div>
                 <div>
                     <label class="form-label small mb-0">@L["BasisLabel"]</label>
                     <InputSelect @bind-Value="_posNewAdjIsPercent" class="form-select form-select-sm">
@@ -725,13 +710,6 @@
                         {
                             <option value="@customer.Id">@customer.ShortName</option>
                         }
-                    </InputSelect>
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label">@L["TypeLabel"]</label>
-                    <InputSelect @bind-Value="_adjType" class="form-select">
-                        <option value="@AdjustmentType.Allowance">@L["AdjAllowance"]</option>
-                        <option value="@AdjustmentType.Charge">@L["AdjCharge"]</option>
                     </InputSelect>
                 </div>
                 <div class="col-md-4">

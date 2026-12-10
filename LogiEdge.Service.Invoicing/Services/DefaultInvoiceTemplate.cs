@@ -11,8 +11,8 @@ public static class DefaultInvoiceTemplate
 <!-- Default ZUGFeRD invoice template (German). Rendered client-side from the injected `data` JSON:
      InvoicePrintModel { kind, number, issueDate, performanceDate, orderReference, currency, seller{...}, buyer{...}, notes,
        paymentTermsText, paymentMeansCode, iban, bic, lines[{position, description, detail, performanceDate, quantity, unitCode,
-       netUnitPrice, vatRate, adjustments[{type, amount, percent, reason}]}],
-       documentAdjustments[{type, amount, percent, reason}], vatCategories[{category, rate, taxBasis, vat}],
+       netUnitPrice, vatRate, adjustments[{amount, percent, reason}]}],
+       documentAdjustments[{amount, percent, reason}], vatCategories[{category, rate, taxBasis, vat}],
        totals{lineTotal, allowanceTotal, chargeTotal, taxBasisTotal, taxTotal, grandTotal, prepaid, duePayable} } -->
 <!DOCTYPE html>
 <html lang="de">
@@ -119,8 +119,9 @@ public static class DefaultInvoiceTemplate
     html.push('<td class="num" data-line-total="' + line.position + '"></td>');
     html.push("</tr>");
     (line.adjustments || []).forEach(function (adj) {
-      var label = adj.type === "Charge" ? "Zuschlag" : "Rabatt";
-      var value = adj.percent != null ? fmtQty(adj.percent) + " %" : fmtMoney(Math.abs(adj.amount));
+      var adjValue = adj.percent != null ? adj.percent : adj.amount;
+      var label = adjValue >= 0 ? "Zuschlag" : "Rabatt";
+      var value = adj.percent != null ? fmtQty(Math.abs(adj.percent)) + " %" : fmtMoney(Math.abs(adj.amount));
       html.push('<tr class="adjustment-row"><td></td><td></td><td colspan="5">' + label + ": " + esc(adj.reason) + " (" + value + ")</td>");
       html.push('<td class="num">' + (adj.computedAmount != null ? fmtMoney(adj.computedAmount) : "") + "</td></tr>");
     });
@@ -130,8 +131,9 @@ public static class DefaultInvoiceTemplate
   if ((d.documentAdjustments || []).length > 0) {
     html.push('<div style="margin-top:10px;font-size:9pt">');
     d.documentAdjustments.forEach(function (adj) {
-      var label = adj.type === "Charge" ? "Zuschlag" : "Rabatt";
-      var value = adj.percent != null ? fmtQty(adj.percent) + " %" : fmtMoney(Math.abs(adj.amount));
+      var adjValue = adj.percent != null ? adj.percent : adj.amount;
+      var label = adjValue >= 0 ? "Zuschlag" : "Rabatt";
+      var value = adj.percent != null ? fmtQty(Math.abs(adj.percent)) + " %" : fmtMoney(Math.abs(adj.amount));
       html.push("<div>" + label + ": " + esc(adj.reason) + " (" + value + ")</div>");
     });
     html.push("</div>");

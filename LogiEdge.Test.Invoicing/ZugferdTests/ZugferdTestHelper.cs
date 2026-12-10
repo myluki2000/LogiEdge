@@ -32,7 +32,6 @@ internal static class ZugferdTestHelper
             .ToList());
 
     private static AdjustmentCalculationInput ToAdjustmentInput(InvoiceAdjustment adjustment) => new(
-        adjustment.Type == AdjustmentType.Charge,
         adjustment.Amount,
         adjustment.Percent,
         adjustment.Reason,
@@ -70,15 +69,15 @@ internal static class ZugferdTestHelper
         invoice.OrderReference = "BEST-4711";
 
         var lineOne = NewLine(1, "Kunstrasen grün", "300cm x 100 cm", 2m, 4.50m);
-        lineOne.Adjustments.Add(NewAdjustment(lineOne.Id, AdjustmentType.Allowance, percent: 10m, reason: "Mengenrabatt"));
+        lineOne.Adjustments.Add(NewAdjustment(lineOne.Id, percent: -10m, reason: "Mengenrabatt"));
         invoice.Lines.Add(lineOne);
 
         var lineTwo = NewLine(2, "Mineralwasser Medium 12 x 1l PET", null, 5m, 5.49m, vatRate: 7m);
-        lineTwo.Adjustments.Add(NewAdjustment(lineTwo.Id, AdjustmentType.Charge, amount: 1.00m, reason: "Verpackung"));
+        lineTwo.Adjustments.Add(NewAdjustment(lineTwo.Id, amount: 1.00m, reason: "Verpackung"));
         invoice.Lines.Add(lineTwo);
 
-        invoice.Adjustments.Add(NewAdjustment(null, AdjustmentType.Allowance, percent: 5m, reason: "Sondernachlass"));
-        invoice.Adjustments.Add(NewAdjustment(null, AdjustmentType.Charge, amount: 5.80m, vatRate: 7m, reason: "Versandkosten"));
+        invoice.Adjustments.Add(NewAdjustment(null, percent: -5m, reason: "Sondernachlass"));
+        invoice.Adjustments.Add(NewAdjustment(null, amount: 5.80m, vatRate: 7m, reason: "Versandkosten"));
 
         return invoice;
     }
@@ -96,12 +95,12 @@ internal static class ZugferdTestHelper
         invoice.PaymentMeansCode = "58";
 
         var lineOne = NewLine(1, "Bürostuhl ergonomisch", "Schwarz, mit Armlehnen", -2m, 149.90m);
-        lineOne.Adjustments.Add(NewAdjustment(lineOne.Id, AdjustmentType.Allowance, percent: 10m, reason: "Mengenrabatt"));
+        lineOne.Adjustments.Add(NewAdjustment(lineOne.Id, percent: -10m, reason: "Mengenrabatt"));
         invoice.Lines.Add(lineOne);
 
         invoice.Lines.Add(NewLine(2, "Tischlampe LED", null, -1m, 39.50m));
 
-        invoice.Adjustments.Add(NewAdjustment(null, AdjustmentType.Allowance, amount: 10.00m, vatRate: 19m, reason: "Gutschriftsrabatt"));
+        invoice.Adjustments.Add(NewAdjustment(null, amount: -10.00m, vatRate: 19m, reason: "Gutschriftsrabatt"));
 
         return invoice;
     }
@@ -152,10 +151,9 @@ internal static class ZugferdTestHelper
         VatCategory = VatCategory.Standard,
     };
 
-    private static InvoiceAdjustment NewAdjustment(Guid? lineId, AdjustmentType type, decimal? amount = null, decimal? percent = null, decimal? vatRate = null, string reason = "") => new()
+    private static InvoiceAdjustment NewAdjustment(Guid? lineId, decimal? amount = null, decimal? percent = null, decimal? vatRate = null, string reason = "") => new()
     {
         LineId = lineId,
-        Type = type,
         Amount = amount,
         Percent = percent,
         VatRate = vatRate,

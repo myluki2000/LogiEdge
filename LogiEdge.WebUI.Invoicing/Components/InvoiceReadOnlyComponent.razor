@@ -114,8 +114,9 @@
                                 @foreach (InvoiceAdjustmentDto adjustment in Invoice.Adjustments.Where(a => a.LineId == line.Id))
                                 {
                                     AdjustmentResult? adjustmentResult = lineResult?.Adjustments.FirstOrDefault(r => r.Reason == adjustment.Reason);
+                                    bool isCharge = adjustment.IsCharge;
                                     <div class="small text-muted">
-                                        @InvoiceUiHelpers.AdjustmentTypeLabel(L, adjustment.Type) — @adjustment.Reason
+                                        @InvoiceUiHelpers.AdjustmentTypeLabel(L, isCharge) — @adjustment.Reason
                                         (@(adjustment.Amount is { } amount ? L["AmountAbsFormat", InvoiceUiHelpers.FormatNumber(amount, "0.##", CultureState.CurrentUICulture)] : L["PercentFormat", InvoiceUiHelpers.FormatNumber(adjustment.Percent!.Value, "0.##", CultureState.CurrentUICulture)]))
                                         @if (adjustmentResult is not null)
                                         {
@@ -143,8 +144,9 @@
             <div class="card-body small d-flex flex-column gap-1">
                 @foreach (InvoiceAdjustmentDto adjustment in Invoice.Adjustments.Where(a => a.LineId is null))
                 {
+                    bool isCharge = adjustment.IsCharge;
                     <div class="d-flex align-items-center gap-2">
-                        <span class="badge @(adjustment.Type == AdjustmentType.Charge ? "text-bg-info" : "text-bg-secondary")">@InvoiceUiHelpers.AdjustmentTypeLabel(L, adjustment.Type)</span>
+                        <span class="badge @(isCharge ? "text-bg-info" : "text-bg-secondary")">@InvoiceUiHelpers.AdjustmentTypeLabel(L, isCharge)</span>
                         <span>@adjustment.Reason</span>
                         <span class="font-monospace ms-auto">
                             @(adjustment.Amount is { } amount
@@ -179,60 +181,7 @@
     {
         try
         {
-            LogiEdge.Service.Invoicing.Data.Invoice entity = new()
-            {
-                Id = Invoice.Id,
-                Kind = Invoice.Kind,
-                Currency = Invoice.Currency,
-                PrepaidAmount = Invoice.PrepaidAmount,
-                BuyerName = Invoice.BuyerName,
-                BuyerStreet = Invoice.BuyerStreet,
-                BuyerZipCode = Invoice.BuyerZipCode,
-                BuyerCity = Invoice.BuyerCity,
-                BuyerCountryCode = Invoice.BuyerCountryCode,
-                SellerName = Invoice.SellerName,
-                SellerStreet = Invoice.SellerStreet,
-                SellerZipCode = Invoice.SellerZipCode,
-                SellerCity = Invoice.SellerCity,
-                SellerCountryCode = Invoice.SellerCountryCode,
-                Lines = Invoice.Lines
-                    .Select(line => new InvoiceLine
-                    {
-                        Id = line.Id,
-                        Position = line.Position,
-                        Description = line.Description,
-                        Detail = line.Detail,
-                        Quantity = line.Quantity,
-                        UnitCode = line.UnitCode,
-                        NetUnitPrice = line.NetUnitPrice,
-                        VatRate = line.VatRate,
-                        VatCategory = line.VatCategory,
-                        Adjustments = Invoice.Adjustments
-                            .Where(adjustment => adjustment.LineId == line.Id)
-                            .Select(adjustment => new InvoiceAdjustment
-                            {
-                                Type = adjustment.Type,
-                                Amount = adjustment.Amount,
-                                Percent = adjustment.Percent,
-                                Reason = adjustment.Reason,
-                            })
-                            .ToList(),
-                    })
-                    .ToList(),
-                Adjustments = Invoice.Adjustments
-                    .Where(adjustment => adjustment.LineId is null)
-                    .Select(adjustment => new InvoiceAdjustment
-                    {
-                        Type = adjustment.Type,
-                        Amount = adjustment.Amount,
-                        Percent = adjustment.Percent,
-                        Reason = adjustment.Reason,
-                        VatRate = adjustment.VatRate,
-                    })
-                    .ToList(),
-            };
-
-            _calculationResult = InvoiceCalculator.Calculate(InvoiceCalculationMapper.ToCalculationInput(entity));
+            _calculationResult = InvoiceCalculator.Calculate(InvoiceCalculationMapper.ToCalculationInput(Invoice));
             _lineResultsByPosition = _calculationResult.Lines.ToDictionary(line => line.Position);
             _calculationError = null;
         }

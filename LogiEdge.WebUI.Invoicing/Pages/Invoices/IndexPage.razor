@@ -465,6 +465,7 @@
                         {
                             @foreach (InvoiceAdjustmentDto adjustment in source.DocumentAdjustments)
                             {
+                                bool isCharge = adjustment.IsCharge;
                                 <tr>
                                     <td>
                                         <input type="checkbox"
@@ -473,8 +474,8 @@
                                     </td>
                                     <td class="small">@source.Label</td>
                                     <td>
-                                        <span class="badge @(adjustment.Type == AdjustmentType.Charge ? "text-bg-info" : "text-bg-secondary")">
-                                            @InvoiceUiHelpers.AdjustmentTypeLabel(L, adjustment.Type)
+                                        <span class="badge @(isCharge ? "text-bg-info" : "text-bg-secondary")">
+                                            @InvoiceUiHelpers.AdjustmentTypeLabel(L, isCharge)
                                         </span>
                                     </td>
                                     <td class="small">@adjustment.Reason</td>

@@ -128,7 +128,8 @@ namespace LogiEdge.WebUI.Invoicing.Components
 
     /// <summary>
     /// Mutable edit model for one trade allowance/charge, editable inline like an invoice line.
-    /// Amount and Percent are positive magnitudes (XOR); a fresh row has neither set until filled out.
+    /// Amount and Percent are signed (positive = charge, negative = allowance, XOR); a fresh row has
+    /// neither set until filled out.
     /// </summary>
     public class InvoiceAdjustmentEditModel
     {
@@ -137,21 +138,12 @@ namespace LogiEdge.WebUI.Invoicing.Components
         /// <summary>Raised whenever any editable property changes (wired to recompute live totals and enqueue an auto-save).</summary>
         public Action? Changed { get; set; }
 
-        public AdjustmentType Type
-        {
-            get;
-            set
-            {
-                if (field != value)
-                {
-                    field = value;
-                    Changed?.Invoke();
-                }
-            }
-        } = AdjustmentType.Allowance;
-
         public decimal? Amount { get; set; }
         public decimal? Percent { get; set; }
+
+        /// <summary>Charge vs. allowance from the sign of the stored value (positive = charge, negative =
+        /// allowance) — the derivation behind the CII ChargeIndicator.</summary>
+        public bool IsCharge => (Amount ?? Percent ?? 0m) > 0m;
 
         /// <summary>true when the adjustment is percent-based (the XOR switch between Amount and Percent).</summary>
         public bool IsPercent
@@ -166,13 +158,13 @@ namespace LogiEdge.WebUI.Invoicing.Components
                 if (value)
                 {
                     Amount = null;
-                    Percent = magnitude > 0m ? magnitude : null;
+                    Percent = magnitude != 0m ? magnitude : null;
                     VatRate = null; // percent adjustments are allocated across all categories; no rate needed
                 }
                 else
                 {
                     Percent = null;
-                    Amount = magnitude > 0m ? magnitude : null;
+                    Amount = magnitude != 0m ? magnitude : null;
                 }
 
                 Changed?.Invoke();
@@ -270,9 +262,9 @@ namespace LogiEdge.WebUI.Invoicing.Components
             _ => status.ToString(),
         };
 
-        /// <summary>Localized display name for an adjustment type (resource keys AdjAllowance/AdjCharge).</summary>
-        public static string AdjustmentTypeLabel(IStringLocalizer<InvoicingUi> localizer, AdjustmentType type) =>
-            type == AdjustmentType.Charge ? localizer["AdjCharge"] : localizer["AdjAllowance"];
+        /// <summary>Localized display name for an adjustment kind (resource keys AdjCharge/AdjAllowance).</summary>
+        public static string AdjustmentTypeLabel(IStringLocalizer<InvoicingUi> localizer, bool isCharge) =>
+            isCharge ? localizer["AdjCharge"] : localizer["AdjAllowance"];
 
         /// <summary>Country select options localized to the UI culture (backed by the shared CountryCodes resolver), including a value not present in the static list (e.g. legacy data).</summary>
         public static List<(string Code, string Name)> CountryOptionsForCulture(string? current, CultureInfo uiCulture, IStringLocalizer<InvoicingUi> localizer)

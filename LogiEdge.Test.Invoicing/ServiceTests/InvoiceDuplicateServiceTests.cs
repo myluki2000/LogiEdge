@@ -39,7 +39,7 @@ public class InvoiceDuplicateServiceTests : IAsyncLifetime
     {
         InvoiceDto source = await CreateDraftAsync(
             lines: [Line("A-1", 2, 100m), Line("A-2", 1, 50m, 7m)],
-            documentAdjustments: [DocAdj(AdjustmentType.Allowance, "Rabatt", percent: 10m)]);
+            documentAdjustments: [DocAdj("Rabatt", percent: -10m)]);
 
         Invoice copy = await invoices.DuplicateAsync(source.Id);
 
@@ -168,11 +168,11 @@ public class InvoiceDuplicateServiceTests : IAsyncLifetime
         InvoiceDto source = await CreateDraftAsync(
             lines:
             [
-                new() { Id = Guid.NewGuid(), Description = "A-1", NetUnitPrice = 100m, VatRate = 19m, Adjustments = [new() { Percent = 10m, Reason = "Rabatt" }] },
+                new() { Id = Guid.NewGuid(), Description = "A-1", NetUnitPrice = 100m, VatRate = 19m, Adjustments = [new() { Percent = -10m, Reason = "Rabatt" }] },
                 Line("A-2", 2, 50m, 7m),
                 Line("A-3", 1, 10m),
             ],
-            documentAdjustments: [DocAdj(AdjustmentType.Charge, "Versand", amount: 5m, vatRate: 19m)]);
+            documentAdjustments: [DocAdj("Versand", amount: 5m, vatRate: 19m)]);
 
         Invoice copy = await invoices.DuplicateAsync(source.Id);
 
@@ -188,7 +188,7 @@ public class InvoiceDuplicateServiceTests : IAsyncLifetime
 
         // The line-level adjustment follows its (new) line with a fresh id.
         InvoiceAdjustment lineAdjustment = Assert.Single(copy.Adjustments, adj => adj.LineId == copy.Lines[0].Id);
-        Assert.Equal(10m, lineAdjustment.Percent);
+        Assert.Equal(-10m, lineAdjustment.Percent);
         Assert.Equal("Rabatt", lineAdjustment.Reason);
         Guid sourceLineAdjId = source.Adjustments.Single(adj => adj.LineId is not null).Id;
         Assert.NotEqual(sourceLineAdjId, lineAdjustment.Id);
@@ -210,8 +210,10 @@ public class InvoiceDuplicateServiceTests : IAsyncLifetime
             .FirstAsync(i => i.Id == copy.Id);
 
         Assert.All(persisted.Lines, line => Assert.Equal(copy.Id, line.InvoiceId));
-        InvoiceAdjustment persistedLineAdj = Assert.Single(persisted.Lines[0].Adjustments);
-        Assert.Equal(persisted.Lines[0].Id, persistedLineAdj.LineId);
+        // The reload has no ORDER BY: select the first line by id instead of assuming index 0.
+        InvoiceLine persistedFirstLine = persisted.Lines.Single(l => l.Id == copy.Lines[0].Id);
+        InvoiceAdjustment persistedLineAdj = Assert.Single(persistedFirstLine.Adjustments);
+        Assert.Equal(persistedFirstLine.Id, persistedLineAdj.LineId);
         Assert.Equal(copy.Id, persistedLineAdj.InvoiceId);
         InvoiceAdjustment persistedDocAdj = Assert.Single(persisted.Adjustments, a => a.LineId is null);
         Assert.Equal(copy.Id, persistedDocAdj.InvoiceId);
@@ -237,9 +239,8 @@ public class InvoiceDuplicateServiceTests : IAsyncLifetime
         VatRate = vatRate,
     };
 
-    private static AdjustmentValueDto DocAdj(AdjustmentType type, string reason, decimal? amount = null, decimal? percent = null, decimal? vatRate = null) => new()
+    private static AdjustmentValueDto DocAdj(string reason, decimal? amount = null, decimal? percent = null, decimal? vatRate = null) => new()
     {
-        Type = type,
         Reason = reason,
         Amount = amount,
         Percent = percent,

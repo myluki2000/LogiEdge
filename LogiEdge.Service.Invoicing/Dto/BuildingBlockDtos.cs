@@ -23,7 +23,6 @@ public class BuildingBlockPositionDto
 public class BuildingBlockPositionAdjustmentDto
 {
     public Guid Id { get; set; }
-    public AdjustmentType Type { get; set; }
     public decimal? Amount { get; set; }
     public decimal? Percent { get; set; }
     public required string Reason { get; set; }
@@ -33,9 +32,11 @@ public class BuildingBlockAdjustmentDto
 {
     public Guid Id { get; set; }
     public required string Name { get; set; }
-    public AdjustmentType Type { get; set; }
     public decimal? Amount { get; set; }
     public decimal? Percent { get; set; }
+    /// <summary>Charge vs. allowance from the sign of the stored value (positive = charge, negative =
+    /// allowance) — the derivation behind the CII ChargeIndicator.</summary>
+    public bool IsCharge => (Amount ?? Percent ?? 0m) > 0m;
     public required string Reason { get; set; }
     public decimal? VatRate { get; set; }
     /// <summary>null = global block.</summary>

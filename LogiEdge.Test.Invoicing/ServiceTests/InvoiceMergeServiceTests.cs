@@ -42,10 +42,10 @@ public class InvoiceMergeServiceTests : IAsyncLifetime
     {
         InvoiceDto a = await CreateDraftAsync(
             lines: [Line("A-1", 2, 100m)],
-            documentAdjustments: [DocAdj(AdjustmentType.Allowance, "Rabatt", percent: 10m)]);
+            documentAdjustments: [DocAdj("Rabatt", percent: -10m)]);
         InvoiceDto b = await CreateDraftAsync(
             lines: [Line("B-1", 3, 50m)],
-            documentAdjustments: [DocAdj(AdjustmentType.Allowance, "Rabatt", percent: 10m)]);
+            documentAdjustments: [DocAdj("Rabatt", percent: -10m)]);
 
         MergeInvoicesPreviewDto preview = await invoices.GetMergePreviewAsync([a.Id, b.Id]);
 
@@ -54,8 +54,7 @@ public class InvoiceMergeServiceTests : IAsyncLifetime
         foreach (MergeSourcePreviewDto source in preview.Sources)
         {
             InvoiceAdjustmentDto adjustment = Assert.Single(source.DocumentAdjustments);
-            Assert.Equal(AdjustmentType.Allowance, adjustment.Type);
-            Assert.Equal(10m, adjustment.Percent);
+            Assert.Equal(-10m, adjustment.Percent);
             Assert.Null(adjustment.Amount);
             Assert.Equal("Rabatt", adjustment.Reason);
             Assert.Null(adjustment.LineId);
@@ -70,31 +69,31 @@ public class InvoiceMergeServiceTests : IAsyncLifetime
     {
         // Different reason.
         Assert.False(await AreDocAdjustmentsEqualAsync(
-            DocAdj(AdjustmentType.Allowance, "Rabatt", percent: 10m),
-            DocAdj(AdjustmentType.Allowance, "Sonderrabatt", percent: 10m)));
+            DocAdj("Rabatt", percent: -10m),
+            DocAdj("Sonderrabatt", percent: -10m)));
 
         // Different absolute amount.
         Assert.False(await AreDocAdjustmentsEqualAsync(
-            DocAdj(AdjustmentType.Charge, "Versand", amount: 10m, vatRate: 19m),
-            DocAdj(AdjustmentType.Charge, "Versand", amount: 20m, vatRate: 19m)));
+            DocAdj("Versand", amount: 10m, vatRate: 19m),
+            DocAdj("Versand", amount: 20m, vatRate: 19m)));
 
         // Percent vs. absolute amount (same magnitude).
         Assert.False(await AreDocAdjustmentsEqualAsync(
-            DocAdj(AdjustmentType.Allowance, "Rabatt", percent: 10m),
-            DocAdj(AdjustmentType.Allowance, "Rabatt", amount: 10m, vatRate: 19m)));
+            DocAdj("Rabatt", percent: -10m),
+            DocAdj("Rabatt", amount: -10m, vatRate: 19m)));
 
         // Different count (multiplicities count).
         Assert.False(await AreDocAdjustmentsEqualAsync(
-            [DocAdj(AdjustmentType.Allowance, "Rabatt", percent: 10m)],
-            [DocAdj(AdjustmentType.Allowance, "Rabatt", percent: 10m), DocAdj(AdjustmentType.Charge, "Versand", amount: 5m, vatRate: 19m)]));
+            [DocAdj("Rabatt", percent: -10m)],
+            [DocAdj("Rabatt", percent: -10m), DocAdj("Versand", amount: 5m, vatRate: 19m)]));
 
         // Line-level adjustments do not participate in the comparison.
         InvoiceDto a = await CreateDraftAsync(
-            lines: [new() { Id = Guid.NewGuid(), Description = "L", NetUnitPrice = 100m, VatRate = 19m, Adjustments = [new() { Percent = 5m, Reason = "Zeilenrabatt" }] }],
-            documentAdjustments: [DocAdj(AdjustmentType.Allowance, "Rabatt", percent: 10m)]);
+            lines: [new() { Id = Guid.NewGuid(), Description = "L", NetUnitPrice = 100m, VatRate = 19m, Adjustments = [new() { Percent = -5m, Reason = "Zeilenrabatt" }] }],
+            documentAdjustments: [DocAdj("Rabatt", percent: -10m)]);
         InvoiceDto b = await CreateDraftAsync(
             lines: [Line("L")],
-            documentAdjustments: [DocAdj(AdjustmentType.Allowance, "Rabatt", percent: 10m)]);
+            documentAdjustments: [DocAdj("Rabatt", percent: -10m)]);
         Assert.True((await invoices.GetMergePreviewAsync([a.Id, b.Id])).AllDocumentAdjustmentsEqual);
     }
 
@@ -104,7 +103,7 @@ public class InvoiceMergeServiceTests : IAsyncLifetime
         Guid blockId = Guid.NewGuid();
         InvoiceDto a = await CreateDraftAsync(lines:
         [
-            new() { Id = Guid.NewGuid(), Description = "A-1", Quantity = 2m, NetUnitPrice = 100m, VatRate = 19m, Adjustments = [new() { Percent = 10m, Reason = "Rabatt A" }] },
+            new() { Id = Guid.NewGuid(), Description = "A-1", Quantity = 2m, NetUnitPrice = 100m, VatRate = 19m, Adjustments = [new() { Percent = -10m, Reason = "Rabatt A" }] },
             Line("A-2", 1, 50m, 7m),
         ]);
         InvoiceDto b = await CreateDraftAsync(lines:
@@ -124,7 +123,7 @@ public class InvoiceMergeServiceTests : IAsyncLifetime
 
         // The line-level adjustment follows its (new) line.
         InvoiceAdjustmentDto lineAdjustment = Assert.Single(merged.Adjustments, adj => adj.LineId == first.Id);
-        Assert.Equal(10m, lineAdjustment.Percent);
+        Assert.Equal(-10m, lineAdjustment.Percent);
         Assert.Equal("Rabatt A", lineAdjustment.Reason);
         Assert.Empty(merged.Lines[1].Id is Guid otherLine ? merged.Adjustments.Where(adj => adj.LineId == otherLine) : []);
 
@@ -139,12 +138,12 @@ public class InvoiceMergeServiceTests : IAsyncLifetime
             lines: [Line("A-1")],
             documentAdjustments:
             [
-                DocAdj(AdjustmentType.Allowance, "Rabatt", percent: 10m),
-                DocAdj(AdjustmentType.Charge, "Versand", amount: 5m, vatRate: 19m),
+                DocAdj("Rabatt", percent: -10m),
+                DocAdj("Versand", amount: 5m, vatRate: 19m),
             ]);
         InvoiceDto b = await CreateDraftAsync(
             lines: [Line("B-1")],
-            documentAdjustments: [DocAdj(AdjustmentType.Allowance, "Sonderrabatt", percent: 7m)]);
+            documentAdjustments: [DocAdj("Sonderrabatt", percent: -7m)]);
 
         Guid rabattId = a.Adjustments.Single(adj => adj.Reason == "Rabatt").Id;
         Guid sonderrabattId = b.Adjustments.Single(adj => adj.Reason == "Sonderrabatt").Id;
@@ -153,8 +152,8 @@ public class InvoiceMergeServiceTests : IAsyncLifetime
 
         List<InvoiceAdjustmentDto> documentAdjustments = merged.Adjustments.Where(adj => adj.LineId is null).ToList();
         Assert.Equal(2, documentAdjustments.Count);
-        Assert.Contains(documentAdjustments, adj => adj.Reason == "Rabatt" && adj.Percent == 10m);
-        Assert.Contains(documentAdjustments, adj => adj.Reason == "Sonderrabatt" && adj.Percent == 7m);
+        Assert.Contains(documentAdjustments, adj => adj.Reason == "Rabatt" && adj.Percent == -10m);
+        Assert.Contains(documentAdjustments, adj => adj.Reason == "Sonderrabatt" && adj.Percent == -7m);
         Assert.DoesNotContain(documentAdjustments, adj => adj.Reason == "Versand");
     }
 
@@ -165,12 +164,12 @@ public class InvoiceMergeServiceTests : IAsyncLifetime
             lines: [Line("A-1")],
             documentAdjustments:
             [
-                DocAdj(AdjustmentType.Allowance, "Rabatt", percent: 10m),
-                DocAdj(AdjustmentType.Charge, "Versand", amount: 5m, vatRate: 19m),
+                DocAdj("Rabatt", percent: -10m),
+                DocAdj("Versand", amount: 5m, vatRate: 19m),
             ]);
         InvoiceDto b = await CreateDraftAsync(
             lines: [Line("B-1")],
-            documentAdjustments: [DocAdj(AdjustmentType.Allowance, "Sonderrabatt", percent: 7m)]);
+            documentAdjustments: [DocAdj("Sonderrabatt", percent: -7m)]);
 
         InvoiceDto merged = await invoices.MergeDraftsAsync([a.Id, b.Id]);
 
@@ -190,10 +189,10 @@ public class InvoiceMergeServiceTests : IAsyncLifetime
     {
         InvoiceDto a = await CreateDraftAsync(
             lines: [Line("A-1")],
-            documentAdjustments: [DocAdj(AdjustmentType.Charge, "Versandkosten", amount: 8m, vatRate: 19m)]);
+            documentAdjustments: [DocAdj("Versandkosten", amount: 8m, vatRate: 19m)]);
         InvoiceDto b = await CreateDraftAsync(
             lines: [Line("B-1")],
-            documentAdjustments: [DocAdj(AdjustmentType.Charge, "Versandkosten", amount: 8m, vatRate: 19m)]);
+            documentAdjustments: [DocAdj("Versandkosten", amount: 8m, vatRate: 19m)]);
 
         // Identical multisets ⇒ no conflict modal needed.
         Assert.True((await invoices.GetMergePreviewAsync([a.Id, b.Id])).AllDocumentAdjustmentsEqual);
@@ -205,7 +204,7 @@ public class InvoiceMergeServiceTests : IAsyncLifetime
         Assert.Equal(2, documentAdjustments.Count);
         Assert.All(documentAdjustments, adj =>
         {
-            Assert.Equal(AdjustmentType.Charge, adj.Type);
+            Assert.True(adj.Amount > 0); // positive sign = charge
             Assert.Equal(8m, adj.Amount);
             Assert.Equal("Versandkosten", adj.Reason);
             Assert.Equal(19m, adj.VatRate);
@@ -223,7 +222,7 @@ public class InvoiceMergeServiceTests : IAsyncLifetime
     {
         InvoiceDto a = await CreateDraftAsync(
             lines: [Line("A-1")],
-            documentAdjustments: [DocAdj(AdjustmentType.Allowance, "Rabatt", percent: 10m)]);
+            documentAdjustments: [DocAdj("Rabatt", percent: -10m)]);
         InvoiceDto b = await CreateDraftAsync(lines: [Line("B-1")]);
 
         await invoices.MergeDraftsAsync([a.Id, b.Id]);
@@ -389,7 +388,7 @@ public class InvoiceMergeServiceTests : IAsyncLifetime
     {
         InvoiceDto a = await CreateDraftAsync();
         InvoiceDto b = await CreateDraftAsync(
-            documentAdjustments: [DocAdj(AdjustmentType.Allowance, "Rabatt", percent: 10m)]);
+            documentAdjustments: [DocAdj("Rabatt", percent: -10m)]);
 
         InvalidOperationException exception =
             await Assert.ThrowsAsync<InvalidOperationException>(() => invoices.MergeDraftsAsync([a.Id, b.Id]));
@@ -400,7 +399,7 @@ public class InvoiceMergeServiceTests : IAsyncLifetime
     public async Task MergeDrafts_ZeroLineSourceAmongOthers_MergesOtherLinesOnly()
     {
         InvoiceDto a = await CreateDraftAsync(
-            documentAdjustments: [DocAdj(AdjustmentType.Charge, "Versand", amount: 5m, vatRate: 19m)]);
+            documentAdjustments: [DocAdj("Versand", amount: 5m, vatRate: 19m)]);
         InvoiceDto b = await CreateDraftAsync(lines: [Line("B-1"), Line("B-2")]);
 
         InvoiceDto merged = await invoices.MergeDraftsAsync([a.Id, b.Id]);
@@ -417,14 +416,14 @@ public class InvoiceMergeServiceTests : IAsyncLifetime
     [Fact]
     public async Task MergeDrafts_ResultPassesValidateForIssue_AndCalculatesCleanly()
     {
-        // Source A: 100.00 @ 19% + absolute allowance 10.00 attributed to 19%.
-        // Source B: 50.00 @ 7% + absolute charge 5.80 attributed to 7%.
+        // Source A: 100.00 @ 19% + absolute allowance -10.00 attributed to 19%.
+        // Source B: 50.00 @ 7% + absolute charge +5.80 attributed to 7%.
         InvoiceDto a = await CreateDraftAsync(
             lines: [Line("A-1", 1, 100.00m, 19m)],
-            documentAdjustments: [DocAdj(AdjustmentType.Allowance, "Rabatt", amount: 10.00m, vatRate: 19m)]);
+            documentAdjustments: [DocAdj("Rabatt", amount: -10.00m, vatRate: 19m)]);
         InvoiceDto b = await CreateDraftAsync(
             lines: [Line("B-1", 1, 50.00m, 7m)],
-            documentAdjustments: [DocAdj(AdjustmentType.Charge, "Versandkosten", amount: 5.80m, vatRate: 7m)]);
+            documentAdjustments: [DocAdj("Versandkosten", amount: 5.80m, vatRate: 7m)]);
 
         InvoiceDto mergedDto = await invoices.MergeDraftsAsync([a.Id, b.Id]);
 
@@ -452,8 +451,8 @@ public class InvoiceMergeServiceTests : IAsyncLifetime
     public async Task MergeDrafts_UnknownKeptAdjustmentId_ThrowsArgumentException()
     {
         InvoiceDto a = await CreateDraftAsync(
-            lines: [new() { Id = Guid.NewGuid(), Description = "A-1", NetUnitPrice = 100m, VatRate = 19m, Adjustments = [new() { Percent = 5m, Reason = "Zeilenrabatt" }] }],
-            documentAdjustments: [DocAdj(AdjustmentType.Allowance, "Rabatt", percent: 10m)]);
+            lines: [new() { Id = Guid.NewGuid(), Description = "A-1", NetUnitPrice = 100m, VatRate = 19m, Adjustments = [new() { Percent = -5m, Reason = "Zeilenrabatt" }] }],
+            documentAdjustments: [DocAdj("Rabatt", percent: -10m)]);
         InvoiceDto b = await CreateDraftAsync(lines: [Line("B-1")]);
 
         // A made-up id.
@@ -477,9 +476,8 @@ public class InvoiceMergeServiceTests : IAsyncLifetime
         VatRate = vatRate,
     };
 
-    private static AdjustmentValueDto DocAdj(AdjustmentType type, string reason, decimal? amount = null, decimal? percent = null, decimal? vatRate = null) => new()
+    private static AdjustmentValueDto DocAdj(string reason, decimal? amount = null, decimal? percent = null, decimal? vatRate = null) => new()
     {
-        Type = type,
         Reason = reason,
         Amount = amount,
         Percent = percent,

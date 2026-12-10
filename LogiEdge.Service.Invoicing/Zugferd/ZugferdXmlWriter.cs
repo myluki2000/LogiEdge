@@ -170,10 +170,11 @@ public static class ZugferdXmlWriter
     private static XElement BuildLineAdjustment(AdjustmentResult adjustment)
     {
         // The profile XSD requires ActualAmount on every TradeAllowanceCharge; for percent-type
-        // adjustments CalculationPercent and the signed ActualAmount are both emitted.
+        // adjustments CalculationPercent (magnitude — the sign lives in ChargeIndicator and
+        // ActualAmount) and the signed ActualAmount are both emitted.
         var children = new List<object> { ChargeIndicatorElement(adjustment.IsCharge) };
         if (adjustment.Percent is not null)
-            children.Add(new XElement(RamNs + "CalculationPercent", Format(adjustment.Percent.Value, 2)));
+            children.Add(new XElement(RamNs + "CalculationPercent", Format(Math.Abs(adjustment.Percent.Value), 2)));
         children.Add(new XElement(RamNs + "ActualAmount", Format(adjustment.ActualAmount, 2)));
         children.Add(new XElement(RamNs + "Reason", adjustment.Reason));
 
@@ -273,8 +274,8 @@ public static class ZugferdXmlWriter
 
     /// <summary>
     /// Document-level adjustments: one SpecifiedTradeAllowanceCharge per VAT-category part (E19/X19
-    /// pattern). The allocation records carry no percent, so the original adjustment type is looked up
-    /// on the invoice's document-level adjustments, which the calculation engine consumes in the same order.
+    /// pattern). The allocation records carry no percent, so the stored percent is looked up on the
+    /// invoice's document-level adjustments, which the calculation engine consumes in the same order.
     /// </summary>
     private static IEnumerable<XElement> BuildDocumentAdjustments(Invoice invoice, InvoiceCalculationResult calculation)
     {
@@ -290,7 +291,7 @@ public static class ZugferdXmlWriter
             {
                 var children = new List<object> { ChargeIndicatorElement(allocation.IsCharge) };
                 if (percent is not null)
-                    children.Add(new XElement(RamNs + "CalculationPercent", Format(percent.Value, 2)));
+                    children.Add(new XElement(RamNs + "CalculationPercent", Format(Math.Abs(percent.Value), 2)));
                 children.Add(new XElement(RamNs + "BasisAmount", Format(part.BasisAmount, 2)));
                 children.Add(new XElement(RamNs + "ActualAmount", Format(part.ActualAmount, 2)));
                 children.Add(new XElement(RamNs + "Reason", allocation.Reason));
@@ -331,6 +332,7 @@ public static class ZugferdXmlWriter
 
     // ------------------------------------------------------------------ shared element builders
 
+    /// <summary>ChargeIndicator from the adjustment's stored sign (IsCharge = stored value &gt; 0).</summary>
     private static XElement ChargeIndicatorElement(bool isCharge) =>
         new(RamNs + "ChargeIndicator", new XElement(UdtNs + "Indicator", isCharge ? "true" : "false"));
 

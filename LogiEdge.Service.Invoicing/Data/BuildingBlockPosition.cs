@@ -41,12 +41,10 @@ public class BuildingBlockPositionAdjustment
     [Key] public Guid Id { get; set; }
     public Guid PositionId { get; set; }
 
-    public AdjustmentType Type { get; set; } = AdjustmentType.Allowance;
-
-    /// <summary>Absolute amount (positive magnitude). XOR with Percent.</summary>
+    /// <summary>Signed amount (positive = charge, negative = allowance). XOR with Percent.</summary>
     public decimal? Amount { get; set; }
 
-    /// <summary>Percentage. XOR with Amount.</summary>
+    /// <summary>Signed percentage (positive = charge, negative = allowance). XOR with Amount.</summary>
     public decimal? Percent { get; set; }
 
     [MaxLength(256)] public required string Reason { get; set; }

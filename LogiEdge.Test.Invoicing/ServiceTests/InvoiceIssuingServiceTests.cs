@@ -278,13 +278,13 @@ public class InvoiceIssuingServiceTests : IAsyncLifetime
                     Quantity = 2m,
                     NetUnitPrice = 1000m,
                     VatRate = 19m,
-                    Adjustments = [new() { Type = AdjustmentType.Charge, Amount = 1.00m, Reason = "Verpackung" }],
+                    Adjustments = [new() { Amount = 1.00m, Reason = "Verpackung" }],
                 },
             ],
             DocumentAdjustments =
             [
-                new() { Type = AdjustmentType.Allowance, Amount = 20.00m, Reason = "Sonderrabatt", VatRate = 19m },
-                new() { Type = AdjustmentType.Charge, Amount = 5.80m, Reason = "Versandkosten", VatRate = 19m },
+                new() { Amount = -20.00m, Reason = "Sonderrabatt", VatRate = 19m },
+                new() { Amount = 5.80m, Reason = "Versandkosten", VatRate = 19m },
             ],
         });
 

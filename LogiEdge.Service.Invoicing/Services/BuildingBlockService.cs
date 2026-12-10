@@ -40,7 +40,6 @@ public class BuildingBlockService(IDbContextFactory<InvoicingDbContext> dbContex
         {
             block.Adjustments.Add(new BuildingBlockPositionAdjustment
             {
-                Type = adjustment.Type,
                 Amount = adjustment.Amount,
                 Percent = adjustment.Percent,
                 Reason = adjustment.Reason,
@@ -95,7 +94,6 @@ public class BuildingBlockService(IDbContextFactory<InvoicingDbContext> dbContex
         {
             block.Adjustments.Add(new BuildingBlockPositionAdjustment
             {
-                Type = adjustment.Type,
                 Amount = adjustment.Amount,
                 Percent = adjustment.Percent,
                 Reason = adjustment.Reason,
@@ -166,7 +164,6 @@ public class BuildingBlockService(IDbContextFactory<InvoicingDbContext> dbContex
         BuildingBlockAdjustment block = new()
         {
             Name = request.Name,
-            Type = request.Type,
             Amount = request.Amount,
             Percent = request.Percent,
             Reason = request.Reason,
@@ -202,7 +199,6 @@ public class BuildingBlockService(IDbContextFactory<InvoicingDbContext> dbContex
             throw new InvalidOperationException($"Building block adjustment {id} does not exist.");
 
         block.Name = request.Name;
-        block.Type = request.Type;
         block.Amount = request.Amount;
         block.Percent = request.Percent;
         block.Reason = request.Reason;
@@ -280,7 +276,6 @@ public class BuildingBlockService(IDbContextFactory<InvoicingDbContext> dbContex
             .Select(a => new BuildingBlockPositionAdjustmentDto
             {
                 Id = a.Id,
-                Type = a.Type,
                 Amount = a.Amount,
                 Percent = a.Percent,
                 Reason = a.Reason,
@@ -292,7 +287,6 @@ public class BuildingBlockService(IDbContextFactory<InvoicingDbContext> dbContex
     {
         Id = block.Id,
         Name = block.Name,
-        Type = block.Type,
         Amount = block.Amount,
         Percent = block.Percent,
         Reason = block.Reason,

@@ -8,17 +8,20 @@ namespace LogiEdge.Service.Invoicing.Calculation;
 //
 // SIGN CONVENTION (important — read before implementing or consuming):
 // * All amounts in results are SIGNED: positive for invoices, negative for credit notes.
-// * Inputs carry user-entered magnitudes: Quantity/NetUnitPrice may be signed (a credit
-//   note line has a negative quantity or price), adjustment Amount/Percent are always
-//   positive magnitudes; the engine applies the signs.
+// * Inputs carry user-entered values: Quantity/NetUnitPrice may be signed (a credit
+//   note line has a negative quantity or price); adjustment Amount/Percent are stored
+//   SIGNED — positive = charge (Zuschlag), negative = allowance (Rabatt). Exactly one
+//   of Amount/Percent is set and must be non-zero (validated).
 // * docSign = Kind == CreditNote ? -1 : +1.
 // * Line base b = Round2(Quantity * NetUnitPrice). Validated: invoice -> b > 0, credit note -> b < 0.
-// * Percent adjustment on a signed base b: ActualAmount = Round2(b * Percent / 100) (signed!).
-//   Contribution to the tax base = IsCharge ? +ActualAmount : -ActualAmount.
-// * Absolute adjustment: ActualAmount = Amount * docSign (signed).
-//   Contribution = IsCharge ? +ActualAmount : -ActualAmount.
+// * Percent adjustment (line- or document-level) on a signed base b: computed value
+//   V = Round2(b * Percent / 100) — signed by both the base and the stored percent.
+//   Contribution to the tax base = V. Emitted CII ActualAmount = |V| * docSign.
+// * Absolute adjustment: contribution = Amount * docSign; emitted CII ActualAmount = |Amount| * docSign.
 //   (So an allowance always reduces what the customer owes and a charge always increases it,
-//    in both document kinds.)
+//    in both document kinds: the stored sign selects the kind, docSign aligns it with the
+//    document's overall sign.)
+// * IsCharge (results and the XML ChargeIndicator) = sign of the stored value > 0.
 // * Line net = b + sum of its line-adjustment contributions.
 // * Document-level PERCENT adjustments are allocated across VAT categories: for each category
 //   with signed base catBase (sum of that category's line nets), the part is computed with the
@@ -27,10 +30,11 @@ namespace LogiEdge.Service.Invoicing.Calculation;
 //   equals VatRate (validated to exist); their XML BasisAmount is that category's signed catBase.
 // * Per category: TaxBasis = catLineNets + sum of contributions of adjustments attributed to it;
 //   CalculatedVat = Round2(TaxBasis * Rate / 100).
-// * AllowanceTotalAmount = sum of ActualAmount over DOCUMENT-level allowances only (signed);
-//   ChargeTotalAmount = sum over document-level charges only. Line-level adjustments are already
-//   reflected in the line nets (and thus LineTotalAmount) and must NOT be counted again — this is
-//   what keeps BR-CO-12/BR-CO-13 (Factur-X schematron) satisfied:
+// * AllowanceTotalAmount = minus the sum of contributions over DOCUMENT-level allowances;
+//   ChargeTotalAmount = the sum of contributions over document-level charges (both signed,
+//   matching the document kind). Line-level adjustments are already reflected in the line nets
+//   (and thus LineTotalAmount) and must NOT be counted again — this is what keeps
+//   BR-CO-12/BR-CO-13 (Factur-X schematron) satisfied:
 // * TaxBasisTotalAmount = LineTotalAmount - AllowanceTotalAmount + ChargeTotalAmount
 //   (equals the sum of the per-category tax bases; EN16931 BR-CO-18 holds numerically).
 // * GrandTotalAmount = TaxBasisTotalAmount + TaxTotalAmount.
@@ -44,16 +48,21 @@ public static class MoneyMath
 }
 
 /// <summary>
-/// One adjustment as input to the engine. Amount and Percent are positive magnitudes,
-/// exactly one must be non-null (validated). VatRate is only meaningful for document-level
-/// absolute adjustments (see InvoiceCalculationInput.DocumentAdjustments).
+/// One adjustment as input to the engine. Amount and Percent are stored signed
+/// (positive = charge, negative = allowance); exactly one must be non-null and non-zero
+/// (validated). VatRate is only meaningful for document-level absolute adjustments
+/// (see InvoiceCalculationInput.DocumentAdjustments).
 /// </summary>
 public sealed record AdjustmentCalculationInput(
-    bool IsCharge,
     decimal? Amount,
     decimal? Percent,
     string Reason,
-    decimal? VatRate);
+    decimal? VatRate)
+{
+    /// <summary>Charge vs. allowance from the sign of the stored value (positive = charge, negative =
+    /// allowance) — the derivation behind the CII ChargeIndicator.</summary>
+    public bool IsCharge => (Amount ?? Percent ?? 0m) > 0m;
+}
 
 public sealed record LineCalculationInput(
     int Position,
@@ -70,14 +79,22 @@ public sealed record InvoiceCalculationInput(
     IReadOnlyList<LineCalculationInput> Lines,
     IReadOnlyList<AdjustmentCalculationInput> DocumentAdjustments);
 
-/// <summary>One adjustment's computed outcome. ActualAmount is the signed CII value (see convention above).</summary>
+/// <summary>
+/// One adjustment's computed outcome. IsCharge is computed from the sign of the stored value;
+/// ActualAmount is the signed CII value (see convention above).
+/// </summary>
 public sealed record AdjustmentResult(
-    bool IsCharge,
     decimal? Amount,
     decimal? Percent,
     string Reason,
     decimal ActualAmount,
-    decimal ContributionToTaxBasis);
+    decimal ContributionToTaxBasis)
+{
+    /// <summary>Charge vs. allowance from the sign of the stored value (positive = charge) — the
+    /// derivation behind the CII ChargeIndicator. Computed from Amount/Percent, NOT from
+    /// ActualAmount, whose sign is the document sign (see convention above).</summary>
+    public bool IsCharge => (Amount ?? Percent ?? 0m) > 0m;
+}
 
 public sealed record LineCalculationResult(
     int Position,
@@ -99,7 +116,14 @@ public sealed record DocumentAdjustmentCategoryPart(
     decimal BasisAmount,
     decimal ActualAmount);
 
-/// <summary>A document-level adjustment expanded into its per-category parts.</summary>
+/// <summary>
+/// A document-level adjustment expanded into its per-category parts.
+/// TotalActualAmount carries the document sign (positive for invoices, negative for
+/// credit notes), while IsCharge indicates whether this adjustment is a charge or
+/// an allowance — the kind cannot be derived from the emission-space amounts (their
+/// sign is always the document sign). This mirrors the CII ChargeIndicator and
+/// ActualAmount semantics (see convention above).
+/// </summary>
 public sealed record DocumentAdjustmentAllocation(
     bool IsCharge,
     string Reason,

@@ -1,5 +1,3 @@
-@using LogiEdge.Service.Invoicing.Data
-
 @inject IStringLocalizer<InvoicingUi> L
 
 <div class="invoice-adjustment-section">
@@ -12,14 +10,8 @@
         <div class="d-flex flex-column gap-2 mb-3">
             @foreach (InvoiceAdjustmentEditModel adjustment in Adjustments)
             {
+                bool isCharge = adjustment.IsCharge;
                 <div class="d-flex flex-wrap align-items-end gap-2 invoice-adjustment-row">
-                    <div>
-                        <label class="form-label small mb-0">@L["TypeLabel"]</label>
-                        <InputSelect @bind-Value="adjustment.Type" class="form-select form-select-sm">
-                            <option value="@AdjustmentType.Allowance">@L["AdjAllowance"]</option>
-                            <option value="@AdjustmentType.Charge">@L["AdjCharge"]</option>
-                        </InputSelect>
-                    </div>
                     <div>
                         <label class="form-label small mb-0">@L["BasisLabel"]</label>
                         <InputSelect @bind-Value="adjustment.IsPercent" class="form-select form-select-sm">
@@ -29,7 +21,10 @@
                     </div>
                     <div>
                         <label class="form-label small mb-0">@(adjustment.IsPercent ? L["PercentOption"] : L["AmountOption"])</label>
-                        <InputNumber @bind-Value="adjustment.Value" Step="0.01" class="form-control form-control-sm invoice-adjustment-value-input" />
+                        <div class="d-flex align-items-center gap-2">
+                            <InputNumber @bind-Value="adjustment.Value" Step="0.01" class="form-control form-control-sm invoice-adjustment-value-input" />
+                            <span class="badge @(isCharge ? "text-bg-info" : "text-bg-secondary")">@InvoiceUiHelpers.AdjustmentTypeLabel(L, isCharge)</span>
+                        </div>
                     </div>
                     <div class="flex-fill" style="min-width: 160px;">
                         <label class="form-label small mb-0">@L["ReasonLabel"]</label>

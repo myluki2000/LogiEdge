@@ -14,12 +14,6 @@ public enum InvoiceStatus
     Voided,
 }
 
-public enum AdjustmentType
-{
-    Allowance,
-    Charge,
-}
-
 /// <summary>EN16931 VAT category codes (BT-118/BT-225).</summary>
 public enum VatCategory
 {
