@@ -31,6 +31,8 @@
     private string _currency = "EUR";
     private string _numberingPattern = "RE-{yyyy}-####";
     private long _sequence;
+    private string _creditNumberingPattern = "GS-{yyyy}-####";
+    private long _creditSequence;
     private string? _defaultPaymentTermsText;
     private string? _defaultPaymentMeansCode;
 
@@ -57,6 +59,8 @@
             _currency = settings.Currency;
             _numberingPattern = settings.NumberingPattern;
             _sequence = settings.Sequence;
+            _creditNumberingPattern = settings.CreditNumberingPattern;
+            _creditSequence = settings.CreditSequence;
             _defaultPaymentTermsText = settings.DefaultPaymentTermsText;
             _defaultPaymentMeansCode = settings.DefaultPaymentMeansCode;
             _defaultTemplateId = settings.DefaultTemplateId?.ToString();
@@ -111,6 +115,8 @@
             Currency = string.IsNullOrWhiteSpace(_currency) ? "EUR" : _currency.Trim().ToUpperInvariant(),
             NumberingPattern = string.IsNullOrWhiteSpace(_numberingPattern) ? "RE-{yyyy}-####" : _numberingPattern.Trim(),
             Sequence = _sequence,
+            CreditNumberingPattern = string.IsNullOrWhiteSpace(_creditNumberingPattern) ? "GS-{yyyy}-####" : _creditNumberingPattern.Trim(),
+            CreditSequence = _creditSequence,
             DefaultPaymentTermsText = NullIfEmpty(_defaultPaymentTermsText),
             DefaultPaymentMeansCode = NullIfEmpty(_defaultPaymentMeansCode),
             DefaultTemplateId = string.IsNullOrWhiteSpace(_defaultTemplateId) ? null : Guid.Parse(_defaultTemplateId),
@@ -220,6 +226,10 @@
                         <label class="form-label">@L["CurrencyLabel"]</label>
                         <InputText @bind-Value="_currency" class="form-control" Placeholder="EUR" />
                     </div>
+                </div>
+
+                <h6 class="mt-3 mb-2">@L["InvoiceNumberingSectionHeader"]</h6>
+                <div class="row g-3">
                     <div class="col-md-4">
                         <label class="form-label">@L["NumberingPatternLabel"]</label>
                         <InputText @bind-Value="_numberingPattern" class="form-control font-monospace" />
@@ -228,6 +238,19 @@
                     <div class="col-md-4">
                         <label class="form-label">@L["NextSequenceLabel"]</label>
                         <InputNumber @bind-Value="_sequence" Step="1" class="form-control" />
+                    </div>
+                </div>
+
+                <h6 class="mt-3 mb-2">@L["CreditNumberingSectionHeader"]</h6>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">@L["NumberingPatternLabel"]</label>
+                        <InputText @bind-Value="_creditNumberingPattern" class="form-control font-monospace" />
+                        <div class="form-text">@L["CreditNumberingHelp"]</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">@L["NextSequenceLabel"]</label>
+                        <InputNumber @bind-Value="_creditSequence" Step="1" class="form-control" />
                     </div>
                 </div>
             </div>

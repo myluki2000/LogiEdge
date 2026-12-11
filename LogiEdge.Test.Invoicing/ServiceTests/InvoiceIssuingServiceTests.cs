@@ -130,6 +130,47 @@ public class InvoiceIssuingServiceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task IssueAsync_CreditNoteAndCorrection_DrawFromSecondNumberRange_InvoiceRangeUntouched()
+    {
+        // One regular invoice takes the first number range (RE-...0001).
+        Guid invoiceId = await CreateCompleteDraftAsync();
+        InvoiceIssueResult invoiceResult = await issuing.IssueAsync(invoiceId);
+        Assert.StartsWith("RE-", invoiceResult.Number);
+        Assert.EndsWith("0001", invoiceResult.Number);
+
+        // A credit note (381) draws from the second number range: its own series starts at 0001
+        // and the invoice sequence is not touched.
+        Guid creditNoteId = await CreateCreditNoteDraftAsync(invoiceResult.Number);
+        InvoiceIssueResult creditNoteResult = await issuing.IssueAsync(creditNoteId);
+        Assert.StartsWith("GS-", creditNoteResult.Number);
+        Assert.EndsWith("0001", creditNoteResult.Number);
+
+        // A correction (384) shares the same second range and continues at 0002.
+        Invoice correctionDraft = await invoices.CreateCorrectionAsync(invoiceId);
+        Guid correctionId = correctionDraft.Id;
+        await using (InvoicingDbContext reasonCtx = await db.Invoicing.CreateDbContextAsync())
+        {
+            // AsTracking: the shared LogiEdgeDbContext defaults to NoTracking, a detached entity
+            // change would be silently dropped by SaveChanges.
+            Invoice correction = await reasonCtx.Invoices.AsTracking().FirstAsync(i => i.Id == correctionId);
+            correction.CorrectionReason = "Preismenge korrigiert";
+            await reasonCtx.SaveChangesAsync();
+        }
+
+        InvoiceIssueResult correctionResult = await issuing.IssueAsync(correctionId);
+        Assert.StartsWith("GS-", correctionResult.Number);
+        Assert.EndsWith("0002", correctionResult.Number);
+
+        // Each range advanced only through its own issues.
+        await using InvoicingDbContext checkCtx = await db.Invoicing.CreateDbContextAsync();
+        InvoiceSettings settings = await checkCtx.InvoiceSettings.FirstAsync(s => s.Id == 1);
+        Assert.Equal(2, settings.Sequence);
+        Assert.Equal(3, settings.CreditSequence);
+        Assert.Equal(DateTime.UtcNow.Year, settings.SequenceYear);
+        Assert.Equal(DateTime.UtcNow.Year, settings.CreditSequenceYear);
+    }
+
+    [Fact]
     public async Task IssueAsync_WithDefaultTemplateHtml_SendsNonEmptyHtmlCarryingInvoiceValues()
     {
         // Regression guard for the blank-page bug: the HTML part sent to Gotenberg must be the full
@@ -244,6 +285,39 @@ public class InvoiceIssuingServiceTests : IAsyncLifetime
             BuyerVatId = created.BuyerVatId,
             PerformanceDate = new DateOnly(2026, 11, 18),
             Lines = [new() { Id = Guid.NewGuid(), Description = "Regal R1", Quantity = 2m, NetUnitPrice = 1000m, VatRate = 19m }],
+        });
+
+        return created.Id;
+    }
+
+    /// <summary>A credit note draft (381) referencing <paramref name="originalInvoiceNumber"/> (BT-25) with one negative line.</summary>
+    private async Task<Guid> CreateCreditNoteDraftAsync(string originalInvoiceNumber)
+    {
+        InvoiceDto created = await invoices.CreateAsync(new CreateInvoiceRequest
+        {
+            Kind = InvoiceKind.CreditNote,
+            OriginalInvoiceNumber = originalInvoiceNumber,
+            BuyerName = "Käufer GmbH",
+            BuyerStreet = "Musterweg",
+            BuyerHouseNumber = "1",
+            BuyerZipCode = "50667",
+            BuyerCity = "Köln",
+            BuyerCountryCode = "DE",
+            BuyerVatId = "DE111222333",
+        });
+
+        await invoices.UpdateAsync(created.Id, new UpdateInvoiceRequest
+        {
+            BuyerName = created.BuyerName,
+            BuyerStreet = created.BuyerStreet,
+            BuyerHouseNumber = created.BuyerHouseNumber,
+            BuyerZipCode = created.BuyerZipCode,
+            BuyerCity = created.BuyerCity,
+            BuyerCountryCode = created.BuyerCountryCode,
+            BuyerVatId = created.BuyerVatId,
+            OriginalInvoiceNumber = originalInvoiceNumber,
+            PerformanceDate = new DateOnly(2026, 11, 18),
+            Lines = [new() { Id = Guid.NewGuid(), Description = "Regal R1", Quantity = -2m, NetUnitPrice = 1000m, VatRate = 19m }],
         });
 
         return created.Id;

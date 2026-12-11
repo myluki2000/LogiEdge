@@ -64,6 +64,8 @@
   <data name="CreateCorrectionButton" xml:space="preserve"><value>Rechnung korrigieren</value><comment>shared: InvoicePage detail header button + error box title</comment></data>
   <data name="CreateDraftButton" xml:space="preserve"><value>Entwurf erstellen</value><comment>CreatePage submit button</comment></data>
   <data name="CreatedColumnHeader" xml:space="preserve"><value>Erstellt</value><comment>IndexPage table header</comment></data>
+  <data name="CreditNumberingHelp" xml:space="preserve"><value>Eigener Nummernkreis für Gutschriften und Rechnungs-Korrekturen — eigenes Muster und eigene Sequenz.</value><comment>SettingsPage second number range help</comment></data>
+  <data name="CreditNumberingSectionHeader" xml:space="preserve"><value>Nummerierung Gutschriften &amp; Korrekturen</value><comment>SettingsPage numbering card subsection header (second number range)</comment></data>
   <data name="CurrencyLabel" xml:space="preserve"><value>Währung</value><comment>SettingsPage numbering &amp; currency card</comment></data>
   <data name="CustomerLabel" xml:space="preserve"><value>Kunde</value><comment>shared: customer filter label (IndexPage) + customer select label (CreatePage)</comment></data>
   <data name="CustomerNoBillingAddressFeedback" xml:space="preserve"><value>Kunde '{0}' hat keine Rechnungsadresse — Freie Adresse verwenden.</value><comment>CreatePage prefill warning</comment></data>
@@ -119,6 +121,7 @@
   <data name="InsertButton" xml:space="preserve"><value>Einfügen</value><comment>shared: insert button (editor block modal, adjustments picker)</comment></data>
   <data name="InvoiceCountTooltip" xml:space="preserve"><value>Gesamtanzahl der Rechnungen</value><comment>IndexPage count badge tooltip</comment></data>
   <data name="InvoiceNotFoundText" xml:space="preserve"><value>Rechnung nicht gefunden</value><comment>InvoicePage missing-invoice state</comment></data>
+  <data name="InvoiceNumberingSectionHeader" xml:space="preserve"><value>Nummerierung Rechnungen</value><comment>SettingsPage numbering card subsection header (invoice number range)</comment></data>
   <data name="InvoicePdfCardHeader" xml:space="preserve"><value>Rechnungs-PDF ({0})</value><comment>InvoicePage PDF card header ({0}=number)</comment></data>
   <data name="InvoiceSettingsPageTitle" xml:space="preserve"><value>Rechnungseinstellungen</value><comment>SettingsPage page heading</comment></data>
   <data name="InvoiceTab" xml:space="preserve"><value>Rechnung</value><comment>InvoicePage tab: invoice view</comment></data>

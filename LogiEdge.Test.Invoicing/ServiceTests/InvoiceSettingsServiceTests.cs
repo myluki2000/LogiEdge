@@ -25,6 +25,8 @@ public class InvoiceSettingsServiceTests : IAsyncLifetime
 
         Assert.Equal("RE-{yyyy}-####", dto.NumberingPattern);
         Assert.Equal(0, dto.Sequence);
+        Assert.Equal("GS-{yyyy}-####", dto.CreditNumberingPattern);
+        Assert.Equal(0, dto.CreditSequence);
         Assert.Equal("EUR", dto.Currency);
         Assert.Equal("DE", dto.SellerCountryCode);
         Assert.Equal("58", dto.DefaultPaymentMeansCode);
@@ -55,6 +57,8 @@ public class InvoiceSettingsServiceTests : IAsyncLifetime
             Currency = "EUR",
             NumberingPattern = "GS-{yy}/{MM}-##",
             Sequence = 42,
+            CreditNumberingPattern = "KR-{yy}-{MM}-###",
+            CreditSequence = 7,
             DefaultPaymentTermsText = "Zahlbar innerhalb 30 Tagen netto",
             DefaultPaymentMeansCode = "30",
             DefaultTemplateId = Guid.NewGuid(),
@@ -62,6 +66,8 @@ public class InvoiceSettingsServiceTests : IAsyncLifetime
 
         Assert.Equal("LogiEdge GmbH", updated.SellerName);
         Assert.Equal(42, updated.Sequence);
+        Assert.Equal("KR-{yy}-{MM}-###", updated.CreditNumberingPattern);
+        Assert.Equal(7, updated.CreditSequence);
 
         InvoiceSettingsDto reloaded = await settings.GetAsync();
         Assert.Equal(updated, reloaded, new InvoiceSettingsDtoComparer());
@@ -84,6 +90,8 @@ public class InvoiceSettingsServiceTests : IAsyncLifetime
             x.Currency == y.Currency &&
             x.NumberingPattern == y.NumberingPattern &&
             x.Sequence == y.Sequence &&
+            x.CreditNumberingPattern == y.CreditNumberingPattern &&
+            x.CreditSequence == y.CreditSequence &&
             x.DefaultPaymentTermsText == y.DefaultPaymentTermsText &&
             x.DefaultPaymentMeansCode == y.DefaultPaymentMeansCode &&
             x.DefaultTemplateId == y.DefaultTemplateId;

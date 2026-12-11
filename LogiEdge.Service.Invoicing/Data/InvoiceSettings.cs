@@ -44,6 +44,25 @@ public class InvoiceSettings
     /// </summary>
     public int? SequenceYear { get; set; }
 
+    // --- Numbering, second range (credit notes & corrections) ------------------
+
+    /// <summary>
+    /// Numbering pattern of the second number range, shared by credit notes (381) and correction
+    /// invoices (384) but kept separate from the invoice range (380), e.g. "GS-{yyyy}-####".
+    /// Same placeholder/sequence rules as <see cref="NumberingPattern"/>. The defaults differ so an
+    /// unconfigured system never produces the same number from both ranges.
+    /// </summary>
+    [MaxLength(64)] public string CreditNumberingPattern { get; set; } = "GS-{yyyy}-####";
+
+    /// <summary>Next sequence value of the second number range (same atomic increment as <see cref="Sequence"/>).</summary>
+    public long CreditSequence { get; set; }
+
+    /// <summary>
+    /// Year (UTC issue year) the current <see cref="CreditSequence"/> belongs to; the second range
+    /// restarts at 1 per issue year exactly like the invoice range (see <see cref="SequenceYear"/>).
+    /// </summary>
+    public int? CreditSequenceYear { get; set; }
+
     // --- Defaults ------------------------------------------------------------
 
     public string? DefaultPaymentTermsText { get; set; }

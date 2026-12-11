@@ -61,8 +61,17 @@ public class InvoiceIssuingService(
         {
             InvoiceSettings? settings = await db.InvoiceSettings.FindAsync(1)
                 ?? throw new InvalidOperationException("Invoice settings are missing.");
-            nextSequence = ResolveNextSequence(settings.Sequence, settings.SequenceYear, issueYear);
-            number = InvoiceNumberFormatter.Format(settings.NumberingPattern, nextSequence, issueDateUtc);
+            // Two number ranges: credit notes (381) and correction invoices (384) share the second
+            // (credit) range; regular invoices (380) keep the original one. Each range has its own
+            // pattern, sequence and issue-year reset.
+            bool creditRange = invoice.Kind is InvoiceKind.CreditNote or InvoiceKind.Correction;
+            nextSequence = ResolveNextSequence(
+                creditRange ? settings.CreditSequence : settings.Sequence,
+                creditRange ? settings.CreditSequenceYear : settings.SequenceYear,
+                issueYear);
+            number = InvoiceNumberFormatter.Format(
+                creditRange ? settings.CreditNumberingPattern : settings.NumberingPattern,
+                nextSequence, issueDateUtc);
         }
 
         // Assign both on the working entity BEFORE rendering: the XML writer and the print
@@ -113,8 +122,16 @@ public class InvoiceIssuingService(
             fresh.UpdatedAtUtc = DateTime.UtcNow;
 
             InvoiceSettings settings = await db.InvoiceSettings.AsTracking().FirstAsync(s => s.Id == 1);
-            settings.Sequence = nextSequence + 1;
-            settings.SequenceYear = issueYear;
+            if (invoice.Kind is InvoiceKind.CreditNote or InvoiceKind.Correction)
+            {
+                settings.CreditSequence = nextSequence + 1;
+                settings.CreditSequenceYear = issueYear;
+            }
+            else
+            {
+                settings.Sequence = nextSequence + 1;
+                settings.SequenceYear = issueYear;
+            }
 
             await db.SaveChangesAsync();
         }

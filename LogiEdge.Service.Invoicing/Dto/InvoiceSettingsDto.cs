@@ -16,6 +16,8 @@ public class InvoiceSettingsDto
     public string Currency { get; set; } = "EUR";
     public string NumberingPattern { get; set; } = "RE-{yyyy}-####";
     public long Sequence { get; set; }
+    public string CreditNumberingPattern { get; set; } = "GS-{yyyy}-####";
+    public long CreditSequence { get; set; }
 
     public string? DefaultPaymentTermsText { get; set; }
     public string? DefaultPaymentMeansCode { get; set; } = "58";

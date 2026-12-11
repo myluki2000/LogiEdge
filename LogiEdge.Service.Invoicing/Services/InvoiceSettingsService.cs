@@ -57,6 +57,8 @@ public class InvoiceSettingsService(IDbContextFactory<InvoicingDbContext> dbCont
         settings.Currency = dto.Currency;
         settings.NumberingPattern = dto.NumberingPattern;
         settings.Sequence = dto.Sequence;
+        settings.CreditNumberingPattern = dto.CreditNumberingPattern;
+        settings.CreditSequence = dto.CreditSequence;
 
         settings.DefaultPaymentTermsText = dto.DefaultPaymentTermsText;
         settings.DefaultPaymentMeansCode = dto.DefaultPaymentMeansCode;
@@ -79,6 +81,8 @@ public class InvoiceSettingsService(IDbContextFactory<InvoicingDbContext> dbCont
         Currency = settings.Currency,
         NumberingPattern = settings.NumberingPattern,
         Sequence = settings.Sequence,
+        CreditNumberingPattern = settings.CreditNumberingPattern,
+        CreditSequence = settings.CreditSequence,
 
         DefaultPaymentTermsText = settings.DefaultPaymentTermsText,
         DefaultPaymentMeansCode = settings.DefaultPaymentMeansCode,

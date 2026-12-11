@@ -420,6 +420,17 @@ namespace LogiEdge.Service.Invoicing.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("CreditNumberingPattern")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<long>("CreditSequence")
+                        .HasColumnType("bigint");
+
+                    b.Property<int?>("CreditSequenceYear")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Currency")
                         .IsRequired()
                         .HasMaxLength(3)

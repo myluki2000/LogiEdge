@@ -599,6 +599,24 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;CreditNumberingHelp&quot;.
+        /// </summary>
+        public static string CreditNumberingHelp {
+            get {
+                return ResourceManager.GetString("CreditNumberingHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;CreditNumberingSectionHeader&quot;.
+        /// </summary>
+        public static string CreditNumberingSectionHeader {
+            get {
+                return ResourceManager.GetString("CreditNumberingSectionHeader", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to the base (English) value of &quot;CurrencyLabel&quot;.
         /// </summary>
         public static string CurrencyLabel {
@@ -1090,6 +1108,15 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         public static string InvoiceNotFoundText {
             get {
                 return ResourceManager.GetString("InvoiceNotFoundText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;InvoiceNumberingSectionHeader&quot;.
+        /// </summary>
+        public static string InvoiceNumberingSectionHeader {
+            get {
+                return ResourceManager.GetString("InvoiceNumberingSectionHeader", resourceCulture);
             }
         }
         
