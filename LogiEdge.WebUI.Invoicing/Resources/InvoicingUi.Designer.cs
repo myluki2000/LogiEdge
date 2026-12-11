@@ -356,6 +356,24 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;BuyerChangedModalBody&quot;.
+        /// </summary>
+        public static string BuyerChangedModalBody {
+            get {
+                return ResourceManager.GetString("BuyerChangedModalBody", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;BuyerChangedModalTitle&quot;.
+        /// </summary>
+        public static string BuyerChangedModalTitle {
+            get {
+                return ResourceManager.GetString("BuyerChangedModalTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to the base (English) value of &quot;BuyerCityRequired&quot;.
         /// </summary>
         public static string BuyerCityRequired {
@@ -370,6 +388,24 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         public static string BuyerCountryCodeRequired {
             get {
                 return ResourceManager.GetString("BuyerCountryCodeRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;BuyerCurrentColumnHeader&quot;.
+        /// </summary>
+        public static string BuyerCurrentColumnHeader {
+            get {
+                return ResourceManager.GetString("BuyerCurrentColumnHeader", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;BuyerIssueWithoutUpdateButton&quot;.
+        /// </summary>
+        public static string BuyerIssueWithoutUpdateButton {
+            get {
+                return ResourceManager.GetString("BuyerIssueWithoutUpdateButton", resourceCulture);
             }
         }
         
@@ -428,11 +464,29 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;BuyerSnapshotColumnHeader&quot;.
+        /// </summary>
+        public static string BuyerSnapshotColumnHeader {
+            get {
+                return ResourceManager.GetString("BuyerSnapshotColumnHeader", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to the base (English) value of &quot;BuyerStreetRequired&quot;.
         /// </summary>
         public static string BuyerStreetRequired {
             get {
                 return ResourceManager.GetString("BuyerStreetRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;BuyerUpdateAndContinueButton&quot;.
+        /// </summary>
+        public static string BuyerUpdateAndContinueButton {
+            get {
+                return ResourceManager.GetString("BuyerUpdateAndContinueButton", resourceCulture);
             }
         }
         

@@ -300,6 +300,58 @@ public class InvoiceService(
         return invoices;
     }
 
+    /// <summary>
+    /// Pre-issue buyer check: the invoice's known customer's CURRENT buyer data (same mapping as
+    /// the snapshot taken at draft creation), or null when there is nothing to warn about — no
+    /// customer link (ad-hoc buyer) or the draft's snapshot still matches the customer data.
+    /// Unusable customer data (deleted customer, missing billing address, unresolvable country)
+    /// also yields null: the issue must not be blocked by a broken warning check.
+    /// </summary>
+    public async Task<CustomerBuyerSnapshotDto?> GetBuyerChangesAsync(Guid invoiceId)
+    {
+        await using InvoicingDbContext db = await dbContextFactory.CreateDbContextAsync();
+
+        Invoice? invoice = await db.Invoices.AsNoTracking().FirstOrDefaultAsync(i => i.Id == invoiceId);
+        if (invoice?.CustomerId is not { } customerId)
+            return null;
+
+        CustomerBuyerSnapshotDto current;
+        try
+        {
+            (string Name, string Street, string? HouseNumber, string ZipCode, string City, string CountryCode, string? VatId, Guid? _) buyer =
+                await ResolveKnownBuyerAsync(customerId);
+            current = new CustomerBuyerSnapshotDto
+            {
+                Name = buyer.Name,
+                Street = buyer.Street,
+                HouseNumber = buyer.HouseNumber,
+                ZipCode = buyer.ZipCode,
+                City = buyer.City,
+                CountryCode = buyer.CountryCode,
+                VatId = buyer.VatId,
+            };
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+
+        bool unchanged =
+            BuyerFieldEqual(invoice.BuyerName, current.Name)
+            && BuyerFieldEqual(invoice.BuyerStreet, current.Street)
+            && BuyerFieldEqual(invoice.BuyerHouseNumber, current.HouseNumber)
+            && BuyerFieldEqual(invoice.BuyerZipCode, current.ZipCode)
+            && BuyerFieldEqual(invoice.BuyerCity, current.City)
+            && BuyerFieldEqual(invoice.BuyerCountryCode, current.CountryCode)
+            && BuyerFieldEqual(invoice.BuyerVatId, current.VatId);
+
+        return unchanged ? null : current;
+    }
+
+    /// <summary>Snapshot-vs-customer comparison: null and empty count as equal (the editor trims/empties fields).</summary>
+    private static bool BuyerFieldEqual(string? snapshot, string? current) =>
+        string.Equals(snapshot ?? string.Empty, current ?? string.Empty, StringComparison.Ordinal);
+
     // --- Duplicate ------------------------------------------------------------------
 
     /// <summary>

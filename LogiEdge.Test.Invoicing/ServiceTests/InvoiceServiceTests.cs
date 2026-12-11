@@ -1,4 +1,5 @@
 using LogiEdge.CustomerService.Data;
+using LogiEdge.CustomerService.Dto;
 using LogiEdge.CustomerService.Persistence;
 using LogiEdge.Service.Invoicing.Calculation;
 using LogiEdge.Service.Invoicing.Data;
@@ -15,13 +16,15 @@ public class InvoiceServiceTests : IAsyncLifetime
     private InvoiceSettingsService settings = null!;
     private BuildingBlockService blocks = null!;
     private InvoiceService invoices = null!;
+    private LogiEdge.CustomerService.Services.CustomerManagementService customers = null!;
 
     public async Task InitializeAsync()
     {
         await db.InitializeAsync();
         settings = new InvoiceSettingsService(db.Invoicing);
         blocks = new BuildingBlockService(db.Invoicing);
-        invoices = new InvoiceService(db.Invoicing, settings, new LogiEdge.CustomerService.Services.CustomerManagementService(db.Customers));
+        customers = new LogiEdge.CustomerService.Services.CustomerManagementService(db.Customers);
+        invoices = new InvoiceService(db.Invoicing, settings, customers);
 
         await settings.UpdateAsync(new InvoiceSettingsDto
         {
@@ -64,6 +67,57 @@ public class InvoiceServiceTests : IAsyncLifetime
         Assert.Equal("Zahlbar innerhalb 30 Tagen netto", dto.PaymentTermsText);
         Assert.Equal("58", dto.PaymentMeansCode);
         Assert.Equal("EUR", dto.Currency);
+    }
+
+    [Fact]
+    public async Task GetBuyerChangesAsync_NullWhileUnchanged_ThenCurrentSnapshotAfterCustomerChanges()
+    {
+        Guid customerId = await AddCustomerAsync("Muster GmbH", "Deutschland", "DE123456789");
+        InvoiceDto invoice = await invoices.CreateAsync(new CreateInvoiceRequest { CustomerId = customerId });
+
+        Assert.Null(await invoices.GetBuyerChangesAsync(invoice.Id));
+
+        await customers.SetBillingAddressAsync(customerId, new AddressDto
+        {
+            Street = "Hafenstraße",
+            HouseNumber = "22",
+            ZipCode = "20359",
+            City = "Hamburg",
+            Country = "Deutschland",
+        });
+        await customers.UpdateCustomerAsync(customerId, "Muster GmbH & Co. KG", "Muster", null);
+
+        CustomerBuyerSnapshotDto? changes = await invoices.GetBuyerChangesAsync(invoice.Id);
+        Assert.NotNull(changes);
+        Assert.Equal("Muster GmbH & Co. KG", changes!.Name);
+        Assert.Equal("Hafenstraße", changes.Street);
+        Assert.Equal("22", changes.HouseNumber);
+        Assert.Equal("20359", changes.ZipCode);
+        Assert.Equal("Hamburg", changes.City);
+        Assert.Equal("DE", changes.CountryCode);
+        Assert.Null(changes.VatId);
+
+        // The invoice snapshot itself is never auto-updated by the check.
+        InvoiceDto? reloaded = await invoices.GetAsync(invoice.Id);
+        Assert.Equal("Muster GmbH", reloaded!.BuyerName);
+        Assert.Equal("Bahnhofstraße", reloaded.BuyerStreet);
+        Assert.Equal("DE123456789", reloaded.BuyerVatId);
+    }
+
+    [Fact]
+    public async Task GetBuyerChangesAsync_AdHocInvoiceWithoutCustomer_ReturnsNull()
+    {
+        InvoiceDto invoice = await invoices.CreateAsync(new CreateInvoiceRequest
+        {
+            BuyerName = "AdHoc AG",
+            BuyerStreet = "Hauptstraße",
+            BuyerZipCode = "80331",
+            BuyerCity = "München",
+            BuyerCountryCode = "DE",
+        });
+
+        Assert.Null(invoice.CustomerId);
+        Assert.Null(await invoices.GetBuyerChangesAsync(invoice.Id));
     }
 
     [Fact]

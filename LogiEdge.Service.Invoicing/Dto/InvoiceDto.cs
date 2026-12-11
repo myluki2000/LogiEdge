@@ -111,3 +111,21 @@ public class InvoicePreviewResult
 
     public DateTime GeneratedAtUtc { get; set; }
 }
+
+/// <summary>
+/// Current buyer data of a known customer, mapped exactly like the invoice's buyer snapshot at
+/// draft creation (CanonicalName + billing address + VAT ID, country as ISO code). Used to warn
+/// before issuing a long-lived draft whose customer data changed in the meantime
+/// (<see cref="LogiEdge.Service.Invoicing.Services.InvoiceService.GetBuyerChangesAsync"/>).
+/// </summary>
+public class CustomerBuyerSnapshotDto
+{
+    public required string Name { get; set; }
+    public required string Street { get; set; }
+    public string? HouseNumber { get; set; }
+    public required string ZipCode { get; set; }
+    public required string City { get; set; }
+    /// <summary>ISO 3166-1 alpha-2 code resolved from the billing address country.</summary>
+    public required string CountryCode { get; set; }
+    public string? VatId { get; set; }
+}

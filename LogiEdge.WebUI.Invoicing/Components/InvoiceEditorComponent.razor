@@ -356,6 +356,38 @@
         </FooterTemplate>
     </HxModal>
 
+    <!-- Buyer-change warning (pre-issue): the customer data changed since the draft was created; old
+         (invoice snapshot) vs new (customer) side by side, changed rows highlighted. -->
+    <HxModal @ref="_buyerChangeModal" Title="@L["BuyerChangedModalTitle"]">
+        <BodyTemplate>
+            <p class="small text-muted">@L["BuyerChangedModalBody"]</p>
+            <table class="table table-sm mb-0">
+                <thead>
+                    <tr>
+                        <th></th>
+                        <th>@L["BuyerSnapshotColumnHeader"]</th>
+                        <th>@L["BuyerCurrentColumnHeader"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ((string label, string old, string current) in BuyerChangeRows())
+                    {
+                        <tr class="@(!string.Equals(old, current, StringComparison.Ordinal) ? "table-warning" : "")">
+                            <th scope="row" class="fw-normal">@label</th>
+                            <td>@(string.IsNullOrWhiteSpace(old) ? "—" : old)</td>
+                            <td class="fw-bold">@(string.IsNullOrWhiteSpace(current) ? "—" : current)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </BodyTemplate>
+        <FooterTemplate>
+            <HxButton Text="@L["BuyerUpdateAndContinueButton"]" Color="ThemeColor.Primary" OnClick="UpdateBuyerAndContinueAsync" />
+            <HxButton Text="@L["BuyerIssueWithoutUpdateButton"]" Color="ThemeColor.Secondary" OnClick="IssueWithoutBuyerUpdateAsync" />
+            <HxButton Text="@L["CancelButton"]" Color="ThemeColor.Secondary" Outline="true" OnClick="@(() => _buyerChangeModal.HideAsync())" />
+        </FooterTemplate>
+    </HxModal>
+
     <!-- Generate & issue confirmation: full-screen modal with the embedded draft PDF preview, so the user is
          reminded to inspect the PDF before issuing makes the invoice immutable (same pattern as
          DocumentGeneratorComponent; preview pipeline per .notes/erechnung/invoice-preview-design.md). -->
@@ -508,6 +540,14 @@
     private bool _issuePreviewLoading;
     private string? _issuePreviewError;
     private bool _confirmingIssue;
+
+    // Buyer-change warning modal (pre-issue): the known customer's data changed since the draft was
+    // created — _buyerChanges holds the current snapshot, shown side-by-side with the draft's fields.
+    private HxModal _buyerChangeModal = null!;
+    private CustomerBuyerSnapshotDto? _buyerChanges;
+    /// <summary>Skip one buyer-change check — set right before re-entering the issue confirmation after the
+    /// user decided (update or issue-as-is); reset as soon as the confirmation actually opens.</summary>
+    private bool _skipBuyerChangeCheck;
 
     // Performance date suggestion modal: earliest line-level performance date offered when the
     // document performance date is unset but lines already carry dates (issue would fail validation).
@@ -1206,10 +1246,77 @@
     /// inside it — the user must inspect the PDF before the invoice becomes immutable.</summary>
     private async Task ShowIssueConfirmationAsync()
     {
+        // Pre-issue buyer check (known customers only): if the customer data changed since the draft
+        // was created, warn first — the user decides whether to update the snapshot or issue as-is.
+        if (!_skipBuyerChangeCheck)
+        {
+            await Debouncer.FlushAsync(); // the check must see the latest buyer edits
+            _buyerChanges = Invoice.CustomerId is null
+                ? null
+                : await InvoiceService.GetBuyerChangesAsync(Invoice.Id);
+            if (_buyerChanges is not null)
+            {
+                await _buyerChangeModal.ShowAsync();
+                return;
+            }
+        }
+
+        _skipBuyerChangeCheck = false;
+        _buyerChanges = null;
         _issuePreview = null;
         _issuePreviewError = null;
         await _issueConfirmModal.ShowAsync();
         await GenerateIssuePreviewAsync();
+    }
+
+    /// <summary>Old (draft snapshot = current editor state) vs new (customer) rows for the buyer-change modal.</summary>
+    private List<(string Label, string Old, string Current)> BuyerChangeRows()
+    {
+        if (_buyerChanges is not { } changes)
+            return [];
+
+        return
+        [
+            (L["BuyerNameFieldLabel"], _buyerName, changes.Name),
+            (L["StreetLabel"], _buyerStreet, changes.Street),
+            (L["HouseNumberLabel"], _buyerHouseNumber ?? string.Empty, changes.HouseNumber ?? string.Empty),
+            (L["ZipCodeLabel"], _buyerZipCode, changes.ZipCode),
+            (L["CityLabel"], _buyerCity, changes.City),
+            (L["CountryIsoLabel"], _buyerCountryCode, changes.CountryCode),
+            (L["VatIdLabel"], _buyerVatId ?? string.Empty, changes.VatId ?? string.Empty),
+        ];
+    }
+
+    /// <summary>"Update &amp; continue": applies the current customer data to the buyer fields, persists, and
+    /// re-enters the issue confirmation (check skipped for this pass).</summary>
+    private async Task UpdateBuyerAndContinueAsync()
+    {
+        if (_buyerChanges is not { } changes)
+            return;
+
+        _buyerName = changes.Name;
+        _buyerStreet = changes.Street;
+        _buyerHouseNumber = changes.HouseNumber;
+        _buyerZipCode = changes.ZipCode;
+        _buyerCity = changes.City;
+        _buyerCountryCode = changes.CountryCode;
+        _buyerVatId = changes.VatId;
+
+        _skipBuyerChangeCheck = true;
+        await _buyerChangeModal.HideAsync();
+        await Debouncer.FlushAsync();
+        if (!await PersistCurrentStateAsync())
+            return; // failure: feedback shown, the user retries from the header
+
+        await ShowIssueConfirmationAsync();
+    }
+
+    /// <summary>"Issue without update": proceeds to the issue confirmation with the old snapshot.</summary>
+    private async Task IssueWithoutBuyerUpdateAsync()
+    {
+        _skipBuyerChangeCheck = true;
+        await _buyerChangeModal.HideAsync();
+        await ShowIssueConfirmationAsync();
     }
 
     /// <summary>Renders the draft PDF shown in the issue confirmation modal. Pending auto-saves are flushed first so

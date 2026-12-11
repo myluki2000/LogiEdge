@@ -37,15 +37,21 @@
   <data name="BlockPositionDeletedFeedback" xml:space="preserve"><value>Building block position deleted.</value><comment>BuildingBlocksPage success feedback (delete)</comment></data>
   <data name="BlockPositionUpdatedFeedback" xml:space="preserve"><value>Building block position updated.</value><comment>BuildingBlocksPage success feedback (update)</comment></data>
   <data name="BuildingBlocksPageTitle" xml:space="preserve"><value>Invoice building blocks</value><comment>BuildingBlocksPage page title</comment></data>
+  <data name="BuyerChangedModalBody" xml:space="preserve"><value>The customer data has changed since this draft was created. The invoice would be issued with the snapshot shown on the left.</value><comment>editor buyer-change modal body text</comment></data>
+  <data name="BuyerChangedModalTitle" xml:space="preserve"><value>Buyer information has changed</value><comment>editor buyer-change modal title</comment></data>
   <data name="BuyerCityRequired" xml:space="preserve"><value>Buyer city is required.</value><comment>CreatePage ad-hoc buyer validation</comment></data>
   <data name="BuyerCountryCodeRequired" xml:space="preserve"><value>Buyer country code is required.</value><comment>CreatePage ad-hoc buyer validation</comment></data>
+  <data name="BuyerCurrentColumnHeader" xml:space="preserve"><value>Customer (current)</value><comment>editor buyer-change modal current-value column header</comment></data>
+  <data name="BuyerIssueWithoutUpdateButton" xml:space="preserve"><value>Issue without update</value><comment>editor buyer-change modal issue-as-is button</comment></data>
   <data name="BuyerLabel" xml:space="preserve"><value>Buyer</value><comment>shared: buyer card header (editor, CreatePage) + Buyer column (IndexPage)</comment></data>
   <data name="BuyerNameFieldLabel" xml:space="preserve"><value>Name</value><comment>shared: buyer name field label (CreatePage, editor buyer card)</comment></data>
   <data name="BuyerNamePlaceholder" xml:space="preserve"><value>Buyer name</value><comment>CreatePage ad-hoc buyer name placeholder</comment></data>
   <data name="BuyerNamePlaceholderEditor" xml:space="preserve"><value>Buyer name (required before issuing)</value><comment>editor buyer card name placeholder</comment></data>
   <data name="BuyerNameRequired" xml:space="preserve"><value>Buyer name is required.</value><comment>CreatePage ad-hoc buyer validation</comment></data>
   <data name="BuyerPrefillHelp" xml:space="preserve"><value>Prefilled from the customer's billing address — adjust any field before creating.</value><comment>CreatePage prefill help text</comment></data>
+  <data name="BuyerSnapshotColumnHeader" xml:space="preserve"><value>Invoice (snapshot)</value><comment>editor buyer-change modal snapshot-value column header</comment></data>
   <data name="BuyerStreetRequired" xml:space="preserve"><value>Buyer street is required.</value><comment>CreatePage ad-hoc buyer validation</comment></data>
+  <data name="BuyerUpdateAndContinueButton" xml:space="preserve"><value>Update &amp; continue</value><comment>editor buyer-change modal update-and-continue button</comment></data>
   <data name="BuyerZipCodeRequired" xml:space="preserve"><value>Buyer zip code is required.</value><comment>CreatePage ad-hoc buyer validation</comment></data>
   <data name="CalculationErrorPrefix" xml:space="preserve"><value>Calculation error:</value><comment>totals panel calculation error alert prefix</comment></data>
   <data name="CancelButton" xml:space="preserve"><value>Cancel</value><comment>shared: cancel button (IndexPage, CreatePage, editor detail modal, blocks modals)</comment></data>
