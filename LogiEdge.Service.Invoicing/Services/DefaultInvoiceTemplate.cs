@@ -92,7 +92,8 @@ public static class DefaultInvoiceTemplate
   html.push('<div class="doc-title"><h1>' + title + "</h1><div class=\"doc-meta\">");
   if (d.number) html.push("<div><b>Nr.:</b> " + esc(d.number) + "</div>");
   if (d.issueDate) html.push("<div><b>Datum:</b> " + new Date(d.issueDate).toLocaleDateString("de-DE") + "</div>");
-  html.push("<div><b>Leistungsdatum:</b> " + fmtDateOnly(d.performanceDate) + "</div>");
+  // Null in a draft preview whose draft has no performance date yet.
+  html.push("<div><b>Leistungsdatum:</b> " + (d.performanceDate ? fmtDateOnly(d.performanceDate) : "\u2013") + "</div>");
   if (d.orderReference) html.push("<div><b>Bestell-Nr.:</b> " + esc(d.orderReference) + "</div>");
   html.push("</div></div></div>");
 

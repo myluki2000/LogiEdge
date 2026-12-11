@@ -13,5 +13,11 @@ namespace LogiEdge.BaseService.MemoryCache
         /// Otherwise, it can only be accessed by the reference returned when it is cached.
         /// </summary>
         public required bool ServeAtEndpoint { get; set; }
+
+        /// <summary>
+        /// Optional download name. When set, the "/tmp/{id}/download" endpoint serves the file as an
+        /// attachment under that name (the name always comes from the server, never from the request).
+        /// </summary>
+        public string? FileName { get; set; }
     }
 }

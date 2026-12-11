@@ -102,6 +102,7 @@
   <data name="EditDescriptionTooltip" xml:space="preserve"><value>Edit description</value><comment>editor detail pencil tooltip</comment></data>
   <data name="EditDetailModalTitle" xml:space="preserve"><value>Edit detail</value><comment>editor line detail modal title (no specific line)</comment></data>
   <data name="EditDetailPositionModalTitle" xml:space="preserve"><value>Edit detail (position {0})</value><comment>editor line detail modal title ({0}=line position number)</comment></data>
+  <data name="EditTab" xml:space="preserve"><value>Edit</value><comment>InvoicePage draft tab: editor view</comment></data>
   <data name="EmbeddedAdjustmentReasonValidation" xml:space="preserve"><value>Every embedded adjustment needs a reason.</value><comment>BuildingBlocksPage position modal validation</comment></data>
   <data name="EmbeddedAdjustmentValueValidation" xml:space="preserve"><value>Embedded adjustment values must not be zero.</value><comment>BuildingBlocksPage position modal validation (signed values: negative = allowance)</comment></data>
   <data name="EmbeddedCountSuffix" xml:space="preserve"><value>{0} embedded</value><comment>BuildingBlocksPage positions table adjustments column</comment></data>
@@ -219,6 +220,17 @@
   <data name="PrecedingInvoiceIssueDateLabel" xml:space="preserve"><value>Preceding invoice issue date</value><comment>shared: preceding invoice issue date field label (CreatePage, editor)</comment></data>
   <data name="PrepaidDisplayLabel" xml:space="preserve"><value>Prepaid:</value><comment>readonly terms display label</comment></data>
   <data name="PrepaidLabel" xml:space="preserve"><value>Prepaid ({0})</value><comment>editor terms card prepaid label ({0}=currency)</comment></data>
+  <data name="PreviewBackToEditorButton" xml:space="preserve"><value>Back to editing</value><comment>preview error state: switch back to the editor tab</comment></data>
+  <data name="PreviewButton" xml:space="preserve"><value>Preview</value><comment>InvoicePage draft header action</comment></data>
+  <data name="PreviewButtonTooltip" xml:space="preserve"><value>Render a preliminary PDF of this draft. Nothing is issued or saved.</value><comment>InvoicePage draft header preview button tooltip</comment></data>
+  <data name="PreviewCardHeader" xml:space="preserve"><value>Draft PDF preview</value><comment>preview card header</comment></data>
+  <data name="PreviewEmptyHint" xml:space="preserve"><value>Render a preview to check layout and totals. The draft stays a draft — nothing is issued or stored.</value><comment>preview empty state hint</comment></data>
+  <data name="PreviewFailedPrefix" xml:space="preserve"><value>Preview failed:</value><comment>preview error alert prefix</comment></data>
+  <data name="PreviewGeneratedAtFormat" xml:space="preserve"><value>Preview rendered {0}</value><comment>preview card header timestamp ({0}=local time)</comment></data>
+  <data name="PreviewGenerating" xml:space="preserve"><value>Generating preview…</value><comment>preview loading state</comment></data>
+  <data name="PreviewRefreshButton" xml:space="preserve"><value>Refresh</value><comment>preview refresh action</comment></data>
+  <data name="PreviewStaleHint" xml:space="preserve"><value>The invoice changed since this preview was rendered.</value><comment>preview stale hint</comment></data>
+  <data name="PreviewTab" xml:space="preserve"><value>Preview</value><comment>InvoicePage draft tab: preview view</comment></data>
   <data name="QtyColumnHeader" xml:space="preserve"><value>Qty</value><comment>shared: quantity column (editor lines, readonly lines, blocks positions table)</comment></data>
   <data name="QuantityLabel" xml:space="preserve"><value>Quantity</value><comment>BuildingBlocksPage position modal field label</comment></data>
   <data name="QuantityTooltip" xml:space="preserve"><value>Quantity</value><comment>editor quantity input tooltip</comment></data>

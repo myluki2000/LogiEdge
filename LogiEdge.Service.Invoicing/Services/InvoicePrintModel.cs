@@ -15,10 +15,16 @@ public class InvoicePrintModel : IDocumentGeneratorInput
     public string Kind { get; set; } = "Invoice";
     public string? Number { get; set; }
     public DateTime? IssueDate { get; set; }
-    /// <summary>Service/performance date (Leistungsdatum); always set — it is required before issuing, which is the only path that builds this model.</summary>
-    public DateOnly PerformanceDate { get; set; }
+    /// <summary>Service/performance date (Leistungsdatum). Always set for an issued invoice (issue
+    /// validation requires it); null in a draft preview whose draft has none yet — the templates then
+    /// render an empty placeholder instead of the date.</summary>
+    public DateOnly? PerformanceDate { get; set; }
     public string? OrderReference { get; set; }
     public string Currency { get; set; } = "EUR";
+
+    /// <summary>True for a draft preview: no document number is assigned and the render pipeline marks
+    /// the PDF as a draft. Templates may use it to say "Entwurf — Nummer folgt".</summary>
+    public bool IsPreview { get; set; }
 
     /// <summary>For credit notes and corrections: the original invoice number (BT-25); rendered in the correction info block (corrections only) when set.</summary>
     public string? OriginalInvoiceNumber { get; set; }

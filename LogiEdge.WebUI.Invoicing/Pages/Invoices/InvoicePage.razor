@@ -7,6 +7,7 @@
 @using LogiEdge.WebUI.Shared.Components
 
 @inject InvoiceService InvoiceService
+@inject InvoicePreviewService InvoicePreviewService
 @inject NavigationManager NavigationManager
 @inject IHxMessageBoxService MessageBox
 @inject IStringLocalizer<InvoicingUi> L
@@ -24,9 +25,17 @@
     private bool _issuing;
     private bool _creatingCorrection;
 
+    // Draft PDF preview (see InvoicePreviewComponent + .notes/erechnung/invoice-preview-design.md)
+    private InvoicePreviewResult? _preview;
+    private bool _previewLoading;
+    private string? _previewError;
+    private bool _previewStale;
+
     private DebouncerComponent _debouncer = null!;
     private InvoiceEditorComponent _editor = null!;
-    private string _selectedTab = "invoice";
+
+    /// <summary>Active tab; initialized per status in LoadAsync (drafts: "editor", else "invoice").</summary>
+    private string _selectedTab = string.Empty;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -46,12 +55,58 @@
             _invoice = null;
             _loadError = ex.Message;
         }
+        if (_invoice is not null && _selectedTab.Length == 0)
+            _selectedTab = _invoice.Status == InvoiceStatus.Draft ? "editor" : "invoice";
+
         _loaded = true;
     }
 
     private void SelectTab(string tab)
     {
         _selectedTab = tab;
+    }
+
+    /// <summary>Opens the preview tab and renders on first use (or when the draft changed since the last render).</summary>
+    private async Task ShowPreviewAsync()
+    {
+        SelectTab("preview");
+        if (_preview is not null && (_previewLoading || !_previewStale))
+            return;
+
+        await GeneratePreviewAsync();
+    }
+
+    /// <summary>
+    /// Renders the draft PDF. Pending auto-saves are flushed first so the PDF matches what is on screen;
+    /// nothing is persisted beyond the in-memory cache entry the viewer points at.
+    /// </summary>
+    private async Task GeneratePreviewAsync()
+    {
+        if (_previewLoading)
+            return;
+
+        _previewLoading = true;
+        _previewError = null;
+        StateHasChanged();
+
+        try
+        {
+            await _debouncer.FlushAsync();
+            _preview = await InvoicePreviewService.GeneratePreviewAsync(Id);
+            _previewStale = false;
+        }
+        catch (Exception ex)
+        {
+            // Calculation errors ("An invoice must contain at least one line.", …) land here too — the
+            // same messages the editor's totals panel shows.
+            _preview = null;
+            _previewError = ex.Message;
+        }
+        finally
+        {
+            _previewLoading = false;
+            StateHasChanged();
+        }
     }
 
     private async Task SaveTitleAsync()
@@ -72,11 +127,18 @@
     private async Task OnEdited(InvoiceDto updated)
     {
         _invoice = updated;
+        // A rendered preview no longer matches the draft.
+        if (_preview is not null)
+            _previewStale = true;
     }
 
     private async Task OnIssued(InvoiceIssueResult result)
     {
         _issueResult = result;
+        // The draft tabs ("editor"/"preview") no longer exist once the invoice is issued.
+        _selectedTab = "invoice";
+        _preview = null;
+        _previewStale = false;
         await LoadAsync();
     }
 
@@ -196,7 +258,7 @@ else if (_invoice is null)
 else
 {
     <div class="invoice-page">
-        <div class="inv-header @(_invoice.Status == InvoiceStatus.Draft ? "inv-header-draft" : "")">
+        <div class="inv-header">
             <div class="inv-meta d-flex align-items-center gap-2 flex-wrap">
                 <button type="button" class="inv-icon-btn" title="@L["BackToInvoicesTooltip"]" aria-label="@L["BackToInvoicesTooltip"]" @onclick="() => NavigationManager.NavigateToRoute<IndexPage>()">
                     <span class="material-symbols-rounded">arrow_back</span>
@@ -218,6 +280,8 @@ else
                     <DebouncerComponent @ref="_debouncer" DelayMilliseconds="500" class="inv-save-status" />
                     @if (_invoice.Status == InvoiceStatus.Draft)
                     {
+                        <HxButton Color="ThemeColor.Secondary" Text="@L["PreviewButton"]" Tooltip="@L["PreviewButtonTooltip"]"
+                                  Enabled="@(!_previewLoading && !_issuing)" OnClick="ShowPreviewAsync" />
                         <HxButton Color="ThemeColor.Success" Text="@L["GenerateIssueButton"]" Enabled="@(!_issuing)" OnClick="IssueAsync" />
                         <HxButton Color="ThemeColor.Danger" Text="@L["DeleteButton"]" OnClick="DeleteAsync" />
                     }
@@ -232,9 +296,20 @@ else
                 </div>
             </div>
 
-            @if (_invoice.Status != InvoiceStatus.Draft)
-            {
-                <ul class="nav nav-tabs inv-tabs" role="tablist">
+            <ul class="nav nav-tabs inv-tabs" role="tablist">
+                @if (_invoice.Status == InvoiceStatus.Draft)
+                {
+                    <li class="nav-item" role="presentation">
+                        <button type="button" class="nav-link @(_selectedTab == "editor" ? "active" : "")"
+                                role="tab" aria-selected="@(_selectedTab == "editor" ? "true" : "false")" @onclick='() => SelectTab("editor")'>@L["EditTab"]</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button type="button" class="nav-link @(_selectedTab == "preview" ? "active" : "")"
+                                role="tab" aria-selected="@(_selectedTab == "preview" ? "true" : "false")" @onclick="ShowPreviewAsync">@L["PreviewTab"]</button>
+                    </li>
+                }
+                else
+                {
                     <li class="nav-item" role="presentation">
                         <button type="button" class="nav-link @(_selectedTab == "invoice" ? "active" : "")"
                                 role="tab" aria-selected="@(_selectedTab == "invoice" ? "true" : "false")" @onclick='() => SelectTab("invoice")'>@L["InvoiceTab"]</button>
@@ -247,8 +322,8 @@ else
                         <button type="button" class="nav-link @(_selectedTab == "xml" ? "active" : "")"
                                 role="tab" aria-selected="@(_selectedTab == "xml" ? "true" : "false")" @onclick='() => SelectTab("xml")'>@L["ZugferdXmlTab"]</button>
                     </li>
-                </ul>
-            }
+                }
+            </ul>
         </div>
 
         <div class="inv-content">
@@ -261,7 +336,16 @@ else
 
             @if (_invoice.Status == InvoiceStatus.Draft)
             {
-                <InvoiceEditorComponent @ref="_editor" Invoice="_invoice" Debouncer="_debouncer" OnEdited="OnEdited" OnIssued="OnIssued" />
+                <div class="@(_selectedTab == "editor" ? "" : "d-none")">
+                    <InvoiceEditorComponent @ref="_editor" Invoice="_invoice" Debouncer="_debouncer" OnEdited="OnEdited" OnIssued="OnIssued" />
+                </div>
+                <div class="@(_selectedTab == "preview" ? "" : "d-none")">
+                    @* Error needs the explicit @: Razor binds a *string* component parameter from a bare
+                       attribute value as a literal string, not as an expression (non-string parameters are
+                       parsed as expressions) — "Error='_previewError'" would pass the field name. *@
+                    <InvoicePreviewComponent Preview="@_preview" Loading="@_previewLoading" Error="@_previewError" Stale="@_previewStale"
+                                             OnGenerateRequested="GeneratePreviewAsync" OnBackToEditorRequested="@(() => SelectTab("editor"))" />
+                </div>
             }
             else if (_selectedTab == "invoice")
             {

@@ -94,3 +94,20 @@ public class InvoiceAdjustmentDto
     public required string Reason { get; set; }
     public decimal? VatRate { get; set; }
 }
+
+/// <summary>Result of a draft PDF preview
+/// (<see cref="LogiEdge.Service.Invoicing.Services.InvoicePreviewService"/>): the PDF lives in the
+/// memory cache only — no attachment, no invoice change.</summary>
+public class InvoicePreviewResult
+{
+    public Guid InvoiceId { get; set; }
+
+    /// <summary>MemoryCacheService id; the PDF is served inline at /tmp/{cacheId} and as an attachment
+    /// at /tmp/{cacheId}/download.</summary>
+    public Guid CacheId { get; set; }
+
+    /// <summary>Suggested download name, e.g. "Entwurf-KundenAG-2026-11-18.pdf".</summary>
+    public required string FileName { get; set; }
+
+    public DateTime GeneratedAtUtc { get; set; }
+}

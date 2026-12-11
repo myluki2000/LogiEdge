@@ -65,6 +65,28 @@ public class InvoicePrintModelTests
     }
 
     [Fact]
+    public void ToPrintModel_Preview_MarksTheModelAndToleratesAMissingPerformanceDate()
+    {
+        Invoice invoice = ZugferdTestHelper.SimpleInvoice();
+        invoice.PerformanceDate = null;
+        invoice.Number = "RE-2026-0001"; // a preview must suppress the number even if the entity carries one
+
+        (Invoice calculated, InvoiceCalculationResult calculation) = ZugferdTestHelper.Calculate(invoice);
+
+        InvoicePrintModel model = InvoiceCalculationMapper.ToPrintModel(calculated, calculation, preview: true);
+
+        // A preview must never look like an issued document: no number, flagged as preview, and the
+        // missing performance date is tolerated (the issue path still throws on it).
+        Assert.True(model.IsPreview);
+        Assert.Null(model.Number);
+        Assert.Null(model.PerformanceDate);
+        Assert.Equal(2, model.Lines.Count);
+
+        Assert.Throws<InvalidOperationException>(
+            () => InvoiceCalculationMapper.ToPrintModel(calculated, calculation));
+    }
+
+    [Fact]
     public void ToPrintModel_Correction_MapsOriginalInvoiceReferenceAndReason()
     {
         (Invoice invoice, InvoiceCalculationResult calculation) =

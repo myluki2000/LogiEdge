@@ -1,16 +1,6 @@
-using System.Text;
-using System.Text.Json;
-using System.Text.Json.Serialization;
-using Gotenberg.Sharp.API.Client;
-using Gotenberg.Sharp.API.Client.Application.Builders;
-using Gotenberg.Sharp.API.Client.Domain.Pages;
-using Gotenberg.Sharp.API.Client.Infrastructure;
 using LogiEdge.BaseService.Dto;
 using LogiEdge.BaseService.MemoryCache;
 using LogiEdge.BaseService.Services;
-using LogiEdge.Service.DocumentGenerator.DocumentGeneration;
-using LogiEdge.Service.DocumentGenerator.Dto;
-using LogiEdge.Service.DocumentGenerator.Services;
 using LogiEdge.Service.Invoicing.Calculation;
 using LogiEdge.Service.Invoicing.Data;
 using LogiEdge.Service.Invoicing.Dto;
@@ -23,6 +13,7 @@ namespace LogiEdge.Service.Invoicing.Services;
 /// <summary>
 /// Issues a draft invoice: validates it, renders the hybrid ZUGFeRD PDF (HTML template +
 /// embedded CII XML via Gotenberg's Factur-X remediate stage) and persists everything.
+/// The rendering itself lives in <see cref="InvoicePdfRenderer"/>, shared with the draft preview.
 ///
 /// Ordering matters for correctness: nothing about the issued state is written until the PDF
 /// has been produced successfully. The document number is computed from the settings sequence
@@ -38,17 +29,10 @@ namespace LogiEdge.Service.Invoicing.Services;
 public class InvoiceIssuingService(
     IDbContextFactory<InvoicingDbContext> dbContextFactory,
     InvoiceService invoiceService,
-    InvoiceSettingsService invoiceSettingsService,
-    DocumentGenerationService documentGenerationService,
+    InvoicePdfRenderer pdfRenderer,
     FileAttachmentService fileAttachmentService,
-    MemoryCacheService memoryCacheService,
-    GotenbergSharpClient gotenbergClient)
+    MemoryCacheService memoryCacheService)
 {
-    private static readonly JsonSerializerOptions PrintModelJsonOptions = new(JsonSerializerDefaults.Web)
-    {
-        ReferenceHandler = ReferenceHandler.IgnoreCycles,
-    };
-
     public async Task<InvoiceIssueResult> IssueAsync(Guid invoiceId, Guid? templateId = null)
     {
         // 1. Load the draft and validate it (nothing is persisted yet).
@@ -88,11 +72,11 @@ public class InvoiceIssuingService(
         byte[] xmlBytes = ZugferdXmlWriter.Write(invoice, calculation);
 
         // 4. Render the HTML from the DB template with the print model injected as `data`.
-        string html = await BuildHtmlAsync(templateId, invoice, calculation);
+        string html = await pdfRenderer.BuildHtmlAsync(invoice, calculation, templateId);
 
         // 5. Hybrid PDF: HTML + attached XML through Gotenberg's Factur-X remediate stage
         //    (verified recipe — see .notes/erechnung/findings.md spike section).
-        byte[] pdfBytes = await GenerateHybridPdfAsync(number, html, xmlBytes);
+        byte[] pdfBytes = await pdfRenderer.RenderHybridPdfAsync(html, xmlBytes);
 
         // 6. Persist the artifacts and register the PDF for /tmp/{guid} preview.
         FileAttachmentDto xmlAttachment = await fileAttachmentService.CreateAttachment($"{number}.xml", "application/xml", xmlBytes);
@@ -139,68 +123,5 @@ public class InvoiceIssuingService(
             XmlAttachmentId = xmlAttachment.Id,
             PreviewCacheId = previewCacheId,
         };
-    }
-
-    private async Task<byte[]> GenerateHybridPdfAsync(string number, string html, byte[] xmlBytes)
-    {
-        HtmlRequestBuilder builder = new HtmlRequestBuilder()
-            .AddDocument(doc => doc.SetBody(html))
-            .WithPageProperties(pp => pp.SetPaperSize(PaperSizes.A4))
-            .WithAssets(a => a.AddItem("factur-x.xml", Encoding.UTF8.GetString(xmlBytes)))
-            .WithStages(s => s.Add("remediate", new Dictionary<string, object>
-            {
-                ["profile"] = "Factur-X",
-                ["xml"]     = "factur-x.xml",
-                ["level"]   = "EXTENDED",          // must match the XML's guideline declaration
-            }))
-            .ConfigureRequest(c => c.SetResultFileName($"{number}.pdf"));
-
-        try
-        {
-            Stream pdfStream = await gotenbergClient.HtmlToPdfAsync(builder);
-            using MemoryStream pdfMemoryStream = new();
-            await pdfStream.CopyToAsync(pdfMemoryStream);
-            return pdfMemoryStream.ToArray();
-        }
-        catch (GotenbergApiException exception)
-        {
-            throw new InvalidOperationException(
-                $"PDF generation failed, the invoice was not issued: {exception.Message}", exception);
-        }
-    }
-
-    private async Task<string> BuildHtmlAsync(Guid? templateId, Invoice invoice, InvoiceCalculationResult calculation)
-    {
-        DocumentGenerationTemplateDto template;
-        if (templateId is null)
-        {
-            string inputTypeName = typeof(InvoicePrintModel).FullName!;
-            IEnumerable<DocumentGenerationTemplateDto> templates = await documentGenerationService.GetTemplates();
-
-            // An explicit selection from the invoice settings takes precedence over first-match.
-            Guid? configuredId = (await invoiceSettingsService.GetAsync()).DefaultTemplateId;
-            template = configuredId is { } id
-                ? templates.FirstOrDefault(x => x.Id == id && x.InputTypeName == inputTypeName)
-                : null;
-
-            // Fall back to the first matching template (also covers a stale configured id).
-            template ??= templates.FirstOrDefault(x => x.InputTypeName == inputTypeName)
-                ?? throw new InvalidOperationException(
-                    "No invoice print template found. Create one for the InvoicePrintModel input type first.");
-        }
-        else
-        {
-            template = await documentGenerationService.GetTemplate(templateId.Value)
-                ?? throw new InvalidOperationException($"Document template {templateId} does not exist.");
-        }
-
-        if (template is not HtmlDocumentGenerationTemplateDto htmlTemplate)
-            throw new NotSupportedException($"Unsupported template type: {template.GetType().Name}.");
-
-        InvoicePrintModel model = InvoiceCalculationMapper.ToPrintModel(invoice, calculation);
-        string dataJson = JsonSerializer.Serialize(model, PrintModelJsonOptions);
-
-        // Same injection pattern as HtmlPdfDocumentGenerator; the JSON is escaped against </script>.
-        return $"<script>const data = {UserInputJson.EscapeForScriptInjection(dataJson)};</script>{htmlTemplate.Html}";
     }
 }

@@ -102,6 +102,7 @@
   <data name="EditDescriptionTooltip" xml:space="preserve"><value>Bezeichnung bearbeiten</value><comment>editor detail pencil tooltip</comment></data>
   <data name="EditDetailModalTitle" xml:space="preserve"><value>Details bearbeiten</value><comment>editor line detail modal title (no specific line)</comment></data>
   <data name="EditDetailPositionModalTitle" xml:space="preserve"><value>Details bearbeiten (Position {0})</value><comment>editor line detail modal title ({0}=line position number)</comment></data>
+  <data name="EditTab" xml:space="preserve"><value>Bearbeiten</value><comment>InvoicePage draft tab: editor view</comment></data>
   <data name="EmbeddedAdjustmentReasonValidation" xml:space="preserve"><value>Jeder eingebettete Nachlass/Zuschlag benötigt einen Grund.</value><comment>BuildingBlocksPage position modal validation</comment></data>
   <data name="EmbeddedAdjustmentValueValidation" xml:space="preserve"><value>Die Werte eingebetteter Nachlässe/Zuschläge müssen ungleich null sein.</value><comment>BuildingBlocksPage position modal validation (signed values: negative = allowance)</comment></data>
   <data name="EmbeddedCountSuffix" xml:space="preserve"><value>{0} eingebettet</value><comment>BuildingBlocksPage positions table adjustments column</comment></data>
@@ -219,6 +220,17 @@
   <data name="PrecedingInvoiceIssueDateLabel" xml:space="preserve"><value>Ausstellungsdatum der Originalrechnung</value><comment>shared: preceding invoice issue date field label (CreatePage, editor)</comment></data>
   <data name="PrepaidDisplayLabel" xml:space="preserve"><value>Vorauszahlung:</value><comment>readonly terms display label</comment></data>
   <data name="PrepaidLabel" xml:space="preserve"><value>Weniger Vorauszahlung ({0})</value><comment>editor terms card prepaid label ({0}=currency)</comment></data>
+  <data name="PreviewBackToEditorButton" xml:space="preserve"><value>Zurück zum Bearbeiten</value><comment>preview error state: switch back to the editor tab</comment></data>
+  <data name="PreviewButton" xml:space="preserve"><value>Vorschau</value><comment>InvoicePage draft header action</comment></data>
+  <data name="PreviewButtonTooltip" xml:space="preserve"><value>Erzeugt eine vorläufige PDF-Vorschau dieses Entwurfs. Es wird nichts ausgestellt oder gespeichert.</value><comment>InvoicePage draft header preview button tooltip</comment></data>
+  <data name="PreviewCardHeader" xml:space="preserve"><value>Entwurfs-PDF-Vorschau</value><comment>preview card header</comment></data>
+  <data name="PreviewEmptyHint" xml:space="preserve"><value>Erzeugen Sie eine Vorschau, um Layout und Summen zu prüfen. Der Entwurf bleibt Entwurf – es wird nichts ausgestellt oder gespeichert.</value><comment>preview empty state hint</comment></data>
+  <data name="PreviewFailedPrefix" xml:space="preserve"><value>Vorschau fehlgeschlagen:</value><comment>preview error alert prefix</comment></data>
+  <data name="PreviewGeneratedAtFormat" xml:space="preserve"><value>Vorschau erzeugt {0}</value><comment>preview card header timestamp ({0}=local time)</comment></data>
+  <data name="PreviewGenerating" xml:space="preserve"><value>Vorschau wird erzeugt…</value><comment>preview loading state</comment></data>
+  <data name="PreviewRefreshButton" xml:space="preserve"><value>Aktualisieren</value><comment>preview refresh action</comment></data>
+  <data name="PreviewStaleHint" xml:space="preserve"><value>Die Rechnung ist seit dem Erzeugen dieser Vorschau geändert worden.</value><comment>preview stale hint</comment></data>
+  <data name="PreviewTab" xml:space="preserve"><value>Vorschau</value><comment>InvoicePage draft tab: preview view</comment></data>
   <data name="QtyColumnHeader" xml:space="preserve"><value>Menge</value><comment>shared: quantity column (editor lines, readonly lines, blocks positions table)</comment></data>
   <data name="QuantityLabel" xml:space="preserve"><value>Menge</value><comment>BuildingBlocksPage position modal field label</comment></data>
   <data name="QuantityTooltip" xml:space="preserve"><value>Menge</value><comment>editor quantity input tooltip</comment></data>

@@ -74,7 +74,9 @@ public static class InvoiceCalculationMapper
     /// <summary>Builds the print model consumed by the default invoice template (see InvoicePrintModel).</summary>
     /// <remarks>Unit names are resolved with <see cref="PrintCulture"/> because both bundled templates are
     /// German documents and the issue pipeline carries no UI culture.</remarks>
-    public static InvoicePrintModel ToPrintModel(Invoice invoice, InvoiceCalculationResult calculation)
+    /// <param name="preview">Draft preview: no document number (none is assigned before issue) and a
+    /// possibly missing performance date — the model is then explicitly marked as a preview.</param>
+    public static InvoicePrintModel ToPrintModel(Invoice invoice, InvoiceCalculationResult calculation, bool preview = false)
     {
         Dictionary<int, LineCalculationResult> lineResultsByPosition =
             calculation.Lines.ToDictionary(line => line.Position);
@@ -82,11 +84,15 @@ public static class InvoiceCalculationMapper
         return new InvoicePrintModel
         {
             Kind = invoice.Kind.ToString(),
-            Number = invoice.Number,
+            Number = preview ? null : invoice.Number,
             IssueDate = invoice.IssuedAtUtc ?? DateTime.UtcNow,
-            // Guaranteed by ValidateForIssue (the issue pipeline is the only caller); fail loudly if that ever changes.
-            PerformanceDate = invoice.PerformanceDate
-                ?? throw new InvalidOperationException("Cannot render an invoice without a performance date (required before issuing)."),
+            IsPreview = preview,
+            // Issue path: guaranteed by ValidateForIssue; fail loudly if that ever changes. Preview path:
+            // a draft without a performance date renders with an empty placeholder.
+            PerformanceDate = preview
+                ? invoice.PerformanceDate
+                : invoice.PerformanceDate
+                    ?? throw new InvalidOperationException("Cannot render an invoice without a performance date (required before issuing)."),
             OrderReference = invoice.OrderReference,
             Currency = invoice.Currency,
             OriginalInvoiceNumber = invoice.OriginalInvoiceNumber,

@@ -18,7 +18,9 @@ namespace LogiEdge.Service.Invoicing
             builder.Services.AddSingleton<InvoiceSettingsService>();
             builder.Services.AddSingleton<BuildingBlockService>();
             builder.Services.AddSingleton<InvoiceService>();
+            builder.Services.AddSingleton<InvoicePdfRenderer>();
             builder.Services.AddSingleton<InvoiceIssuingService>();
+            builder.Services.AddSingleton<InvoicePreviewService>();
         }
 
         public void OnAppBuilt(WebApplication app)

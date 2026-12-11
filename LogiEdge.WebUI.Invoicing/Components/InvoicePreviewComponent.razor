@@ -1,0 +1,83 @@
+@using LogiEdge.Service.Invoicing.Dto
+
+@inject IStringLocalizer<InvoicingUi> L
+@inject ICultureStateProvider CultureState
+
+<div class="invoice-preview">
+    @if (Loading)
+    {
+        <div class="card">
+            <div class="card-body d-flex align-items-center gap-2">
+                <HxSpinner />
+                <span class="text-muted">@L["PreviewGenerating"]</span>
+            </div>
+        </div>
+    }
+    else if (Error is not null)
+    {
+        <HxAlert Color="ThemeColor.Danger">
+            <strong>@L["PreviewFailedPrefix"]</strong> @Error
+        </HxAlert>
+        <div class="d-flex gap-2 flex-wrap mt-2">
+            <HxButton Color="ThemeColor.Secondary" OnClick="@OnGenerateAsync">@L["PreviewRefreshButton"]</HxButton>
+            <HxButton Color="ThemeColor.Secondary" Outline="true" OnClick="@OnBackToEditorAsync">@L["PreviewBackToEditorButton"]</HxButton>
+        </div>
+    }
+    else if (Preview is null)
+    {
+        <div class="card">
+            <div class="card-body">
+                <p class="text-muted mb-3">@L["PreviewEmptyHint"]</p>
+                <HxButton Color="ThemeColor.Primary" OnClick="@OnGenerateAsync">
+                    <span class="material-symbols-rounded" style="font-size: 18px;">picture_as_pdf</span>@L["PreviewButton"]
+                </HxButton>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="card">
+            <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <span class="d-flex align-items-center gap-2 flex-wrap">
+                    <span>@L["PreviewCardHeader"]</span>
+                    <span class="text-muted small">@string.Format(L["PreviewGeneratedAtFormat"], Preview.GeneratedAtUtc.ToLocalTime().ToString("g", CultureState.CurrentUICulture))</span>
+                </span>
+                <span class="d-flex align-items-center gap-2 flex-wrap">
+                    <a class="btn btn-outline-primary btn-sm" href="@($"/tmp/{Preview.CacheId}/download")">@L["DownloadPdfLink"]</a>
+                    <HxButton Color="ThemeColor.Secondary" Size="ButtonSize.Small" OnClick="@OnGenerateAsync">@L["PreviewRefreshButton"]</HxButton>
+                </span>
+            </div>
+            <div class="card-body invoice-pdf-preview">
+                @if (Stale)
+                {
+                    <HxAlert Color="ThemeColor.Warning">@L["PreviewStaleHint"]</HxAlert>
+                }
+                <embed src="@($"/tmp/{Preview.CacheId}")" type="application/pdf" width="100%" height="720" />
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>The rendered preview (a memory-cache reference); null until the first successful render.</summary>
+    [Parameter] public InvoicePreviewResult? Preview { get; set; }
+
+    /// <summary>A render is in flight.</summary>
+    [Parameter] public bool Loading { get; set; }
+
+    /// <summary>Why the last render failed (calculation or render error); shown instead of the PDF.</summary>
+    [Parameter] public string? Error { get; set; }
+
+    /// <summary>The draft changed after this preview was rendered.</summary>
+    [Parameter] public bool Stale { get; set; }
+
+    /// <summary>Raised when the user asks for a (re-)render; the page flushes the pending auto-saves first.</summary>
+    [Parameter] public EventCallback OnGenerateRequested { get; set; }
+
+    /// <summary>Raised by the error state's "back to editing" button.</summary>
+    [Parameter] public EventCallback OnBackToEditorRequested { get; set; }
+
+    private Task OnGenerateAsync() => OnGenerateRequested.InvokeAsync();
+
+    private Task OnBackToEditorAsync() => OnBackToEditorRequested.InvokeAsync();
+}

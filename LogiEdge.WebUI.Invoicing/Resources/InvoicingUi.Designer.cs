@@ -914,6 +914,15 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;EditTab&quot;.
+        /// </summary>
+        public static string EditTab {
+            get {
+                return ResourceManager.GetString("EditTab", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to the base (English) value of &quot;EmbeddedAdjustmentReasonValidation&quot;.
         /// </summary>
         public static string EmbeddedAdjustmentReasonValidation {
@@ -1999,6 +2008,105 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         public static string PrepaidLabel {
             get {
                 return ResourceManager.GetString("PrepaidLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;PreviewBackToEditorButton&quot;.
+        /// </summary>
+        public static string PreviewBackToEditorButton {
+            get {
+                return ResourceManager.GetString("PreviewBackToEditorButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;PreviewButton&quot;.
+        /// </summary>
+        public static string PreviewButton {
+            get {
+                return ResourceManager.GetString("PreviewButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;PreviewButtonTooltip&quot;.
+        /// </summary>
+        public static string PreviewButtonTooltip {
+            get {
+                return ResourceManager.GetString("PreviewButtonTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;PreviewCardHeader&quot;.
+        /// </summary>
+        public static string PreviewCardHeader {
+            get {
+                return ResourceManager.GetString("PreviewCardHeader", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;PreviewEmptyHint&quot;.
+        /// </summary>
+        public static string PreviewEmptyHint {
+            get {
+                return ResourceManager.GetString("PreviewEmptyHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;PreviewFailedPrefix&quot;.
+        /// </summary>
+        public static string PreviewFailedPrefix {
+            get {
+                return ResourceManager.GetString("PreviewFailedPrefix", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;PreviewGeneratedAtFormat&quot;.
+        /// </summary>
+        public static string PreviewGeneratedAtFormat {
+            get {
+                return ResourceManager.GetString("PreviewGeneratedAtFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;PreviewGenerating&quot;.
+        /// </summary>
+        public static string PreviewGenerating {
+            get {
+                return ResourceManager.GetString("PreviewGenerating", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;PreviewRefreshButton&quot;.
+        /// </summary>
+        public static string PreviewRefreshButton {
+            get {
+                return ResourceManager.GetString("PreviewRefreshButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;PreviewStaleHint&quot;.
+        /// </summary>
+        public static string PreviewStaleHint {
+            get {
+                return ResourceManager.GetString("PreviewStaleHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;PreviewTab&quot;.
+        /// </summary>
+        public static string PreviewTab {
+            get {
+                return ResourceManager.GetString("PreviewTab", resourceCulture);
             }
         }
         

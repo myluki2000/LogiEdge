@@ -72,14 +72,15 @@ public class InvoiceIssuingServiceTests : IAsyncLifetime
         invoices = new InvoiceService(db.Invoicing, settings,
             new LogiEdge.CustomerService.Services.CustomerManagementService(db.Customers));
 
+        GotenbergSharpClient gotenberg = new(new HttpClient(gotenbergStub) { BaseAddress = new Uri("http://gotenberg.test/") });
+        InvoicePdfRenderer renderer = new(settings, documentGenerationService, gotenberg);
+
         issuing = new InvoiceIssuingService(
             db.Invoicing,
             invoices,
-            settings,
-            documentGenerationService,
+            renderer,
             new FileAttachmentService(db.Application),
-            new MemoryCacheService(new MemoryCache(new MemoryCacheOptions())),
-            new GotenbergSharpClient(new HttpClient(gotenbergStub) { BaseAddress = new Uri("http://gotenberg.test/") }));
+            new MemoryCacheService(new MemoryCache(new MemoryCacheOptions())));
     }
 
     public async Task DisposeAsync() => await db.DisposeAsync();

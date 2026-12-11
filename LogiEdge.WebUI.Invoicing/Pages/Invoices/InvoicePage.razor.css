@@ -19,11 +19,6 @@
     padding: 0.75rem 1.25rem 0;
 }
 
-/* Drafts have no tab strip below the meta row, so the band needs its own bottom padding */
-.invoice-page ::deep .inv-header-draft {
-    padding-bottom: 0.75rem;
-}
-
 /* ---------- meta / actions row ---------- */
 
 .invoice-page ::deep .inv-meta {

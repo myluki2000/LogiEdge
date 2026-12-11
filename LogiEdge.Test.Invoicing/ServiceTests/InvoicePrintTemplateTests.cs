@@ -65,6 +65,16 @@ public class InvoicePrintTemplateTests
         Assert.DoesNotContain("<td colspan=\"5\">", script);
     }
 
+    [Fact]
+    public void DefaultInvoiceTemplate_ToleratesAMissingPerformanceDate()
+    {
+        // Draft previews may carry performanceDate = null (the draft has none yet); fmtDateOnly would
+        // otherwise render "undefined.undefined.undefined".
+        string script = ExtractScriptBlock(DefaultInvoiceTemplate.Html);
+
+        Assert.Contains("(d.performanceDate ? fmtDateOnly(d.performanceDate) :", script);
+    }
+
     private static string ExtractScriptBlock(string html)
     {
         // The template has exactly one <script> block (the render IIFE).
