@@ -1047,10 +1047,17 @@
                 VatRate = line.VatRate,
                 VatCategory = line.VatCategory,
                 BuildingBlockPositionId = line.BuildingBlockPositionId,
-                Adjustments = line.Adjustments.Select(ToAdjustmentValueDto).ToList(),
+                // Empty rows (no value yet) are skipped — they are not persistable (the service
+                // requires exactly one of Amount/Percent) and must not block the whole save;
+                // see InvoiceAdjustmentEditModel.IsEmpty.
+                Adjustments = line.Adjustments
+                    .Where(adjustment => !adjustment.IsEmpty)
+                    .Select(ToAdjustmentValueDto).ToList(),
             })
             .ToList(),
-        DocumentAdjustments = _documentAdjustments.Select(ToAdjustmentValueDto).ToList(),
+        DocumentAdjustments = _documentAdjustments
+            .Where(adjustment => !adjustment.IsEmpty)
+            .Select(ToAdjustmentValueDto).ToList(),
     };
 
     private static AdjustmentValueDto ToAdjustmentValueDto(InvoiceAdjustmentEditModel adjustment) => new()

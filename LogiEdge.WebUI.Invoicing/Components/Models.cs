@@ -135,6 +135,15 @@ namespace LogiEdge.WebUI.Invoicing.Components
     {
         public Guid Key { get; init; } = Guid.NewGuid();
 
+        /// <summary>
+        /// true while the row has no value yet (neither Amount nor Percent set). Such rows are
+        /// work-in-progress UI state and are skipped when the editor builds its update request:
+        /// the persisted model requires exactly one of the two (XOR), so sending an empty row
+        /// would fail the WHOLE save — and with it every save-dependent action (building-block
+        /// inserts, issue, …) with the error hidden behind open modals.
+        /// </summary>
+        public bool IsEmpty => Amount is null && Percent is null;
+
         /// <summary>Raised whenever any editable property changes (wired to recompute live totals and enqueue an auto-save).</summary>
         public Action? Changed { get; set; }
 
