@@ -286,7 +286,7 @@ public class InvoiceServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task DeleteAsync_IssuedOrVoided_ThrowsWithClearMessage()
+    public async Task DeleteAsync_Issued_ThrowsWithClearMessage()
     {
         InvoiceDto created = await invoices.CreateAsync(AdHocRequest());
         await MarkIssuedAsync(created.Id, "RE-2026-0011");
@@ -295,30 +295,10 @@ public class InvoiceServiceTests : IAsyncLifetime
             await Assert.ThrowsAsync<InvalidOperationException>(() => invoices.DeleteAsync(created.Id));
         Assert.Contains("Only draft", issuedException.Message);
 
-        await invoices.VoidAsync(created.Id);
-
-        InvalidOperationException voidedException =
-            await Assert.ThrowsAsync<InvalidOperationException>(() => invoices.DeleteAsync(created.Id));
-        Assert.Contains("Only draft", voidedException.Message);
-
         // The invoice itself must still exist untouched.
         InvoiceDto? reloaded = await invoices.GetAsync(created.Id);
         Assert.NotNull(reloaded);
-        Assert.Equal(InvoiceStatus.Voided, reloaded!.Status);
-    }
-
-    [Fact]
-    public async Task VoidAsync_IssuedKeepsNumber_DraftThrows()
-    {
-        InvoiceDto issued = await invoices.CreateAsync(AdHocRequest());
-        await MarkIssuedAsync(issued.Id, "RE-2026-0007");
-
-        InvoiceDto voided = await invoices.VoidAsync(issued.Id);
-        Assert.Equal(InvoiceStatus.Voided, voided.Status);
-        Assert.Equal("RE-2026-0007", voided.Number);
-
-        InvoiceDto draft = await invoices.CreateAsync(AdHocRequest());
-        await Assert.ThrowsAsync<InvalidOperationException>(() => invoices.VoidAsync(draft.Id));
+        Assert.Equal(InvoiceStatus.Issued, reloaded!.Status);
     }
 
     [Fact]

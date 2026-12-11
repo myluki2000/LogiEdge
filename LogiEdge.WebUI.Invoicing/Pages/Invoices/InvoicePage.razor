@@ -160,29 +160,6 @@
         }
     }
 
-    private async Task VoidAsync()
-    {
-        if (_invoice is null)
-            return;
-
-        bool confirmed = await MessageBox.ConfirmAsync(
-            L["VoidConfirmTitle"],
-            L["VoidConfirmBody", _invoice.Number ?? L["VoidThisInvoice"]]);
-        if (!confirmed)
-            return;
-
-        try
-        {
-            _invoice = await InvoiceService.VoidAsync(Id);
-            _issueResult = null;
-        }
-        catch (Exception ex)
-        {
-            _loadError = ex.Message;
-            StateHasChanged();
-        }
-    }
-
     private async Task DeleteAsync()
     {
         if (_invoice is null)
@@ -221,7 +198,7 @@
         }
         catch (Exception ex)
         {
-            await MessageBox.ShowAsync(L["CreateCorrectionButton"], ex.Message);
+            await MessageBox.ShowAsync(L["CorrectVoidButton"], ex.Message);
         }
         finally
         {
@@ -283,13 +260,12 @@ else
                         <HxButton Color="ThemeColor.Success" Text="@L["GenerateIssueButton"]" Enabled="@(!_issuing)" OnClick="IssueAsync" />
                         <HxButton Color="ThemeColor.Danger" Text="@L["DeleteButton"]" OnClick="DeleteAsync" />
                     }
-                    else
+                    else if (_invoice.Status == InvoiceStatus.Issued)
                     {
-                        @if (_invoice.Status == InvoiceStatus.Issued)
-                        {
-                            <HxButton Color="ThemeColor.Secondary" Text="@L["CreateCorrectionButton"]" Enabled="@(!_creatingCorrection)" OnClick="CreateCorrectionAsync" />
-                        }
-                        <HxButton Color="ThemeColor.Danger" Text="@L["VoidButton"]" OnClick="VoidAsync" />
+                        // Merged Correct/Void action: cancelling an issued invoice IS a correction
+                        // (384 full-mirror Storno) - the spec has no separate void concept, and the
+                        // old Void button only flipped a local status without a legal document.
+                        <HxButton Color="ThemeColor.Danger" Text="@L["CorrectVoidButton"]" Enabled="@(!_creatingCorrection)" OnClick="CreateCorrectionAsync" />
                     }
                 </div>
             </div>

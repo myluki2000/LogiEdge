@@ -61,7 +61,7 @@
   <data name="CorrectionReasonPlaceholder" xml:space="preserve"><value>Reason for the correction (required when issuing)</value><comment>shared: correction reason placeholder (CreatePage, editor)</comment></data>
   <data name="CountryIsoLabel" xml:space="preserve"><value>Country (ISO code)</value><comment>shared: country select label (CreatePage, SettingsPage, editor)</comment></data>
   <data name="CountryResolveFailedFeedback" xml:space="preserve"><value>Could not resolve an ISO country code for '{0}' — set the country manually or use an ad-hoc buyer.</value><comment>CreatePage prefill warning</comment></data>
-  <data name="CreateCorrectionButton" xml:space="preserve"><value>Create correction</value><comment>shared: InvoicePage detail header button + error box title</comment></data>
+  <data name="CorrectVoidButton" xml:space="preserve"><value>Correct/Void</value><comment>InvoicePage header action (merged correction/void; also the error box title)</comment></data>
   <data name="CreateDraftButton" xml:space="preserve"><value>Create draft</value><comment>CreatePage submit button</comment></data>
   <data name="CreatedColumnHeader" xml:space="preserve"><value>Created</value><comment>IndexPage table header</comment></data>
   <data name="CreditNumberingHelp" xml:space="preserve"><value>Separate number range for credit notes and correction invoices — own pattern and own sequence.</value><comment>SettingsPage second number range help</comment></data>
@@ -272,7 +272,6 @@
   <data name="StatusColumnHeader" xml:space="preserve"><value>Status</value><comment>IndexPage table header / status filter group label</comment></data>
   <data name="StatusDraft" xml:space="preserve"><value>Draft</value><comment>IndexPage status filter badge (enum display)</comment></data>
   <data name="StatusIssued" xml:space="preserve"><value>Issued</value><comment>IndexPage status filter badge (enum display)</comment></data>
-  <data name="StatusVoided" xml:space="preserve"><value>Voided</value><comment>IndexPage status filter badge (enum display)</comment></data>
   <data name="StreetLabel" xml:space="preserve"><value>Street</value><comment>shared: street field label (CreatePage, SettingsPage, editor buyer card)</comment></data>
   <data name="StreetPlaceholder" xml:space="preserve"><value>Street</value><comment>CreatePage ad-hoc buyer street placeholder</comment></data>
   <data name="StreetPlaceholderEditor" xml:space="preserve"><value>Street (required before issuing)</value><comment>editor buyer card street placeholder</comment></data>
@@ -316,10 +315,6 @@
   <data name="VatRateOptionalPlaceholder" xml:space="preserve"><value>e.g. 19 (optional)</value><comment>BuildingBlocksPage adjustment modal VAT rate placeholder</comment></data>
   <data name="VatRatePercentLabel" xml:space="preserve"><value>VAT rate %</value><comment>shared: blocks modals + AdjustmentEditorSection field label</comment></data>
   <data name="VatRatePositiveValidation" xml:space="preserve"><value>The VAT rate must be a positive number (e.g. 19).</value><comment>BuildingBlocksPage adjustment modal validation</comment></data>
-  <data name="VoidButton" xml:space="preserve"><value>Void</value><comment>InvoicePage header action</comment></data>
-  <data name="VoidConfirmBody" xml:space="preserve"><value>Void {0}? The document number is kept and the invoice can no longer be used. This cannot be undone.</value><comment>InvoicePage void confirm dialog body ({0}=number or VoidThisInvoice)</comment></data>
-  <data name="VoidConfirmTitle" xml:space="preserve"><value>Void invoice</value><comment>InvoicePage void confirm dialog title</comment></data>
-  <data name="VoidThisInvoice" xml:space="preserve"><value>this invoice</value><comment>InvoicePage void confirm fallback when the draft has no number yet</comment></data>
   <data name="ZipCodeLabel" xml:space="preserve"><value>Zip code</value><comment>shared: zip code field label (CreatePage, SettingsPage, editor)</comment></data>
   <data name="ZipPlaceholder" xml:space="preserve"><value>Zip</value><comment>CreatePage ad-hoc buyer zip placeholder</comment></data>
   <data name="ZipPlaceholderEditor" xml:space="preserve"><value>Zip (required before issuing)</value><comment>editor buyer card zip placeholder</comment></data>

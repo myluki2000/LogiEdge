@@ -12,7 +12,6 @@ public enum InvoiceStatus
 {
     Draft,
     Issued,
-    Voided,
 }
 
 /// <summary>EN16931 VAT category codes (BT-118/BT-225).</summary>

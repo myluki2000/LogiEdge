@@ -84,7 +84,7 @@ public class InvoiceService(
     }
 
     /// <summary>
-    /// Sets the user-facing title of an invoice in any status (draft, issued, voided). The title is a
+    /// Sets the user-facing title of an invoice in any status (draft, issued). The title is a
     /// memory aid only and is intentionally not emitted to ZUGFeRD XML or PDF output.
     /// </summary>
     public async Task SetTitleAsync(Guid invoiceId, string title)
@@ -271,32 +271,10 @@ public class InvoiceService(
             .ToListAsync();
     }
 
-    /// <summary>Issued → Voided. The document number is kept (it was already handed out).</summary>
-    public async Task<InvoiceDto> VoidAsync(Guid id)
-    {
-        await using InvoicingDbContext db = await dbContextFactory.CreateDbContextAsync();
-
-        Invoice? invoice = await db.Invoices.AsTracking()
-            .Include(i => i.Lines)
-            .ThenInclude(l => l.Adjustments)
-            .Include(i => i.Adjustments)
-            .FirstOrDefaultAsync(i => i.Id == id);
-        if (invoice is null)
-            throw new InvalidOperationException($"Invoice {id} does not exist.");
-        if (invoice.Status != InvoiceStatus.Issued)
-            throw new InvalidOperationException("Only issued invoices can be voided.");
-
-        invoice.Status = InvoiceStatus.Voided;
-        invoice.UpdatedAtUtc = DateTime.UtcNow;
-        await db.SaveChangesAsync();
-
-        return ToDto(invoice);
-    }
-
     // --- Duplicate ------------------------------------------------------------------
 
     /// <summary>
-    /// Deep-copies an invoice in any status (draft, issued, voided) into a new editable draft:
+    /// Deep-copies an invoice in any status (draft, issued) into a new editable draft:
     /// header fields, lines and adjustments are copied with fresh ids and line positions are
     /// renumbered 1..n. Number, issue date, totals, attachments and all performance dates are
     /// reset, so the copy is completed like a freshly created draft before issuing. The source

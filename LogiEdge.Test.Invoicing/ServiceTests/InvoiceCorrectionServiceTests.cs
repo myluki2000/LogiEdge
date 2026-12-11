@@ -299,16 +299,6 @@ public class InvoiceCorrectionServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task CreateCorrection_VoidedSource_ThrowsInvalidOperationException()
-    {
-        InvoiceDto source = await CreateDraftAsync(lines: [Line("A-1")]);
-        await MarkIssuedAsync(source.Id);
-        await invoices.VoidAsync(source.Id);
-
-        await Assert.ThrowsAsync<InvalidOperationException>(() => invoices.CreateCorrectionAsync(source.Id));
-    }
-
-    [Fact]
     public async Task CreateCorrection_NonExistentId_ThrowsInvalidOperationException()
     {
         InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(

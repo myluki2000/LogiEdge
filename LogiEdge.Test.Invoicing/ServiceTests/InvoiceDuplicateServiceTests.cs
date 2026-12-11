@@ -93,23 +93,6 @@ public class InvoiceDuplicateServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Duplicate_VoidedInvoice_CreatesDraftCopy_SourceStaysVoided()
-    {
-        InvoiceDto source = await CreateDraftAsync(lines: [Line("A-1")]);
-        await MarkIssuedAsync(source.Id);
-        await invoices.VoidAsync(source.Id);
-
-        Invoice copy = await invoices.DuplicateAsync(source.Id);
-
-        Assert.Equal(InvoiceStatus.Draft, copy.Status);
-        Assert.Null(copy.Number);
-
-        InvoiceDto sourceAfter = (await invoices.GetAsync(source.Id))!;
-        Assert.Equal(InvoiceStatus.Voided, sourceAfter.Status);
-        Assert.Equal("RE-2026-0001", sourceAfter.Number);
-    }
-
-    [Fact]
     public async Task Duplicate_PerformanceDatesReset_HeaderAndLineLevel()
     {
         InvoiceDto source = await CreateDraftAsync(lines:

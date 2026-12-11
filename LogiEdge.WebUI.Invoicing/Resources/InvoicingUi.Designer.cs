@@ -572,11 +572,11 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to the base (English) value of &quot;CreateCorrectionButton&quot;.
+        ///   Looks up a localized string similar to the base (English) value of &quot;CorrectVoidButton&quot;.
         /// </summary>
-        public static string CreateCorrectionButton {
+        public static string CorrectVoidButton {
             get {
-                return ResourceManager.GetString("CreateCorrectionButton", resourceCulture);
+                return ResourceManager.GetString("CorrectVoidButton", resourceCulture);
             }
         }
         
@@ -2471,15 +2471,6 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to the base (English) value of &quot;StatusVoided&quot;.
-        /// </summary>
-        public static string StatusVoided {
-            get {
-                return ResourceManager.GetString("StatusVoided", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to the base (English) value of &quot;StreetLabel&quot;.
         /// </summary>
         public static string StreetLabel {
@@ -2863,42 +2854,6 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         public static string VatRatePositiveValidation {
             get {
                 return ResourceManager.GetString("VatRatePositiveValidation", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to the base (English) value of &quot;VoidButton&quot;.
-        /// </summary>
-        public static string VoidButton {
-            get {
-                return ResourceManager.GetString("VoidButton", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to the base (English) value of &quot;VoidConfirmBody&quot;.
-        /// </summary>
-        public static string VoidConfirmBody {
-            get {
-                return ResourceManager.GetString("VoidConfirmBody", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to the base (English) value of &quot;VoidConfirmTitle&quot;.
-        /// </summary>
-        public static string VoidConfirmTitle {
-            get {
-                return ResourceManager.GetString("VoidConfirmTitle", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to the base (English) value of &quot;VoidThisInvoice&quot;.
-        /// </summary>
-        public static string VoidThisInvoice {
-            get {
-                return ResourceManager.GetString("VoidThisInvoice", resourceCulture);
             }
         }
         

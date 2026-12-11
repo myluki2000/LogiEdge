@@ -245,7 +245,6 @@ namespace LogiEdge.WebUI.Invoicing.Components
         {
             InvoiceStatus.Draft => "text-bg-secondary",
             InvoiceStatus.Issued => "text-bg-success",
-            InvoiceStatus.Voided => "text-bg-danger",
             _ => "text-bg-light",
         };
 
@@ -257,12 +256,11 @@ namespace LogiEdge.WebUI.Invoicing.Components
             _ => localizer["KindInvoice"],
         };
 
-        /// <summary>Localized display name for an invoice status (resource keys StatusDraft/StatusIssued/StatusVoided).</summary>
+        /// <summary>Localized display name for an invoice status (resource keys StatusDraft/StatusIssued).</summary>
         public static string StatusLabel(IStringLocalizer<InvoicingUi> localizer, InvoiceStatus status) => status switch
         {
             InvoiceStatus.Draft => localizer["StatusDraft"],
             InvoiceStatus.Issued => localizer["StatusIssued"],
-            InvoiceStatus.Voided => localizer["StatusVoided"],
             _ => status.ToString(),
         };
 

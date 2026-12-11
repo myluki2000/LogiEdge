@@ -61,7 +61,7 @@
   <data name="CorrectionReasonPlaceholder" xml:space="preserve"><value>Grund für die Korrektur (beim Ausstellen erforderlich)</value><comment>shared: correction reason placeholder (CreatePage, editor)</comment></data>
   <data name="CountryIsoLabel" xml:space="preserve"><value>Land (ISO-Code)</value><comment>shared: country select label (CreatePage, SettingsPage, editor)</comment></data>
   <data name="CountryResolveFailedFeedback" xml:space="preserve"><value>Für '{0}' konnte kein ISO-Ländercode ermittelt werden — Land manuell setzen oder Freie Adresse verwenden.</value><comment>CreatePage prefill warning</comment></data>
-  <data name="CreateCorrectionButton" xml:space="preserve"><value>Rechnung korrigieren</value><comment>shared: InvoicePage detail header button + error box title</comment></data>
+  <data name="CorrectVoidButton" xml:space="preserve"><value>Korrigieren/Stornieren</value><comment>InvoicePage header action (merged correction/void; also the error box title)</comment></data>
   <data name="CreateDraftButton" xml:space="preserve"><value>Entwurf erstellen</value><comment>CreatePage submit button</comment></data>
   <data name="CreatedColumnHeader" xml:space="preserve"><value>Erstellt</value><comment>IndexPage table header</comment></data>
   <data name="CreditNumberingHelp" xml:space="preserve"><value>Eigener Nummernkreis für Gutschriften und Rechnungs-Korrekturen — eigenes Muster und eigene Sequenz.</value><comment>SettingsPage second number range help</comment></data>
@@ -272,7 +272,6 @@
   <data name="StatusColumnHeader" xml:space="preserve"><value>Status</value><comment>IndexPage table header / status filter group label</comment></data>
   <data name="StatusDraft" xml:space="preserve"><value>Entwurf</value><comment>IndexPage status filter badge (enum display)</comment></data>
   <data name="StatusIssued" xml:space="preserve"><value>Ausgestellt</value><comment>IndexPage status filter badge (enum display)</comment></data>
-  <data name="StatusVoided" xml:space="preserve"><value>Storniert</value><comment>IndexPage status filter badge (enum display)</comment></data>
   <data name="StreetLabel" xml:space="preserve"><value>Straße</value><comment>shared: street field label (CreatePage, SettingsPage, editor buyer card)</comment></data>
   <data name="StreetPlaceholder" xml:space="preserve"><value>Straße</value><comment>CreatePage ad-hoc buyer street placeholder</comment></data>
   <data name="StreetPlaceholderEditor" xml:space="preserve"><value>Straße (Pflicht vor dem Ausstellen)</value><comment>editor buyer card street placeholder</comment></data>
@@ -316,10 +315,6 @@
   <data name="VatRateOptionalPlaceholder" xml:space="preserve"><value>z. B. 19 (optional)</value><comment>BuildingBlocksPage adjustment modal VAT rate placeholder</comment></data>
   <data name="VatRatePercentLabel" xml:space="preserve"><value>MwSt.-Satz %</value><comment>shared: blocks modals + AdjustmentEditorSection field label</comment></data>
   <data name="VatRatePositiveValidation" xml:space="preserve"><value>Der MwSt.-Satz muss eine positive Zahl sein (z. B. 19).</value><comment>BuildingBlocksPage adjustment modal validation</comment></data>
-  <data name="VoidButton" xml:space="preserve"><value>Stornieren</value><comment>InvoicePage header action</comment></data>
-  <data name="VoidConfirmBody" xml:space="preserve"><value>{0} stornieren? Die Dokumentennummer bleibt erhalten und die Rechnung kann nicht mehr verwendet werden. Dies kann nicht rückgängig gemacht werden.</value><comment>InvoicePage void confirm dialog body ({0}=number or VoidThisInvoice)</comment></data>
-  <data name="VoidConfirmTitle" xml:space="preserve"><value>Rechnung stornieren</value><comment>InvoicePage void confirm dialog title</comment></data>
-  <data name="VoidThisInvoice" xml:space="preserve"><value>diese Rechnung</value><comment>InvoicePage void confirm fallback when the draft has no number yet</comment></data>
   <data name="ZipCodeLabel" xml:space="preserve"><value>PLZ</value><comment>shared: zip code field label (CreatePage, SettingsPage, editor)</comment></data>
   <data name="ZipPlaceholder" xml:space="preserve"><value>PLZ</value><comment>CreatePage ad-hoc buyer zip placeholder</comment></data>
   <data name="ZipPlaceholderEditor" xml:space="preserve"><value>PLZ (Pflicht vor dem Ausstellen)</value><comment>editor buyer card zip placeholder</comment></data>
