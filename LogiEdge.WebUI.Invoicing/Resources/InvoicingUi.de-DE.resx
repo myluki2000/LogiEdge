@@ -107,7 +107,7 @@
   <data name="EmbeddedAdjustmentValueValidation" xml:space="preserve"><value>Die Werte eingebetteter Nachlässe/Zuschläge müssen ungleich null sein.</value><comment>BuildingBlocksPage position modal validation (signed values: negative = allowance)</comment></data>
   <data name="EmbeddedCountSuffix" xml:space="preserve"><value>{0} eingebettet</value><comment>BuildingBlocksPage positions table adjustments column</comment></data>
   <data name="EmbeddedLineAdjustmentsHeading" xml:space="preserve"><value>Eingebettete Positionsanpassungen</value><comment>BuildingBlocksPage position modal section heading</comment></data>
-  <data name="GenerateIssueButton" xml:space="preserve"><value>Ausstellen</value><comment>InvoicePage header action</comment></data>
+  <data name="GenerateIssueButton" xml:space="preserve"><value>Ausstellen</value><comment>InvoicePage header action + issue confirm modal footer button</comment></data>
   <data name="GenerateIssueConfirmBody" xml:space="preserve"><value>Dadurch wird eine Dokumentennummer vergeben, das hybride ZUGFeRD-PDF erstellt und die Rechnung unveränderbar. Fortfahren?</value><comment>editor generate &amp; issue confirm dialog body</comment></data>
   <data name="GenerateIssueConfirmTitle" xml:space="preserve"><value>Ausstellen</value><comment>editor generate &amp; issue confirm dialog title</comment></data>
   <data name="GlobalAllCustomersOption" xml:space="preserve"><value>Global (alle Kunden)</value><comment>BuildingBlocksPage scope select option in both modals</comment></data>
@@ -222,7 +222,6 @@
   <data name="PrepaidLabel" xml:space="preserve"><value>Weniger Vorauszahlung ({0})</value><comment>editor terms card prepaid label ({0}=currency)</comment></data>
   <data name="PreviewBackToEditorButton" xml:space="preserve"><value>Zurück zum Bearbeiten</value><comment>preview error state: switch back to the editor tab</comment></data>
   <data name="PreviewButton" xml:space="preserve"><value>Vorschau</value><comment>InvoicePage draft header action</comment></data>
-  <data name="PreviewButtonTooltip" xml:space="preserve"><value>Erzeugt eine vorläufige PDF-Vorschau dieses Entwurfs. Es wird nichts ausgestellt oder gespeichert.</value><comment>InvoicePage draft header preview button tooltip</comment></data>
   <data name="PreviewCardHeader" xml:space="preserve"><value>Entwurfs-PDF-Vorschau</value><comment>preview card header</comment></data>
   <data name="PreviewEmptyHint" xml:space="preserve"><value>Erzeugen Sie eine Vorschau, um Layout und Summen zu prüfen. Der Entwurf bleibt Entwurf – es wird nichts ausgestellt oder gespeichert.</value><comment>preview empty state hint</comment></data>
   <data name="PreviewFailedPrefix" xml:space="preserve"><value>Vorschau fehlgeschlagen:</value><comment>preview error alert prefix</comment></data>

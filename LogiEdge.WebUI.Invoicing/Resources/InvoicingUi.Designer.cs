@@ -851,6 +851,33 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;DuplicateInvoiceRowTooltip&quot;.
+        /// </summary>
+        public static string DuplicateInvoiceRowTooltip {
+            get {
+                return ResourceManager.GetString("DuplicateInvoiceRowTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;DuplicateIssuedConfirmBody&quot;.
+        /// </summary>
+        public static string DuplicateIssuedConfirmBody {
+            get {
+                return ResourceManager.GetString("DuplicateIssuedConfirmBody", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;DuplicateIssuedConfirmTitle&quot;.
+        /// </summary>
+        public static string DuplicateIssuedConfirmTitle {
+            get {
+                return ResourceManager.GetString("DuplicateIssuedConfirmTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to the base (English) value of &quot;DuplicateLineTooltip&quot;.
         /// </summary>
         public static string DuplicateLineTooltip {
@@ -959,15 +986,6 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to the base (English) value of &quot;FromBlockBadgeText&quot;.
-        /// </summary>
-        public static string FromBlockBadgeText {
-            get {
-                return ResourceManager.GetString("FromBlockBadgeText", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to the base (English) value of &quot;GenerateIssueButton&quot;.
         /// </summary>
         public static string GenerateIssueButton {
@@ -1054,15 +1072,6 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         public static string InsertButton {
             get {
                 return ResourceManager.GetString("InsertButton", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to the base (English) value of &quot;InsertedFromBlockTooltip&quot;.
-        /// </summary>
-        public static string InsertedFromBlockTooltip {
-            get {
-                return ResourceManager.GetString("InsertedFromBlockTooltip", resourceCulture);
             }
         }
         
@@ -1517,15 +1526,6 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to the base (English) value of &quot;NewLineUnsavedTooltip&quot;.
-        /// </summary>
-        public static string NewLineUnsavedTooltip {
-            get {
-                return ResourceManager.GetString("NewLineUnsavedTooltip", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to the base (English) value of &quot;NewPositionButton&quot;.
         /// </summary>
         public static string NewPositionButton {
@@ -1720,15 +1720,6 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         public static string NumberingPatternLabel {
             get {
                 return ResourceManager.GetString("NumberingPatternLabel", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to the base (English) value of &quot;OnlyDraftsDeletableTooltip&quot;.
-        /// </summary>
-        public static string OnlyDraftsDeletableTooltip {
-            get {
-                return ResourceManager.GetString("OnlyDraftsDeletableTooltip", resourceCulture);
             }
         }
         
@@ -2026,15 +2017,6 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         public static string PreviewButton {
             get {
                 return ResourceManager.GetString("PreviewButton", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to the base (English) value of &quot;PreviewButtonTooltip&quot;.
-        /// </summary>
-        public static string PreviewButtonTooltip {
-            get {
-                return ResourceManager.GetString("PreviewButtonTooltip", resourceCulture);
             }
         }
         
@@ -2602,15 +2584,6 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         public static string UnknownCustomerScopeLabel {
             get {
                 return ResourceManager.GetString("UnknownCustomerScopeLabel", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to the base (English) value of &quot;UnsavedBadgeText&quot;.
-        /// </summary>
-        public static string UnsavedBadgeText {
-            get {
-                return ResourceManager.GetString("UnsavedBadgeText", resourceCulture);
             }
         }
         

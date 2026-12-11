@@ -280,8 +280,6 @@ else
                     <DebouncerComponent @ref="_debouncer" DelayMilliseconds="500" class="inv-save-status" />
                     @if (_invoice.Status == InvoiceStatus.Draft)
                     {
-                        <HxButton Color="ThemeColor.Secondary" Text="@L["PreviewButton"]" Tooltip="@L["PreviewButtonTooltip"]"
-                                  Enabled="@(!_previewLoading && !_issuing)" OnClick="ShowPreviewAsync" />
                         <HxButton Color="ThemeColor.Success" Text="@L["GenerateIssueButton"]" Enabled="@(!_issuing)" OnClick="IssueAsync" />
                         <HxButton Color="ThemeColor.Danger" Text="@L["DeleteButton"]" OnClick="DeleteAsync" />
                     }

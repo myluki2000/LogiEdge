@@ -7,8 +7,8 @@
 
 @inject InvoiceService InvoiceService
 @inject InvoiceIssuingService InvoiceIssuingService
+@inject InvoicePreviewService InvoicePreviewService
 @inject BuildingBlockService BuildingBlockService
-@inject IHxMessageBoxService MessageBox
 @inject IStringLocalizer<InvoicingUi> L
 @inject ICultureStateProvider CultureState
 
@@ -343,6 +343,51 @@
         </FooterTemplate>
     </HxModal>
 
+    <!-- Generate & issue confirmation: full-screen modal with the embedded draft PDF preview, so the user is
+         reminded to inspect the PDF before issuing makes the invoice immutable (same pattern as
+         DocumentGeneratorComponent; preview pipeline per .notes/erechnung/invoice-preview-design.md). -->
+    <HxModal @ref="_issueConfirmModal" Title="@L["GenerateIssueConfirmTitle"]" Fullscreen="ModalFullscreen.Always">
+        <BodyTemplate>
+            <div class="d-flex flex-column" style="height: 100%; gap: 0.75rem;">
+                <HxAlert Color="ThemeColor.Warning" CssClass="mb-0">@L["GenerateIssueConfirmBody"]</HxAlert>
+                <div class="flex-grow-1" style="min-height: 0;">
+                    @if (_issuePreviewLoading)
+                    {
+                        <div class="card h-100">
+                            <div class="card-body d-flex align-items-center gap-2">
+                                <HxSpinner />
+                                <span class="text-muted">@L["PreviewGenerating"]</span>
+                            </div>
+                        </div>
+                    }
+                    else if (_issuePreviewError is not null)
+                    {
+                        <HxAlert Color="ThemeColor.Danger">
+                            <strong>@L["PreviewFailedPrefix"]</strong> @_issuePreviewError
+                        </HxAlert>
+                    }
+                    else if (_issuePreview is not null)
+                    {
+                        <embed src="@($"/tmp/{_issuePreview.CacheId}")" type="application/pdf" style="width: 100%; height: 100%;" />
+                    }
+                </div>
+            </div>
+        </BodyTemplate>
+        <FooterTemplate>
+            <span class="d-flex align-items-center gap-2 me-auto">
+                @if (_issuePreview is not null)
+                {
+                    <a class="btn btn-outline-primary btn-sm" href="@($"/tmp/{_issuePreview.CacheId}/download")">@L["DownloadPdfLink"]</a>
+                }
+                <HxButton Color="ThemeColor.Secondary" Size="ButtonSize.Small" Disabled="@_issuePreviewLoading" OnClick="GenerateIssuePreviewAsync">@L["PreviewRefreshButton"]</HxButton>
+            </span>
+            <HxButton Text="@L["GenerateIssueButton"]" Color="ThemeColor.Primary"
+                      Disabled="@(_issuePreviewLoading || _issuePreviewError is not null || _issuePreview is null || _confirmingIssue)"
+                      OnClick="ConfirmIssueAsync" />
+            <HxButton Text="@L["CancelButton"]" Color="ThemeColor.Secondary" Outline="true" OnClick="@(() => _issueConfirmModal.HideAsync())" />
+        </FooterTemplate>
+    </HxModal>
+
     <!-- Issue error modal (validation/issuing failures from "Generate & issue") -->
     <HxModal @ref="_issueErrorModal" Title="@L["IssuingFailedModalTitle"]" Size="ModalSize.Small">
         <BodyTemplate>
@@ -442,6 +487,14 @@
     private HxModal _lineAdjustmentsModal = null!;
     private HxModal _issueErrorModal = null!;
     private InvoiceLineEditModel? _adjustmentsLine;
+
+    // Generate & issue confirmation modal state: a freshly rendered draft PDF (rendered on every open so the
+    // user always inspects the current state) plus the confirm-click guard.
+    private HxModal _issueConfirmModal = null!;
+    private InvoicePreviewResult? _issuePreview;
+    private bool _issuePreviewLoading;
+    private string? _issuePreviewError;
+    private bool _confirmingIssue;
 
     // Drag & drop reordering (native HTML5 DnD, see the handlers below): key of the row currently
     // being dragged and the index of the drop zone it is hovering. The _lines list order is the
@@ -1089,14 +1142,54 @@
 
     // --- Issue --------------------------------------------------------------------
 
-    /// <summary>Runs the issue pipeline (confirm, flush + persist, issue). Invoked from the page header button.</summary>
+    /// <summary>Opens the full-screen generate &amp; issue confirmation modal and renders the draft PDF preview
+    /// inside it — the user must inspect the PDF before the invoice becomes immutable. Invoked from the page header button.</summary>
     public async Task IssueAsync()
     {
-        bool confirmed = await MessageBox.ConfirmAsync(
-            L["GenerateIssueConfirmTitle"],
-            L["GenerateIssueConfirmBody"]);
-        if (!confirmed)
+        _issuePreview = null;
+        _issuePreviewError = null;
+        await _issueConfirmModal.ShowAsync();
+        await GenerateIssuePreviewAsync();
+    }
+
+    /// <summary>Renders the draft PDF shown in the issue confirmation modal. Pending auto-saves are flushed first so
+    /// the PDF matches the editor state; nothing is persisted beyond the in-memory cache entry the viewer points at.</summary>
+    private async Task GenerateIssuePreviewAsync()
+    {
+        if (_issuePreviewLoading)
             return;
+
+        _issuePreviewLoading = true;
+        _issuePreviewError = null;
+        StateHasChanged();
+
+        try
+        {
+            await Debouncer.FlushAsync();
+            _issuePreview = await InvoicePreviewService.GeneratePreviewAsync(Invoice.Id);
+        }
+        catch (Exception ex)
+        {
+            // Calculation errors ("An invoice must contain at least one line.", …) land here too — the same
+            // messages the editor's totals panel shows.
+            _issuePreview = null;
+            _issuePreviewError = ex.Message;
+        }
+        finally
+        {
+            _issuePreviewLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    /// <summary>Runs the issue pipeline (flush + persist, issue) after the user confirmed in the modal.</summary>
+    private async Task ConfirmIssueAsync()
+    {
+        if (_confirmingIssue)
+            return;
+
+        _confirmingIssue = true;
+        await _issueConfirmModal.HideAsync();
 
         _issueError = null;
         StateHasChanged();
@@ -1117,6 +1210,10 @@
             _issueError = ex.Message;
             StateHasChanged();
             await _issueErrorModal.ShowAsync();
+        }
+        finally
+        {
+            _confirmingIssue = false;
         }
     }
 }

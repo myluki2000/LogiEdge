@@ -107,7 +107,7 @@
   <data name="EmbeddedAdjustmentValueValidation" xml:space="preserve"><value>Embedded adjustment values must not be zero.</value><comment>BuildingBlocksPage position modal validation (signed values: negative = allowance)</comment></data>
   <data name="EmbeddedCountSuffix" xml:space="preserve"><value>{0} embedded</value><comment>BuildingBlocksPage positions table adjustments column</comment></data>
   <data name="EmbeddedLineAdjustmentsHeading" xml:space="preserve"><value>Embedded line adjustments</value><comment>BuildingBlocksPage position modal section heading</comment></data>
-  <data name="GenerateIssueButton" xml:space="preserve"><value>Generate &amp; issue</value><comment>InvoicePage header action</comment></data>
+  <data name="GenerateIssueButton" xml:space="preserve"><value>Generate &amp; issue</value><comment>InvoicePage header action + issue confirm modal footer button</comment></data>
   <data name="GenerateIssueConfirmBody" xml:space="preserve"><value>This assigns a document number, renders the hybrid ZUGFeRD PDF and makes the invoice immutable. Continue?</value><comment>editor generate &amp; issue confirm dialog body</comment></data>
   <data name="GenerateIssueConfirmTitle" xml:space="preserve"><value>Generate &amp; issue</value><comment>editor generate &amp; issue confirm dialog title</comment></data>
   <data name="GlobalAllCustomersOption" xml:space="preserve"><value>Global (all customers)</value><comment>BuildingBlocksPage scope select option in both modals</comment></data>
@@ -222,7 +222,6 @@
   <data name="PrepaidLabel" xml:space="preserve"><value>Prepaid ({0})</value><comment>editor terms card prepaid label ({0}=currency)</comment></data>
   <data name="PreviewBackToEditorButton" xml:space="preserve"><value>Back to editing</value><comment>preview error state: switch back to the editor tab</comment></data>
   <data name="PreviewButton" xml:space="preserve"><value>Preview</value><comment>InvoicePage draft header action</comment></data>
-  <data name="PreviewButtonTooltip" xml:space="preserve"><value>Render a preliminary PDF of this draft. Nothing is issued or saved.</value><comment>InvoicePage draft header preview button tooltip</comment></data>
   <data name="PreviewCardHeader" xml:space="preserve"><value>Draft PDF preview</value><comment>preview card header</comment></data>
   <data name="PreviewEmptyHint" xml:space="preserve"><value>Render a preview to check layout and totals. The draft stays a draft — nothing is issued or stored.</value><comment>preview empty state hint</comment></data>
   <data name="PreviewFailedPrefix" xml:space="preserve"><value>Preview failed:</value><comment>preview error alert prefix</comment></data>
