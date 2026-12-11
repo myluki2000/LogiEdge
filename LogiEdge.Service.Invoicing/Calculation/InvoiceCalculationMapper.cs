@@ -1,6 +1,7 @@
 using LogiEdge.Service.Invoicing.Data;
 using LogiEdge.Service.Invoicing.Dto;
 using LogiEdge.Service.Invoicing.Services;
+using LogiEdge.Shared.Utility;
 using LogiEdge.Shared.Units;
 using System.Globalization;
 
@@ -106,6 +107,9 @@ public static class InvoiceCalculationMapper
                 ZipCode = invoice.SellerZipCode,
                 City = invoice.SellerCity,
                 CountryCode = invoice.SellerCountryCode,
+                // English display name on purpose (user decision): the address should read
+                // "Germany", not "DE"/"Deutschland". Unknown codes fall back to the code itself.
+                CountryName = CountryCodes.DisplayName(invoice.SellerCountryCode) ?? invoice.SellerCountryCode,
                 VatId = invoice.SellerVatId,
             },
             Buyer = new PrintParty
@@ -116,6 +120,7 @@ public static class InvoiceCalculationMapper
                 ZipCode = invoice.BuyerZipCode,
                 City = invoice.BuyerCity,
                 CountryCode = invoice.BuyerCountryCode,
+                CountryName = CountryCodes.DisplayName(invoice.BuyerCountryCode) ?? invoice.BuyerCountryCode,
                 VatId = invoice.BuyerVatId,
             },
             Notes = invoice.Notes,

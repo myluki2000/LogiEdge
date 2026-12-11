@@ -65,6 +65,25 @@ public class InvoicePrintModelTests
     }
 
     [Fact]
+    public void ToPrintModel_ResolvesTheEnglishCountryNameForTheTemplate_AndKeepsTheRawCode()
+    {
+        Invoice invoice = ZugferdTestHelper.SimpleInvoice();
+        invoice.BuyerCountryCode = "ZZ"; // unknown code, not in CountryCodes
+
+        (Invoice calculated, InvoiceCalculationResult calculation) = ZugferdTestHelper.Calculate(invoice);
+
+        InvoicePrintModel model = InvoiceCalculationMapper.ToPrintModel(calculated, calculation);
+
+        // The addresses must read "Germany", not "DE" (user decision: English names, unlike the
+        // German unit names); unknown codes fall back to the code itself, and the raw code always
+        // stays in the model for custom templates.
+        Assert.Equal("DE", model.Seller.CountryCode);
+        Assert.Equal("Germany", model.Seller.CountryName);
+        Assert.Equal("ZZ", model.Buyer.CountryCode);
+        Assert.Equal("ZZ", model.Buyer.CountryName);
+    }
+
+    [Fact]
     public void ToPrintModel_Preview_MarksTheModelAndToleratesAMissingPerformanceDate()
     {
         Invoice invoice = ZugferdTestHelper.SimpleInvoice();

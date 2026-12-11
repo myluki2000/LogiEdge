@@ -85,7 +85,7 @@ public static class DefaultInvoiceTemplate
   html.push('<div class="header">');
   html.push('<div class="seller-block"><div class="name">' + esc(d.seller.name) + "</div>");
   html.push(esc(d.seller.street) + (d.seller.houseNumber ? " " + esc(d.seller.houseNumber) : "") + "<br/>");
-  html.push(esc(d.seller.zipCode) + " " + esc(d.seller.city) + "<br/>" + esc(d.seller.countryCode));
+  html.push(esc(d.seller.zipCode) + " " + esc(d.seller.city) + "<br/>" + esc(d.seller.countryName || d.seller.countryCode));
   if (d.seller.vatId) html.push("<br/>USt-IdNr.: " + esc(d.seller.vatId));
   if (d.seller.taxNumber) html.push("<br/>Steuernummer: " + esc(d.seller.taxNumber));
   html.push("</div>");
@@ -100,7 +100,7 @@ public static class DefaultInvoiceTemplate
   html.push('<div class="seller-block" style="margin-bottom:4px">');
   html.push("<b>Kunde</b><br/>" + esc(d.buyer.name) + "<br/>");
   html.push(esc(d.buyer.street) + (d.buyer.houseNumber ? " " + esc(d.buyer.houseNumber) : "") + "<br/>");
-  html.push(esc(d.buyer.zipCode) + " " + esc(d.buyer.city) + "<br/>" + esc(d.buyer.countryCode));
+  html.push(esc(d.buyer.zipCode) + " " + esc(d.buyer.city) + "<br/>" + esc(d.buyer.countryName || d.buyer.countryCode));
   if (d.buyer.vatId) html.push("<br/>USt-IdNr.: " + esc(d.buyer.vatId));
   html.push("</div>");
 

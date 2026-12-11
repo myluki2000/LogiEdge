@@ -59,6 +59,11 @@ public class PrintParty
     public string ZipCode { get; set; }
     public string City { get; set; }
     public string CountryCode { get; set; }
+    /// <summary>Display name for <see cref="CountryCode"/> (English, e.g. "Germany"), resolved
+    /// server-side via <c>CountryCodes.DisplayName</c> — the templates render client-side and cannot
+    /// look the code up themselves (same rationale as <see cref="PrintLine.UnitName"/>). Unknown
+    /// codes fall back to the code itself; the raw code stays in the model for custom templates.</summary>
+    public string CountryName { get; set; } = "";
     public string? VatId { get; set; }
 }
 

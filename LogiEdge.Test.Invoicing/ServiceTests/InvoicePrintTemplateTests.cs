@@ -66,6 +66,20 @@ public class InvoicePrintTemplateTests
     }
 
     [Fact]
+    public void DefaultInvoiceTemplate_RendersTheCountryName_NotTheCountryCode()
+    {
+        // The seller/buyer address must read "Germany", not "DE": countryName is resolved
+        // server-side (InvoiceCalculationMapper), and the raw code is only the fallback for old
+        // injected data or custom print models without the field.
+        string script = ExtractScriptBlock(DefaultInvoiceTemplate.Html);
+
+        Assert.Contains("esc(d.seller.countryName || d.seller.countryCode)", script);
+        Assert.Contains("esc(d.buyer.countryName || d.buyer.countryCode)", script);
+        Assert.DoesNotContain("<br/>\" + esc(d.seller.countryCode)", script);
+        Assert.DoesNotContain("<br/>\" + esc(d.buyer.countryCode)", script);
+    }
+
+    [Fact]
     public void DefaultInvoiceTemplate_ToleratesAMissingPerformanceDate()
     {
         // Draft previews may carry performanceDate = null (the draft has none yet); fmtDateOnly would
