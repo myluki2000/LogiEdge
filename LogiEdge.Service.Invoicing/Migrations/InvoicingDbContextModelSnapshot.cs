@@ -488,6 +488,9 @@ namespace LogiEdge.Service.Invoicing.Migrations
                     b.Property<long>("Sequence")
                         .HasColumnType("bigint");
 
+                    b.Property<int?>("SequenceYear")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
                     b.ToTable("InvoiceSettings");

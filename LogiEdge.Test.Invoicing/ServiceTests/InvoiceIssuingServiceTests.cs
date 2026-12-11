@@ -114,9 +114,12 @@ public class InvoiceIssuingServiceTests : IAsyncLifetime
         Assert.NotNull(issued.XmlAttachmentId);
         Assert.NotNull(issued.GrandTotalAmount);
 
-        // The numbering sequence was incremented exactly once (it starts at 0).
+        // The fortlaufende series restarts at 1 per issue year: the fresh settings (Sequence 0, no
+        // SequenceYear yet) issue ...0001, the sequence moves to 2 and adopts the current issue year.
         InvoiceSettings settings = await ctx.InvoiceSettings.FirstAsync(s => s.Id == 1);
-        Assert.Equal(1, settings.Sequence);
+        Assert.Equal(2, settings.Sequence);
+        Assert.Equal(DateTime.UtcNow.Year, settings.SequenceYear);
+        Assert.EndsWith("0001", result.Number);
 
         // The HTML sent to Gotenberg is the DB template with the print model injected as `data`,
         // and the Factur-X remediate stage (profile must match the XML's guideline) is configured.

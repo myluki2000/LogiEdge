@@ -55,11 +55,14 @@ public class InvoiceIssuingService(
         // 2. Compute the document number from the settings pattern (persisted in step 7).
         DateTime issueDateUtc = DateTime.UtcNow;
         string number;
+        int issueYear = issueDateUtc.Year;
+        long nextSequence;
         await using (InvoicingDbContext db = await dbContextFactory.CreateDbContextAsync())
         {
             InvoiceSettings? settings = await db.InvoiceSettings.FindAsync(1)
                 ?? throw new InvalidOperationException("Invoice settings are missing.");
-            number = InvoiceNumberFormatter.Format(settings.NumberingPattern, settings.Sequence, issueDateUtc);
+            nextSequence = ResolveNextSequence(settings.Sequence, settings.SequenceYear, issueYear);
+            number = InvoiceNumberFormatter.Format(settings.NumberingPattern, nextSequence, issueDateUtc);
         }
 
         // Assign both on the working entity BEFORE rendering: the XML writer and the print
@@ -110,7 +113,8 @@ public class InvoiceIssuingService(
             fresh.UpdatedAtUtc = DateTime.UtcNow;
 
             InvoiceSettings settings = await db.InvoiceSettings.AsTracking().FirstAsync(s => s.Id == 1);
-            settings.Sequence++;
+            settings.Sequence = nextSequence + 1;
+            settings.SequenceYear = issueYear;
 
             await db.SaveChangesAsync();
         }
@@ -124,4 +128,16 @@ public class InvoiceIssuingService(
             PreviewCacheId = previewCacheId,
         };
     }
+
+    /// <summary>
+    /// Sequence value for the next issued invoice: the fortlaufende series restarts at 1 at the year
+    /// change (per issue year), and 0 is never reused — the first number of any year (and of a fresh
+    /// system) ends in 0001. Legacy rows without a SequenceYear keep their current series untouched
+    /// (no mid-year restart, no number collision with the already-issued documents) and adopt the
+    /// issue year on this issue.
+    /// </summary>
+    public static long ResolveNextSequence(long currentSequence, int? sequenceYear, int issueYear) =>
+        sequenceYear is not null && sequenceYear != issueYear
+            ? 1
+            : Math.Max(currentSequence, 1);
 }

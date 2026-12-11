@@ -37,6 +37,13 @@ public class InvoiceSettings
     /// <summary>Next sequence value to assign (incremented atomically inside the issue transaction).</summary>
     public long Sequence { get; set; }
 
+    /// <summary>
+    /// Year (UTC issue year) the current <see cref="Sequence"/> belongs to. A new issue year restarts
+    /// the series at 1 (<see cref="InvoiceIssuingService.ResolveNextSequence"/>). Null before the first
+    /// issue and on legacy rows written before this column existed — those keep their current series.
+    /// </summary>
+    public int? SequenceYear { get; set; }
+
     // --- Defaults ------------------------------------------------------------
 
     public string? DefaultPaymentTermsText { get; set; }
