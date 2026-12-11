@@ -556,6 +556,45 @@ public class InvoiceServiceTests : IAsyncLifetime
         return customer.Id;
     }
 
+    [Fact]
+    public async Task ListAsync_CorrectionBackLinks_IssuedOnlyDirectReferencesOrderedByNumber()
+    {
+        InvoiceDto original = await invoices.CreateAsync(AdHocRequest());
+        await MarkIssuedAsync(original.Id, "RE-2026-0001");
+
+        // A draft correction must NOT show up as a back-link — it has not corrected anything yet.
+        Invoice firstCorrection = await invoices.CreateCorrectionAsync(original.Id);
+        InvoiceListEntryDto listedWhileDraft = (await invoices.ListAsync()).Single(i => i.Id == original.Id);
+        Assert.Empty(listedWhileDraft.Corrections);
+
+        await MarkIssuedAsync(firstCorrection.Id, "GS-2026-0001");
+
+        // A second correction of the same original → two refs; and a correction OF the first
+        // correction links to the correction itself, not back to the original.
+        Invoice secondCorrection = await invoices.CreateCorrectionAsync(original.Id);
+        await MarkIssuedAsync(secondCorrection.Id, "GS-2026-0003");
+        Invoice chainedCorrection = await invoices.CreateCorrectionAsync(firstCorrection.Id);
+        await MarkIssuedAsync(chainedCorrection.Id, "GS-2026-0002");
+
+        List<InvoiceListEntryDto> list = await invoices.ListAsync();
+
+        InvoiceListEntryDto listed = list.Single(i => i.Id == original.Id);
+        Assert.Equal(2, listed.Corrections.Count);
+        Assert.Equal(firstCorrection.Id, listed.Corrections[0].Id);
+        Assert.Equal("GS-2026-0001", listed.Corrections[0].Number);
+        Assert.Equal(secondCorrection.Id, listed.Corrections[1].Id);
+        Assert.Equal("GS-2026-0003", listed.Corrections[1].Number);
+
+        InvoiceListEntryDto listedCorrection = list.Single(i => i.Id == firstCorrection.Id);
+        InvoiceCorrectionRefDto chainedRef = Assert.Single(listedCorrection.Corrections);
+        Assert.Equal(chainedCorrection.Id, chainedRef.Id);
+        Assert.Equal("GS-2026-0002", chainedRef.Number);
+
+        // Uncorrected invoices carry no refs at all.
+        Assert.Empty(list.Single(i => i.Id == secondCorrection.Id).Corrections);
+        Assert.Empty(list.Single(i => i.Id == chainedCorrection.Id).Corrections);
+    }
+
     private async Task MarkIssuedAsync(Guid invoiceId, string number = "RE-2026-0001")
     {
         await using InvoicingDbContext ctx = await db.Invoicing.CreateDbContextAsync();

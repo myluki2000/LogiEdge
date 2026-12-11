@@ -246,12 +246,12 @@ public class InvoiceService(
         await db.SaveChangesAsync();
     }
 
-    /// <summary>Light list entries for overview views, newest first.</summary>
+    /// <summary>Light list entries for overview views, newest first, with "corrected" back-links.</summary>
     public async Task<List<InvoiceListEntryDto>> ListAsync()
     {
         await using InvoicingDbContext db = await dbContextFactory.CreateDbContextAsync();
 
-        return await db.Invoices
+        List<InvoiceListEntryDto> invoices = await db.Invoices
             .AsNoTracking()
             .OrderByDescending(i => i.CreatedAtUtc)
             .Select(i => new InvoiceListEntryDto
@@ -269,6 +269,35 @@ public class InvoiceService(
                 CreatedAtUtc = i.CreatedAtUtc,
             })
             .ToListAsync();
+
+        // "Corrected" back-links: an issued correction references the document it corrects by
+        // number (BT-25 free text, no FK). Only DIRECT references are attached (a correction of
+        // a correction links to the correction); only issued corrections count — a draft has not
+        // corrected anything yet.
+        var corrections = await db.Invoices
+            .AsNoTracking()
+            .Where(i => i.Kind == InvoiceKind.Correction
+                        && i.Status == InvoiceStatus.Issued
+                        && i.OriginalInvoiceNumber != null
+                        && i.Number != null)
+            .Select(i => new { i.Id, i.Number, i.OriginalInvoiceNumber })
+            .ToListAsync();
+
+        foreach (InvoiceListEntryDto invoice in invoices)
+        {
+            if (invoice.Number is null)
+                continue;
+
+            List<InvoiceCorrectionRefDto> refs = corrections
+                .Where(c => c.OriginalInvoiceNumber == invoice.Number && c.Number != null)
+                .OrderBy(c => c.Number, StringComparer.Ordinal)
+                .Select(c => new InvoiceCorrectionRefDto { Id = c.Id, Number = c.Number! })
+                .ToList();
+            if (refs.Count > 0)
+                invoice.Corrections = refs;
+        }
+
+        return invoices;
     }
 
     // --- Duplicate ------------------------------------------------------------------

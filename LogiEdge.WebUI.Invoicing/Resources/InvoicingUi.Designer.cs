@@ -527,6 +527,24 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;CorrectedBadge&quot;.
+        /// </summary>
+        public static string CorrectedBadge {
+            get {
+                return ResourceManager.GetString("CorrectedBadge", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;CorrectedByTooltip&quot;.
+        /// </summary>
+        public static string CorrectedByTooltip {
+            get {
+                return ResourceManager.GetString("CorrectedByTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to the base (English) value of &quot;CorrectionReasonDisplayLabel&quot;.
         /// </summary>
         public static string CorrectionReasonDisplayLabel {

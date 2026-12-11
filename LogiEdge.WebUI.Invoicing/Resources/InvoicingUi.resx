@@ -56,6 +56,8 @@
   <data name="ClearFiltersButton" xml:space="preserve"><value>Clear filters</value><comment>IndexPage filter toolbar badge</comment></data>
   <data name="ClearFiltersTooltip" xml:space="preserve"><value>Clear all filters</value><comment>IndexPage filter badge tooltip</comment></data>
   <data name="CloseButton" xml:space="preserve"><value>Close</value><comment>shared: close button/aria (editor modals, blocks page dialog)</comment></data>
+  <data name="CorrectedBadge" xml:space="preserve"><value>Corrected</value><comment>IndexPage status cell badge: issued correction invoice(s) reference this invoice (BT-25)</comment></data>
+  <data name="CorrectedByTooltip" xml:space="preserve"><value>Corrected by these correction invoices — click a number to open the correction.</value><comment>IndexPage corrected-badge group tooltip</comment></data>
   <data name="CorrectionReasonDisplayLabel" xml:space="preserve"><value>Correction reason:</value><comment>readonly terms display label (corrections)</comment></data>
   <data name="CorrectionReasonLabel" xml:space="preserve"><value>Correction reason</value><comment>shared: correction reason field label (CreatePage, editor)</comment></data>
   <data name="CorrectionReasonPlaceholder" xml:space="preserve"><value>Reason for the correction (required when issuing)</value><comment>shared: correction reason placeholder (CreatePage, editor)</comment></data>

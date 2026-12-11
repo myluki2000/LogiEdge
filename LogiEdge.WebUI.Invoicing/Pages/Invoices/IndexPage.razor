@@ -414,7 +414,24 @@
                                     </td>
                                     <td>@invoice.BuyerName</td>
                                     <td>@InvoiceUiHelpers.KindLabel(L, invoice.Kind)</td>
-                                    <td><span class="badge @InvoiceUiHelpers.StatusBadgeClass(invoice.Status)">@InvoiceUiHelpers.StatusLabel(L, invoice.Status)</span></td>
+                                    <td>
+                                        @if (invoice.Corrections.Count > 0)
+                                        {
+                                            <span class="d-inline-flex align-items-center flex-wrap gap-1" title="@L["CorrectedByTooltip"]">
+                                                <span class="badge text-bg-warning">@L["CorrectedBadge"]</span>
+                                                @foreach (InvoiceCorrectionRefDto correction in invoice.Corrections)
+                                                {
+                                                    <a href="@(RouteTo<InvoicePage>("Id", correction.Id))"
+                                                       class="badge rounded-pill text-bg-warning font-monospace text-decoration-none"
+                                                       @onclick:stopPropagation="true">@correction.Number</a>
+                                                }
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge @InvoiceUiHelpers.StatusBadgeClass(invoice.Status)">@InvoiceUiHelpers.StatusLabel(L, invoice.Status)</span>
+                                        }
+                                    </td>
                                     <td class="text-end">@(invoice.GrandTotalAmount is { } total
                                         ? InvoiceUiHelpers.FormatAmount(total, invoice.Currency, CultureState.CurrentUICulture)
                                         : "—")</td>

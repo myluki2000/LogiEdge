@@ -119,6 +119,20 @@ public class InvoiceListEntryDto
     public string Currency { get; set; } = "EUR";
     public decimal? GrandTotalAmount { get; set; }
     public DateTime CreatedAtUtc { get; set; }
+    /// <summary>
+    /// Issued correction invoices (384) that directly reference this invoice via BT-25
+    /// (OriginalInvoiceNumber), ordered by number. Empty when nothing corrected it. Draft
+    /// corrections are not included (a draft has not corrected anything yet); corrections of
+    /// corrections link to the correction they correct, not further back.
+    /// </summary>
+    public List<InvoiceCorrectionRefDto> Corrections { get; set; } = [];
+}
+
+/// <summary>Minimal reference to a correction invoice for the overview's "corrected" back-links.</summary>
+public class InvoiceCorrectionRefDto
+{
+    public Guid Id { get; set; }
+    public required string Number { get; set; }
 }
 
 /// <summary>Outcome of a successful issue: ids for downloads and the /tmp/{guid} preview.</summary>
