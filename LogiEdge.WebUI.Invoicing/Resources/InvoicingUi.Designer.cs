@@ -1931,6 +1931,33 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;PerformanceDateSuggestionModalBody&quot;.
+        /// </summary>
+        public static string PerformanceDateSuggestionModalBody {
+            get {
+                return ResourceManager.GetString("PerformanceDateSuggestionModalBody", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;PerformanceDateSuggestionModalTitle&quot;.
+        /// </summary>
+        public static string PerformanceDateSuggestionModalTitle {
+            get {
+                return ResourceManager.GetString("PerformanceDateSuggestionModalTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;PerformanceDateSuggestionUseButton&quot;.
+        /// </summary>
+        public static string PerformanceDateSuggestionUseButton {
+            get {
+                return ResourceManager.GetString("PerformanceDateSuggestionUseButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to the base (English) value of &quot;PosColumnHeader&quot;.
         /// </summary>
         public static string PosColumnHeader {

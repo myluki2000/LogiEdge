@@ -212,6 +212,9 @@
   <data name="PerformanceDateDisplayLabel" xml:space="preserve"><value>Performance date:</value><comment>readonly terms display label</comment></data>
   <data name="PerformanceDateInputTooltip" xml:space="preserve"><value>Optional line-level performance date (Leistungsdatum); emitted as Factur-X BT-X-85</value><comment>editor line performance date input tooltip</comment></data>
   <data name="PerformanceDateLabel" xml:space="preserve"><value>Delivery/performance date: (required)</value><comment>editor terms card performance date label</comment></data>
+  <data name="PerformanceDateSuggestionModalBody" xml:space="preserve"><value>The document performance date is not set. The earliest line item performance date is {0}. Use it as the document performance date?</value><comment>issue flow: suggestion modal body ({0}=earliest line performance date)</comment></data>
+  <data name="PerformanceDateSuggestionModalTitle" xml:space="preserve"><value>Performance date missing</value><comment>issue flow: suggestion modal title</comment></data>
+  <data name="PerformanceDateSuggestionUseButton" xml:space="preserve"><value>Use suggested date</value><comment>issue flow: suggestion modal accept button (fills the document performance date and continues)</comment></data>
   <data name="PosColumnHeader" xml:space="preserve"><value>Pos</value><comment>shared: position number column (editor lines, readonly lines)</comment></data>
   <data name="PositionInsertedFeedback" xml:space="preserve"><value>Position inserted from building block.</value><comment>editor success feedback after inserting a block position</comment></data>
   <data name="PositionNumberTooltip" xml:space="preserve"><value>Position</value><comment>editor line position number tooltip</comment></data>

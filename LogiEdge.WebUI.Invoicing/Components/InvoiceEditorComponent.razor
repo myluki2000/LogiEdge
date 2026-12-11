@@ -343,6 +343,19 @@
         </FooterTemplate>
     </HxModal>
 
+    <!-- Performance date suggestion: issuing requires the document performance date; when the draft has
+         none but lines already carry dates, offer the earliest line date instead of letting the issue
+         fail on validation. -->
+    <HxModal @ref="_performanceDateSuggestionModal" Title="@L["PerformanceDateSuggestionModalTitle"]">
+        <BodyTemplate>
+            <p class="mb-0">@string.Format(L["PerformanceDateSuggestionModalBody"], _suggestedPerformanceDate?.ToString("d", CultureState.CurrentUICulture))</p>
+        </BodyTemplate>
+        <FooterTemplate>
+            <HxButton Text="@L["PerformanceDateSuggestionUseButton"]" Color="ThemeColor.Primary" OnClick="AcceptPerformanceDateSuggestionAsync" />
+            <HxButton Text="@L["CancelButton"]" Color="ThemeColor.Secondary" Outline="true" OnClick="@(() => _performanceDateSuggestionModal.HideAsync())" />
+        </FooterTemplate>
+    </HxModal>
+
     <!-- Generate & issue confirmation: full-screen modal with the embedded draft PDF preview, so the user is
          reminded to inspect the PDF before issuing makes the invoice immutable (same pattern as
          DocumentGeneratorComponent; preview pipeline per .notes/erechnung/invoice-preview-design.md). -->
@@ -495,6 +508,11 @@
     private bool _issuePreviewLoading;
     private string? _issuePreviewError;
     private bool _confirmingIssue;
+
+    // Performance date suggestion modal: earliest line-level performance date offered when the
+    // document performance date is unset but lines already carry dates (issue would fail validation).
+    private HxModal _performanceDateSuggestionModal = null!;
+    private DateOnly? _suggestedPerformanceDate;
 
     // Drag & drop reordering (native HTML5 DnD, see the handlers below): key of the row currently
     // being dragged and the index of the drop zone it is hovering. The _lines list order is the
@@ -1142,9 +1160,44 @@
 
     // --- Issue --------------------------------------------------------------------
 
-    /// <summary>Opens the full-screen generate &amp; issue confirmation modal and renders the draft PDF preview
-    /// inside it — the user must inspect the PDF before the invoice becomes immutable. Invoked from the page header button.</summary>
+    /// <summary>Starts the issue flow (page header button): first the performance date suggestion when the
+    /// document date is unset but lines carry dates, then the full-screen generate &amp; issue confirmation
+    /// modal with the embedded draft PDF preview.</summary>
     public async Task IssueAsync()
+    {
+        // The issue pipeline requires the document performance date; a draft whose lines already carry
+        // dates gets the earliest line date offered as a one-click fill instead of a validation failure.
+        DateOnly? earliestLineDate = _lines.Select(line => line.PerformanceDate).Min();
+        if (_performanceDate is null && earliestLineDate is { } suggested)
+        {
+            _suggestedPerformanceDate = suggested;
+            await _performanceDateSuggestionModal.ShowAsync();
+            return;
+        }
+
+        await ShowIssueConfirmationAsync();
+    }
+
+    /// <summary>Applies the suggested performance date, persists it, and continues into the issue
+    /// confirmation modal. Cancel just closes the suggestion — the user can fill the date manually.</summary>
+    private async Task AcceptPerformanceDateSuggestionAsync()
+    {
+        if (_suggestedPerformanceDate is not { } suggested)
+            return;
+
+        _performanceDate = suggested;
+        await _performanceDateSuggestionModal.HideAsync();
+
+        await Debouncer.FlushAsync();
+        if (!await PersistCurrentStateAsync())
+            return; // failure: feedback shown, the user retries from the header
+
+        await ShowIssueConfirmationAsync();
+    }
+
+    /// <summary>Opens the full-screen generate &amp; issue confirmation modal and renders the draft PDF preview
+    /// inside it — the user must inspect the PDF before the invoice becomes immutable.</summary>
+    private async Task ShowIssueConfirmationAsync()
     {
         _issuePreview = null;
         _issuePreviewError = null;
