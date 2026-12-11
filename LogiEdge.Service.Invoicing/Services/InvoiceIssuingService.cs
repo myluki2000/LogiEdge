@@ -57,6 +57,7 @@ public class InvoiceIssuingService(
         string number;
         int issueYear = issueDateUtc.Year;
         long nextSequence;
+        bool resetsYearly;
         await using (InvoicingDbContext db = await dbContextFactory.CreateDbContextAsync())
         {
             InvoiceSettings? settings = await db.InvoiceSettings.FindAsync(1)
@@ -65,13 +66,17 @@ public class InvoiceIssuingService(
             // (credit) range; regular invoices (380) keep the original one. Each range has its own
             // pattern, sequence and issue-year reset.
             bool creditRange = invoice.Kind is InvoiceKind.CreditNote or InvoiceKind.Correction;
+            string pattern = creditRange ? settings.CreditNumberingPattern : settings.NumberingPattern;
+            // The yearly reset is only legitimate when the pattern carries a year placeholder:
+            // the year inside the number is what disambiguates the replayed sequence suffix
+            // (audit M1 — a year-less pattern like "RE-####" would otherwise collide with last
+            // year's first number and lock the range out permanently via the unique index).
+            resetsYearly = InvoiceNumberFormatter.HasYearPlaceholder(pattern);
             nextSequence = ResolveNextSequence(
                 creditRange ? settings.CreditSequence : settings.Sequence,
                 creditRange ? settings.CreditSequenceYear : settings.SequenceYear,
-                issueYear);
-            number = InvoiceNumberFormatter.Format(
-                creditRange ? settings.CreditNumberingPattern : settings.NumberingPattern,
-                nextSequence, issueDateUtc);
+                issueYear, resetsYearly);
+            number = InvoiceNumberFormatter.Format(pattern, nextSequence, issueDateUtc);
         }
 
         // Assign both on the working entity BEFORE rendering: the XML writer and the print
@@ -125,12 +130,14 @@ public class InvoiceIssuingService(
             if (invoice.Kind is InvoiceKind.CreditNote or InvoiceKind.Correction)
             {
                 settings.CreditSequence = nextSequence + 1;
-                settings.CreditSequenceYear = issueYear;
+                // Year-less patterns never reset, so the range must not claim a year key
+                // (null = "never reset"); year-bearing patterns adopt the issue year.
+                settings.CreditSequenceYear = resetsYearly ? issueYear : null;
             }
             else
             {
                 settings.Sequence = nextSequence + 1;
-                settings.SequenceYear = issueYear;
+                settings.SequenceYear = resetsYearly ? issueYear : null;
             }
 
             await db.SaveChangesAsync();
@@ -147,14 +154,17 @@ public class InvoiceIssuingService(
     }
 
     /// <summary>
-    /// Sequence value for the next issued invoice: the fortlaufende series restarts at 1 at the year
-    /// change (per issue year), and 0 is never reused — the first number of any year (and of a fresh
-    /// system) ends in 0001. Legacy rows without a SequenceYear keep their current series untouched
-    /// (no mid-year restart, no number collision with the already-issued documents) and adopt the
-    /// issue year on this issue.
+    /// Sequence value for the next issued invoice. The fortlaufende series restarts at 1 at the
+    /// year change ONLY when <paramref name="resetsYearly"/> — i.e. the range's numbering pattern
+    /// contains a year placeholder ({yyyy}/{yy}); the year inside the number is what makes the
+    /// replayed suffix safe. Year-less patterns never reset (audit M1): the series keeps counting.
+    /// 0 is never reused — the first number of any year (and of a fresh system) ends in 0001.
+    /// A null <paramref name="sequenceYear"/> (fresh or legacy row) keeps the current series
+    /// untouched; a year-bearing range adopts the issue year on this issue, a year-less range
+    /// keeps SequenceYear null ("never reset") — see the persist step in <see cref="IssueAsync"/>.
     /// </summary>
-    public static long ResolveNextSequence(long currentSequence, int? sequenceYear, int issueYear) =>
-        sequenceYear is not null && sequenceYear != issueYear
+    public static long ResolveNextSequence(long currentSequence, int? sequenceYear, int issueYear, bool resetsYearly) =>
+        resetsYearly && sequenceYear is not null && sequenceYear != issueYear
             ? 1
             : Math.Max(currentSequence, 1);
 }

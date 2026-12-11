@@ -259,7 +259,164 @@ public class InvoiceIssuingServiceTests : IAsyncLifetime
         Assert.Contains("<ram:ChargeTotalAmount>5.80</ram:ChargeTotalAmount>", xml);
     }
 
+    // --- M1: year change vs. numbering pattern (audit 01 M1 / m1-sequence-validation.md) -------
+
+    [Fact]
+    public async Task IssueAsync_YearlessInvoicePattern_ContinuesNumberingAcrossYearChange_WithoutReset()
+    {
+        // Pattern "RE-####" carries no year placeholder: nothing in the number disambiguates the
+        // year, so a per-year reset would replay last year's first number and die on the unique
+        // index on Invoice.Number (23505) — permanently, because the sequence write rolls back.
+        await SetPatternsAsync(invoicePattern: "RE-####");
+
+        Guid firstId = await CreateCompleteDraftAsync();
+        InvoiceIssueResult first = await issuing.IssueAsync(firstId);
+        Assert.Equal("RE-0001", first.Number);
+
+        // Simulate crossing into a new year: the stored sequence year says "last issued last year".
+        await SimulatePreviousIssueYearAsync(creditRange: false);
+
+        Guid secondId = await CreateCompleteDraftAsync();
+        InvoiceIssueResult second = await issuing.IssueAsync(secondId);
+
+        // The year-less series simply continues — no reset, no collision.
+        Assert.Equal("RE-0002", second.Number);
+
+        await using InvoicingDbContext ctx = await db.Invoicing.CreateDbContextAsync();
+        InvoiceSettings settings = await ctx.InvoiceSettings.FirstAsync(s => s.Id == 1);
+        Assert.Equal(3, settings.Sequence);
+        // A year-less pattern never resets, so the model must not claim a year key (null = "never reset").
+        Assert.Null(settings.SequenceYear);
+    }
+
+    [Fact]
+    public async Task IssueAsync_YearlessCreditPattern_ContinuesNumberingAcrossYearChange_WithoutReset()
+    {
+        // The credit range has the same mechanics with its own counter and pattern.
+        await SetPatternsAsync(creditPattern: "G-####");
+
+        Guid firstId = await CreateCreditNoteDraftAsync("RE-2026-0001");
+        InvoiceIssueResult first = await issuing.IssueAsync(firstId);
+        Assert.Equal("G-0001", first.Number);
+
+        await SimulatePreviousIssueYearAsync(creditRange: true);
+
+        Guid secondId = await CreateCreditNoteDraftAsync("RE-2026-0001");
+        InvoiceIssueResult second = await issuing.IssueAsync(secondId);
+
+        Assert.Equal("G-0002", second.Number);
+
+        await using InvoicingDbContext ctx = await db.Invoicing.CreateDbContextAsync();
+        InvoiceSettings settings = await ctx.InvoiceSettings.FirstAsync(s => s.Id == 1);
+        Assert.Equal(3, settings.CreditSequence);
+        Assert.Null(settings.CreditSequenceYear);
+    }
+
+    [Fact]
+    public async Task IssueAsync_MonthOnlyPattern_DoesNotResetAtYearChange()
+    {
+        // {MM} alone is NOT a year placeholder: there is no monthly reset in the model, so
+        // "RE-{MM}-####" must keep counting across the year change (otherwise January replays).
+        await SetPatternsAsync(invoicePattern: "RE-{MM}-####");
+
+        Guid firstId = await CreateCompleteDraftAsync();
+        InvoiceIssueResult first = await issuing.IssueAsync(firstId);
+        Assert.Equal($"RE-{DateTime.UtcNow:MM}-0001", first.Number);
+
+        await SimulatePreviousIssueYearAsync(creditRange: false);
+
+        Guid secondId = await CreateCompleteDraftAsync();
+        InvoiceIssueResult second = await issuing.IssueAsync(secondId);
+
+        Assert.Equal($"RE-{DateTime.UtcNow:MM}-0002", second.Number);
+    }
+
+    [Fact]
+    public async Task IssueAsync_YearBearingPattern_StillRestartsAtOneOnYearChange()
+    {
+        // Pin for the default semantics: with {yyyy} in the pattern, the year change restarts the
+        // series at 1 — the year placeholder disambiguates, so the replayed suffix cannot collide.
+        // Simulate "last year" by rewriting the first issued number to last year's shape.
+        Guid firstId = await CreateCompleteDraftAsync();
+        InvoiceIssueResult first = await issuing.IssueAsync(firstId);
+        Assert.Equal($"RE-{DateTime.UtcNow.Year}-0001", first.Number);
+
+        int lastYear = DateTime.UtcNow.Year - 1;
+        await using (InvoicingDbContext ctx = await db.Invoicing.CreateDbContextAsync())
+        {
+            Invoice issued = await ctx.Invoices.AsTracking().FirstAsync(i => i.Id == firstId);
+            issued.Number = $"RE-{lastYear}-0001";
+            InvoiceSettings settings = await ctx.InvoiceSettings.AsTracking().FirstAsync(s => s.Id == 1);
+            settings.SequenceYear = lastYear;
+            await ctx.SaveChangesAsync();
+        }
+
+        Guid secondId = await CreateCompleteDraftAsync();
+        InvoiceIssueResult second = await issuing.IssueAsync(secondId);
+
+        Assert.Equal($"RE-{DateTime.UtcNow.Year}-0001", second.Number);
+
+        await using InvoicingDbContext checkCtx = await db.Invoicing.CreateDbContextAsync();
+        InvoiceSettings persisted = await checkCtx.InvoiceSettings.FirstAsync(s => s.Id == 1);
+        Assert.Equal(2, persisted.Sequence);
+        Assert.Equal(DateTime.UtcNow.Year, persisted.SequenceYear);
+    }
+
+    [Fact]
+    public async Task IssueAsync_ShortYearPattern_RestartsAtOneOnYearChange()
+    {
+        // {yy} counts as a year placeholder: the short-year shape disambiguates, so the yearly
+        // reset stays correct (the 100-year wrap caveat is documented in the fix notes).
+        string thisYear = DateTime.UtcNow.ToString("yy");
+        await SetPatternsAsync(invoicePattern: "RE{yy}-####");
+
+        Guid firstId = await CreateCompleteDraftAsync();
+        InvoiceIssueResult first = await issuing.IssueAsync(firstId);
+        Assert.Equal($"RE{thisYear}-0001", first.Number);
+
+        int lastYear = DateTime.UtcNow.Year - 1;
+        await using (InvoicingDbContext ctx = await db.Invoicing.CreateDbContextAsync())
+        {
+            Invoice issued = await ctx.Invoices.AsTracking().FirstAsync(i => i.Id == firstId);
+            issued.Number = $"RE{lastYear:yy}-0001";
+            InvoiceSettings settings = await ctx.InvoiceSettings.AsTracking().FirstAsync(s => s.Id == 1);
+            settings.SequenceYear = lastYear;
+            await ctx.SaveChangesAsync();
+        }
+
+        Guid secondId = await CreateCompleteDraftAsync();
+        InvoiceIssueResult second = await issuing.IssueAsync(secondId);
+
+        Assert.Equal($"RE{thisYear}-0001", second.Number);
+    }
+
     // --- Helpers ------------------------------------------------------------------
+
+    private async Task SetPatternsAsync(string? invoicePattern = null, string? creditPattern = null)
+    {
+        InvoiceSettingsService settingsService = new(db.Invoicing);
+        InvoiceSettingsDto current = await settingsService.GetAsync();
+        if (invoicePattern is not null)
+            current.NumberingPattern = invoicePattern;
+        if (creditPattern is not null)
+            current.CreditNumberingPattern = creditPattern;
+        await settingsService.UpdateAsync(current);
+    }
+
+    /// <summary>
+    /// Rewinds the stored issue year to the previous year, as if the last issue happened a year ago
+    /// and the current issue is the first of the new year (the system clock cannot be moved).
+    /// </summary>
+    private async Task SimulatePreviousIssueYearAsync(bool creditRange)
+    {
+        await using InvoicingDbContext ctx = await db.Invoicing.CreateDbContextAsync();
+        InvoiceSettings settings = await ctx.InvoiceSettings.AsTracking().FirstAsync(s => s.Id == 1);
+        if (creditRange)
+            settings.CreditSequenceYear = DateTime.UtcNow.Year - 1;
+        else
+            settings.SequenceYear = DateTime.UtcNow.Year - 1;
+        await ctx.SaveChangesAsync();
+    }
 
     private async Task<Guid> CreateCompleteDraftAsync()
     {

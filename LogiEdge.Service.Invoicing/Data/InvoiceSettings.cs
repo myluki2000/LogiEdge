@@ -39,8 +39,11 @@ public class InvoiceSettings
 
     /// <summary>
     /// Year (UTC issue year) the current <see cref="Sequence"/> belongs to. A new issue year restarts
-    /// the series at 1 (<see cref="InvoiceIssuingService.ResolveNextSequence"/>). Null before the first
-    /// issue and on legacy rows written before this column existed — those keep their current series.
+    /// the series at 1 (<see cref="InvoiceIssuingService.ResolveNextSequence"/>) — but only when
+    /// <see cref="NumberingPattern"/> contains a year placeholder ({yyyy}/{yy}). A year-less pattern
+    /// never resets; the issue pipeline then keeps this column null ("never reset"). Null also before
+    /// the first issue and on legacy rows written before this column existed — those keep their
+    /// current series.
     /// </summary>
     public int? SequenceYear { get; set; }
 
@@ -59,7 +62,8 @@ public class InvoiceSettings
 
     /// <summary>
     /// Year (UTC issue year) the current <see cref="CreditSequence"/> belongs to; the second range
-    /// restarts at 1 per issue year exactly like the invoice range (see <see cref="SequenceYear"/>).
+    /// restarts at 1 per issue year exactly like the invoice range (see <see cref="SequenceYear"/>),
+    /// subject to the same year-placeholder condition on <see cref="CreditNumberingPattern"/>.
     /// </summary>
     public int? CreditSequenceYear { get; set; }
 

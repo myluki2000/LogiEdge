@@ -73,6 +73,119 @@ public class InvoiceSettingsServiceTests : IAsyncLifetime
         Assert.Equal(updated, reloaded, new InvoiceSettingsDtoComparer());
     }
 
+    // --- M1: numbering-pattern validation on write (audit 01 M1 / m1-sequence-validation.md) ---
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("RE-")]                    // no #-run: every issue would produce the same number
+    [InlineData("RE-{yyyy}")]              // no #-run
+    [InlineData("RE-##-##")]               // two #-runs: the formatter only substitutes the first (L2 footgun)
+    [InlineData("RE-{YYY}-####")]          // unknown placeholder (case-sensitive)
+    [InlineData("RE-{YYYY}-####")]         // unknown placeholder
+    [InlineData("RE-{jj}-####")]           // unknown placeholder
+    [InlineData("RE-{}-####")]             // empty token
+    [InlineData("RE-{-####")]              // unbalanced brace
+    [InlineData("RE-}-####")]              // unbalanced brace
+    public async Task UpdateAsync_InvalidInvoiceNumberingPattern_Rejected(string pattern)
+    {
+        InvoiceSettingsDto dto = new() { NumberingPattern = pattern };
+
+        await Assert.ThrowsAsync<ArgumentException>(() => settings.UpdateAsync(dto));
+
+        // Nothing was persisted — the stored settings are untouched.
+        InvoiceSettingsDto current = await settings.GetAsync();
+        Assert.Equal("RE-{yyyy}-####", current.NumberingPattern);
+    }
+
+    [Theory]
+    [InlineData("GS-####-####")]
+    [InlineData("GS-{YYY}-####")]
+    [InlineData("GS-")]
+    public async Task UpdateAsync_InvalidCreditNumberingPattern_Rejected(string pattern)
+    {
+        InvoiceSettingsDto dto = new() { CreditNumberingPattern = pattern };
+
+        await Assert.ThrowsAsync<ArgumentException>(() => settings.UpdateAsync(dto));
+
+        InvoiceSettingsDto current = await settings.GetAsync();
+        Assert.Equal("GS-{yyyy}-####", current.CreditNumberingPattern);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_IdenticalInvoiceAndCreditPatterns_Rejected()
+    {
+        // Both ranges share the Invoice.Number unique index: identical patterns would let the two
+        // independent counters issue the same number.
+        InvoiceSettingsDto dto = new()
+        {
+            NumberingPattern = "RE-####",
+            CreditNumberingPattern = "RE-####",
+        };
+
+        await Assert.ThrowsAsync<ArgumentException>(() => settings.UpdateAsync(dto));
+    }
+
+    [Fact]
+    public async Task UpdateAsync_YearlessPatterns_Accepted()
+    {
+        // Year-less patterns are legal — they simply mean "this range never resets".
+        InvoiceSettingsDto dto = new()
+        {
+            NumberingPattern = "RE-####",
+            CreditNumberingPattern = "GS-####",
+        };
+
+        InvoiceSettingsDto updated = await settings.UpdateAsync(dto);
+
+        Assert.Equal("RE-####", updated.NumberingPattern);
+        Assert.Equal("GS-####", updated.CreditNumberingPattern);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_AddingYearPlaceholderToYearlessRange_StampsCurrentIssueYear()
+    {
+        // Flipping a range from year-less to year-bearing while it has an active series must not
+        // leave a stale/absent reset key behind: the service stamps the current issue year so the
+        // next issue continues the series (no mid-series reset onto already-issued numbers).
+        InvoiceSettingsDto yearless = new()
+        {
+            NumberingPattern = "RE-####",
+            CreditNumberingPattern = "GS-{yyyy}-####",
+            Sequence = 5,
+        };
+        await settings.UpdateAsync(yearless);
+
+        InvoiceSettingsDto withYear = new()
+        {
+            NumberingPattern = "RE-{yyyy}-####",
+            CreditNumberingPattern = "GS-{yyyy}-####",
+            Sequence = 5,
+        };
+        await settings.UpdateAsync(withYear);
+
+        await using InvoicingDbContext ctx = await db.Invoicing.CreateDbContextAsync();
+        LogiEdge.Service.Invoicing.Data.InvoiceSettings persisted =
+            await ctx.InvoiceSettings.AsTracking().FirstAsync(s => s.Id == 1);
+        Assert.Equal(DateTime.UtcNow.Year, persisted.SequenceYear);
+        // The credit pattern did not flip, so its year key stays untouched.
+        Assert.Null(persisted.CreditSequenceYear);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_PatternUnchangedOrYearBearing_DoesNotTouchSequenceYear()
+    {
+        // Pin: a plain settings save with year-bearing patterns must not fabricate a reset key.
+        InvoiceSettingsDto dto = await settings.GetAsync();
+        await settings.UpdateAsync(dto);
+
+        await using InvoicingDbContext ctx = await db.Invoicing.CreateDbContextAsync();
+        LogiEdge.Service.Invoicing.Data.InvoiceSettings persisted =
+            await ctx.InvoiceSettings.AsTracking().FirstAsync(s => s.Id == 1);
+        Assert.Null(persisted.SequenceYear);
+        Assert.Null(persisted.CreditSequenceYear);
+    }
+
     private sealed class InvoiceSettingsDtoComparer : IEqualityComparer<InvoiceSettingsDto>
     {
         public bool Equals(InvoiceSettingsDto? x, InvoiceSettingsDto? y) =>
