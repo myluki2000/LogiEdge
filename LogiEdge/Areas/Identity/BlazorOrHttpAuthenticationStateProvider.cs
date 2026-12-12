@@ -19,11 +19,16 @@ namespace LogiEdge.Areas.Identity
     {
         public override async Task<AuthenticationState> GetAuthenticationStateAsync()
         {
-            ClaimsPrincipal? user = httpContextAccessor.HttpContext?.User;
-            if (user?.Identity?.IsAuthenticated == true)
-                return new AuthenticationState(user); // HTTP request: cookie or token
+            var httpContext = httpContextAccessor.HttpContext;
 
-            return await revalidating.GetAuthenticationStateAsync(); // Blazor circuit: unchanged
+            // HTTP request: cookie, API token, or anonymous user.
+            if (httpContext != null)
+            {
+                return new AuthenticationState(httpContext.User);
+            }
+
+            // Blazor circuit: delegate to Identity's provider.
+            return await revalidating.GetAuthenticationStateAsync();
         }
     }
 }
