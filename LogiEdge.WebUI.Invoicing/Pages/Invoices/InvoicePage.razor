@@ -40,6 +40,12 @@
     protected override async Task OnParametersSetAsync()
     {
         await base.OnParametersSetAsync();
+        if (_invoice?.Id == Id)
+            return;
+        // Navigating to another invoice: persist pending debounced edits of the previous draft first.
+        // Skipped on first render — the @ref members are still null until the first render completed.
+        if (_invoice is not null && _debouncer is not null)
+            await _debouncer.FlushAsync();
         await LoadAsync();
     }
 
