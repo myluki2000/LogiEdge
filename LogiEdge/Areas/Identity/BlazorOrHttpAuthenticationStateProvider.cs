@@ -1,34 +1,62 @@
-﻿using System.Security.Claims;
+﻿
 using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
+using System.Security.Claims;
 
 namespace LogiEdge.Areas.Identity
 {
-    /// <summary>
-    /// Scoped AuthenticationStateProvider bridging plain HTTP requests and Blazor circuits: inside an
-    /// HTTP request it reports HttpContext.User (cookie or API token), otherwise it delegates to the
-    /// revalidating Identity provider (Blazor circuit state, unchanged). This keeps the Phase 3 pattern -
-    /// services resolve the acting user themselves via AuthenticationStateProvider - working for
-    /// token-authenticated API calls. See .notes/auth-token.md \u00a74.3.
-    /// </summary>
-    public class BlazorOrHttpAuthenticationStateProvider(
-        IHttpContextAccessor httpContextAccessor,
-        RevalidatingIdentityAuthenticationStateProvider<IdentityUser> revalidating)
-        : AuthenticationStateProvider
+    public class BlazorOrHttpAuthenticationStateProvider
+        : AuthenticationStateProvider,
+          IHostEnvironmentAuthenticationStateProvider,
+          IDisposable
     {
-        public override async Task<AuthenticationState> GetAuthenticationStateAsync()
+        private readonly IHttpContextAccessor _httpContextAccessor;
+        private readonly RevalidatingIdentityAuthenticationStateProvider<IdentityUser> _revalidating;
+
+        public BlazorOrHttpAuthenticationStateProvider(
+            IHttpContextAccessor httpContextAccessor,
+            RevalidatingIdentityAuthenticationStateProvider<IdentityUser> revalidating)
         {
-            var httpContext = httpContextAccessor.HttpContext;
+            _httpContextAccessor = httpContextAccessor;
+            _revalidating = revalidating;
+
+            // Forward authentication state changes from Identity.
+            _revalidating.AuthenticationStateChanged +=
+                OnAuthenticationStateChanged;
+        }
+
+        public override Task<AuthenticationState> GetAuthenticationStateAsync()
+        {
+            var httpContext = _httpContextAccessor.HttpContext;
 
             // HTTP request: cookie, API token, or anonymous user.
             if (httpContext != null)
             {
-                return new AuthenticationState(httpContext.User);
+                return Task.FromResult(
+                    new AuthenticationState(httpContext.User));
             }
 
-            // Blazor circuit: delegate to Identity's provider.
-            return await revalidating.GetAuthenticationStateAsync();
+            // Blazor circuit: use the initialized Identity provider.
+            return _revalidating.GetAuthenticationStateAsync();
+        }
+
+        // Blazor calls this during circuit initialization.
+        public void SetAuthenticationState(
+            Task<AuthenticationState> authenticationStateTask)
+        {
+            _revalidating.SetAuthenticationState(authenticationStateTask);
+        }
+
+        private void OnAuthenticationStateChanged(
+            Task<AuthenticationState> authenticationStateTask)
+        {
+            NotifyAuthenticationStateChanged(authenticationStateTask);
+        }
+
+        public void Dispose()
+        {
+            _revalidating.AuthenticationStateChanged -=
+                OnAuthenticationStateChanged;
         }
     }
 }

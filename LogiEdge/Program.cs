@@ -76,7 +76,15 @@ namespace LogiEdge
             // The composite provider reports HttpContext.User for HTTP requests (cookie or API token) and
             // delegates to the revalidating Identity provider for Blazor circuits.
             builder.Services.AddScoped<RevalidatingIdentityAuthenticationStateProvider<IdentityUser>>();
-            builder.Services.AddScoped<AuthenticationStateProvider, BlazorOrHttpAuthenticationStateProvider>();
+
+            builder.Services.AddScoped<BlazorOrHttpAuthenticationStateProvider>();
+
+            builder.Services.AddScoped<AuthenticationStateProvider>(sp =>
+                sp.GetRequiredService<BlazorOrHttpAuthenticationStateProvider>());
+
+            builder.Services.AddScoped<IHostEnvironmentAuthenticationStateProvider>(sp =>
+                sp.GetRequiredService<BlazorOrHttpAuthenticationStateProvider>());
+
             builder.Services.AddSingleton<ISystemUserProvider, SystemUserProvider>();
             builder.Services.AddSingleton<IUserDirectory, UserDirectory>();
             builder.Services.AddScoped<IAuthTokenService, AuthTokenService>();
