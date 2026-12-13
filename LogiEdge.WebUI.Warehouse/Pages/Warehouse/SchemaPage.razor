@@ -284,39 +284,39 @@ else
                         }
                         @for (int i = 0; i < sections.Count; i++)
                         {
-                            LookupColumnSection section = sections[i];
+                            LookupColumnSection columnSection = sections[i];
 
                             <div class="@(i == 0 ? "" : "border-top pt-3 mt-3")">
                                 <div class="d-flex align-items-center flex-wrap gap-2">
-                                    <h5 class="mb-0">@section.Column.Name</h5>
-                                    @if (!string.IsNullOrWhiteSpace(section.Column.Description))
+                                    <h5 class="mb-0">@columnSection.Column.Name</h5>
+                                    @if (!string.IsNullOrWhiteSpace(columnSection.Column.Description))
                                     {
-                                        <span class="text-muted">@section.Column.Description</span>
+                                        <span class="text-muted">@columnSection.Column.Description</span>
                                     }
-                                    <span class="badge text-bg-secondary ms-auto" title="Number of entries in this column">@section.Column.Entries.Count entries</span>
+                                    <span class="badge text-bg-secondary ms-auto" title="Number of entries in this column">@columnSection.Column.Entries.Count entries</span>
                                     <button type="button" class="btn btn-sm btn-outline-danger" title="Remove lookup column (including all its entries)" aria-label="Remove lookup column"
-                                            @onclick="() => RemoveColumnAsync(section)">
+                                            @onclick="() => RemoveColumnAsync(columnSection)">
                                         <span class="material-symbols-rounded">delete</span>
                                     </button>
                                 </div>
 
-                                @if (section.FeedbackError != null)
+                                @if (columnSection.FeedbackError != null)
                                 {
-                                    <div class="alert alert-danger py-2 mt-2" role="alert">@section.FeedbackError</div>
+                                    <div class="alert alert-danger py-2 mt-2" role="alert">@columnSection.FeedbackError</div>
                                 }
 
                                 <div class="input-group input-group-sm mt-2" style="max-width: 320px;">
                                     <span class="input-group-text"><span class="material-symbols-rounded">search</span></span>
-                                    <InputText class="form-control" placeholder="Search entries..." @bind-Value="section.SearchTerm" />
+                                    <InputText class="form-control" placeholder="Search entries..." @bind-Value="columnSection.SearchTerm" />
                                 </div>
 
-                                @if (section.Column.Entries.Count == 0)
+                                @if (columnSection.Column.Entries.Count == 0)
                                 {
                                     <p class="text-muted small mt-2 mb-0">No entries yet — add some below.</p>
                                 }
-                                else if (!section.FilteredEntries.Any())
+                                else if (!columnSection.FilteredEntries.Any())
                                 {
-                                    <p class="text-muted small mt-2 mb-0">No entries match “@section.SearchTerm”.</p>
+                                    <p class="text-muted small mt-2 mb-0">No entries match “@columnSection.SearchTerm”.</p>
                                 }
                                 else
                                 {
@@ -330,14 +330,14 @@ else
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                @foreach (ItemSchemaLookupEntryDto entry in section.FilteredEntries)
+                                                @foreach (ItemSchemaLookupEntryDto entry in columnSection.FilteredEntries)
                                                 {
                                                     <tr>
                                                         <td>@entry.Key</td>
                                                         <td>@entry.Value</td>
                                                         <td class="text-end">
                                                             <button type="button" class="btn btn-sm btn-outline-danger" title="Remove entry" aria-label="Remove entry"
-                                                                    @onclick="() => RemoveEntryAsync(section, entry.Id)">
+                                                                    @onclick="() => RemoveEntryAsync(columnSection, entry.Id)">
                                                                 <span class="material-symbols-rounded">delete</span>
                                                             </button>
                                                         </td>
@@ -349,20 +349,20 @@ else
                                 }
 
                                 <div class="mt-3">
-                                    <label class="form-label" for="@($"bulk-add-{section.Column.Id}")">Add entries</label>
-                                    <InputTextArea id="@($"bulk-add-{section.Column.Id}")" class="form-control font-monospace" rows="4"
-                                                   placeholder="key,value per line" @bind-Value="section.BulkAddText" />
+                                    <label class="form-label" for="@($"bulk-add-{columnSection.Column.Id}")">Add entries</label>
+                                    <InputTextArea id="@($"bulk-add-{columnSection.Column.Id}")" class="form-control font-monospace" rows="4"
+                                                   placeholder="key,value per line" @bind-Value="columnSection.BulkAddText" />
                                     <div class="form-text">One entry per line: key,value — split on the first comma, so values may contain further commas; whitespace around key and value is trimmed</div>
                                     <div class="d-flex align-items-center gap-2 mt-1">
-                                        <HxButton Color="ThemeColor.Primary" Size="ButtonSize.Small" OnClick="() => AddEntriesAsync(section)">Add entries</HxButton>
-                                        @if (section.AddFeedback != null)
+                                        <HxButton Color="ThemeColor.Primary" Size="ButtonSize.Small" OnClick="() => AddEntriesAsync(columnSection)">Add entries</HxButton>
+                                        @if (columnSection.AddFeedback != null)
                                         {
-                                            <span class="text-success small">@section.AddFeedback</span>
+                                            <span class="text-success small">@columnSection.AddFeedback</span>
                                         }
                                     </div>
-                                    @if (section.BulkAddError != null)
+                                    @if (columnSection.BulkAddError != null)
                                     {
-                                        <div class="alert alert-danger py-2 mt-2" role="alert">@section.BulkAddError</div>
+                                        <div class="alert alert-danger py-2 mt-2" role="alert">@columnSection.BulkAddError</div>
                                     }
                                 </div>
                             </div>
