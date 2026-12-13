@@ -236,6 +236,10 @@
 
             await _positionModal.HideAsync();
             await LoadPositionsAsync();
+            // A created block belongs to the scope it was opened for — land on that tab (the
+            // customer tab only exists after the reload made the new block its first entry).
+            if (!_editingPosition)
+                SelectTab(_posCustomerId?.ToString() ?? GlobalTabId);
             _feedbackSuccess = _editingPosition ? L["BlockPositionUpdatedFeedback"] : L["BlockPositionCreatedFeedback"];
         }
         catch (Exception ex)
@@ -355,6 +359,8 @@
 
             await _adjustmentModal.HideAsync();
             await LoadAdjustmentsAsync();
+            if (!_editingAdjustment)
+                SelectTab(_adjCustomerId?.ToString() ?? GlobalTabId);
             _feedbackSuccess = _editingAdjustment ? L["BlockAdjustmentUpdatedFeedback"] : L["BlockAdjustmentCreatedFeedback"];
         }
         catch (Exception ex)
