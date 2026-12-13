@@ -12,7 +12,7 @@ public static class DefaultInvoiceTemplate
      InvoicePrintModel { kind, number, issueDate, performanceDate, orderReference, currency, seller{...}, buyer{...},
        originalInvoiceNumber, precedingInvoiceIssueDate, correctionReason, notes,
        paymentTermsText, paymentMeansCode, iban, bic, lines[{position, description, detail, performanceDate, quantity, unitName,
-       netUnitPrice, vatRate, adjustments[{amount, percent, reason}]}],
+       netUnitPrice, vatRate, vatCategoryCode, adjustments[{amount, percent, reason}]}],
        documentAdjustments[{amount, percent, reason}], vatCategories[{category, categoryCode, rate, exemptionReason, taxBasis, vat}],
        totals{lineTotal, allowanceTotal, chargeTotal, taxBasisTotal, taxTotal, grandTotal, prepaid, duePayable} } -->
 <!DOCTYPE html>
@@ -131,7 +131,8 @@ public static class DefaultInvoiceTemplate
     var unit = line.unitName || line.unitCode || "";
     html.push('<td class="num">' + fmtQty(line.quantity) + (unit ? " " + esc(unit) : "") + "</td>");
     html.push('<td class="num">' + fmtMoney(line.netUnitPrice) + "</td>");
-    html.push('<td class="center">' + line.vatRate.toLocaleString("de-DE", { maximumFractionDigits: 2 }) + " %</td>");
+    var vatCategory = line.vatCategoryCode ? " (" + esc(line.vatCategoryCode) + ")" : "";
+    html.push('<td class="center">' + line.vatRate.toLocaleString("de-DE", { maximumFractionDigits: 2 }) + " %" + vatCategory + "</td>");
     html.push('<td class="num" data-line-total="' + line.position + '"></td>');
     html.push("</tr>");
     (line.adjustments || []).forEach(function (adj) {

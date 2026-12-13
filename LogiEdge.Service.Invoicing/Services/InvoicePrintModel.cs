@@ -83,6 +83,10 @@ public class PrintLine
     public string UnitName { get; set; } = "";
     public decimal NetUnitPrice { get; set; }
     public decimal VatRate { get; set; }
+    /// <summary>EN16931 VAT category code of the line's rate (e.g. "S", "G"); rendered in
+    /// parenthesis behind the rate (e.g. "19 % (S)") by the bundled templates. Templates guard on
+    /// truthiness, so old injected data without the field just renders the rate as before.</summary>
+    public string VatCategoryCode { get; set; } = "";
     public List<PrintAdjustment> Adjustments { get; set; } = [];
 }
 

@@ -141,6 +141,7 @@ public static class InvoiceCalculationMapper
                     UnitName = MeasureUnits.DisplayName(line.UnitCode, PrintCulture)!,
                     NetUnitPrice = line.NetUnitPrice,
                     VatRate = line.VatRate,
+                    VatCategoryCode = line.VatCategory.ToCode(),
                     Adjustments = line.Adjustments
                         .Select((adj, index) => new PrintAdjustment
                         {

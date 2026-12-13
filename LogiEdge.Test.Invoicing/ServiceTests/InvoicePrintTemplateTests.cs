@@ -102,6 +102,18 @@ public class InvoicePrintTemplateTests
     }
 
     [Fact]
+    public void DefaultInvoiceTemplate_RendersVatCategoryCodeInParenthesisBehindTheRate()
+    {
+        // The VAT category (BT-118 code, e.g. "S"/"G") is part of the rate cell (e.g. "19 % (S)"),
+        // not a separate column; the guard keeps old injected data without `vatCategoryCode` safe.
+        string script = ExtractScriptBlock(DefaultInvoiceTemplate.Html);
+
+        Assert.DoesNotContain(">USt-Kategorie</th>", DefaultInvoiceTemplate.Html);
+        Assert.Contains("var vatCategory = line.vatCategoryCode ? \" (\" + esc(line.vatCategoryCode) + \")\" : \"\";", script);
+        Assert.Contains("+ \" %\" + vatCategory + \"</td>\"", script);
+    }
+
+    [Fact]
     public void DefaultInvoiceTemplateHeader_RendersPageNumberRightAligned()
     {
         // The print header ("Seite x von y", right-aligned) relies on the Chromium/Gotenberg
