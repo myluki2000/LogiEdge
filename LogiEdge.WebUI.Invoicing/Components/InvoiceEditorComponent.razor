@@ -281,7 +281,7 @@
     <InvoiceTotalsPanel Result="@_calculationResult" Error="@_calculationError" Currency="@Invoice.Currency" />
 
     <!-- Building block position modal -->
-    <HxModal @ref="_positionBlocksModal" Title="@L["AddPositionFromBlocksModalTitle"]">
+    <HxModal @ref="_positionBlocksModal" Title="@L["AddPositionFromBlocksModalTitle"]" Size="ModalSize.Large">
         <BodyTemplate>
             @if (_loadingPositionBlocks)
             {
@@ -321,7 +321,7 @@
     </HxModal>
 
     <!-- Building block adjustment modal -->
-    <HxModal @ref="_adjustmentBlocksModal" Title="@AdjustmentBlocksModalTitle">
+    <HxModal @ref="_adjustmentBlocksModal" Title="@AdjustmentBlocksModalTitle" Size="ModalSize.Large">
         <BodyTemplate>
             <BuildingBlockAdjustmentsPicker Blocks="_adjustmentBlocks" Loading="_loadingAdjustmentBlocks" OnInsert="InsertAdjustmentFromBlockAsync" />
         </BodyTemplate>
