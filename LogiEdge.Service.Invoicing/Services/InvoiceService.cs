@@ -20,6 +20,10 @@ public class InvoiceService(
     InvoiceSettingsService settingsService,
     CustomerManagementService customerService)
 {
+    /// <summary>Base for the throwaway positions used while reordering: real positions are 1..n
+    /// (n = line count), so this range can never collide with a real or temporary position.</summary>
+    private const int TemporaryPositionOffset = 1_000_000;
+
     public async Task<InvoiceDto> CreateAsync(CreateInvoiceRequest request)
     {
         InvoiceSettingsDto settings = await settingsService.GetAsync();
@@ -159,6 +163,28 @@ public class InvoiceService(
 
         Dictionary<Guid, InvoiceLine> existingLinesById = invoice.Lines.ToDictionary(line => line.Id);
         HashSet<Guid> requestedLineIds = request.Lines.Select(line => line.Id).ToHashSet();
+
+        // Reordering rewrites the unique (InvoiceId, Position) index values of several Modified
+        // rows in one batch; a swap or rotation is a circular dependency EF cannot order —
+        // whichever row is updated first would violate the index against the other's current
+        // value. Move every line out of the way in a throwaway first save, then let the loop
+        // below assign the final positions in the real save.
+        bool needsPositionShuffle = false;
+        int expectedPosition = 1;
+        foreach (InvoiceLineUpdateDto lineDto in request.Lines)
+        {
+            if (existingLinesById.TryGetValue(lineDto.Id, out InvoiceLine? existingLine)
+                && existingLine.Position != expectedPosition)
+                needsPositionShuffle = true;
+            expectedPosition++;
+        }
+        if (needsPositionShuffle)
+        {
+            int temporary = 1;
+            foreach (InvoiceLine line in invoice.Lines)
+                line.Position = TemporaryPositionOffset + temporary++;
+            await db.SaveChangesAsync();
+        }
 
         foreach (InvoiceLine existing in invoice.Lines.ToList())
         {

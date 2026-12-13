@@ -243,6 +243,59 @@ public class InvoiceServiceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task UpdateDraft_ReorderingLines_SavesWithoutCircularIndexDependency()
+    {
+        // Regression: reordering (a swap/rotation of unique (InvoiceId, Position) values between
+        // Modified rows) used to fail with EF's "circular dependency detected in the data to be
+        // saved" — UpdateAsync now shuffles the positions out of the way in a throwaway save first.
+        InvoiceDto created = await invoices.CreateAsync(AdHocRequest());
+        Guid lineA = Guid.NewGuid();
+        Guid lineB = Guid.NewGuid();
+        Guid lineC = Guid.NewGuid();
+
+        UpdateInvoiceRequest Initial() => new()
+        {
+            BuyerName = created.BuyerName,
+            BuyerStreet = created.BuyerStreet,
+            BuyerZipCode = created.BuyerZipCode,
+            BuyerCity = created.BuyerCity,
+            BuyerCountryCode = created.BuyerCountryCode,
+            Lines =
+            [
+                new() { Id = lineA, Description = "Zeile A", NetUnitPrice = 100m, VatRate = 19m },
+                new() { Id = lineB, Description = "Zeile B", NetUnitPrice = 50m, VatRate = 19m },
+                new() { Id = lineC, Description = "Zeile C", NetUnitPrice = 25m, VatRate = 19m },
+            ],
+        };
+        await invoices.UpdateAsync(created.Id, Initial());
+
+        // Rotate C to the front and swap A/B — a rotation plus a swap, the worst case for the
+        // unique index sort.
+        UpdateInvoiceRequest Reordered() => new()
+        {
+            BuyerName = created.BuyerName,
+            BuyerStreet = created.BuyerStreet,
+            BuyerZipCode = created.BuyerZipCode,
+            BuyerCity = created.BuyerCity,
+            BuyerCountryCode = created.BuyerCountryCode,
+            Lines =
+            [
+                new() { Id = lineC, Description = "Zeile C", NetUnitPrice = 25m, VatRate = 19m },
+                new() { Id = lineB, Description = "Zeile B", NetUnitPrice = 50m, VatRate = 19m },
+                new() { Id = lineA, Description = "Zeile A", NetUnitPrice = 100m, VatRate = 19m },
+            ],
+        };
+        InvoiceDto reordered = await invoices.UpdateAsync(created.Id, Reordered());
+
+        Assert.Equal([lineC, lineB, lineA], reordered.Lines.Select(l => l.Id));
+        Assert.Equal([1, 2, 3], reordered.Lines.Select(l => l.Position));
+        Assert.Equal(["Zeile C", "Zeile B", "Zeile A"], reordered.Lines.Select(l => l.Description));
+
+        InvoiceDto? reloaded = await invoices.GetAsync(created.Id);
+        Assert.Equal([lineC, lineB, lineA], reloaded!.Lines.OrderBy(l => l.Position).Select(l => l.Id));
+    }
+
+    [Fact]
     public async Task UpdateDraft_SyncsLinesById_RemovesMissingAndAdoptsNewIds()
     {
         InvoiceDto created = await invoices.CreateAsync(AdHocRequest());
