@@ -106,12 +106,14 @@ public class InvoicePrintTemplateTests
     {
         // The print header ("Seite x von y", right-aligned) relies on the Chromium/Gotenberg
         // magic classes: the print engine replaces those spans with the current page and the
-        // total page count. Inline styles only — the body template's CSS never reaches it.
+        // total page count. It is a full standalone document with its own <style> block — the
+        // body template's CSS never reaches the header/footer templates.
         Assert.Contains("<span class=\"pageNumber\"></span>", DefaultInvoiceTemplateHeader.Html);
         Assert.Contains("<span class=\"totalPages\"></span>", DefaultInvoiceTemplateHeader.Html);
         Assert.Contains("Seite ", DefaultInvoiceTemplateHeader.Html);
         Assert.Contains("text-align: right", DefaultInvoiceTemplateHeader.Html);
-        Assert.Contains("font-size: 8pt", DefaultInvoiceTemplateHeader.Html);
+        Assert.Contains("font-size: 12px", DefaultInvoiceTemplateHeader.Html);
+        Assert.Contains("margin-right: 1.2cm", DefaultInvoiceTemplateHeader.Html);
     }
 
     private static string ExtractScriptBlock(string html)
