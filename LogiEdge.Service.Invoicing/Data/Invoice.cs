@@ -49,6 +49,15 @@ public class Invoice
     /// </summary>
     public DateOnly? PerformanceDate { get; set; }
 
+    // --- Exemption reasons (document level) ----------------------------------
+
+    /// <summary>
+    /// Document-level free-text VAT exemption reasons (BT-120), one per exemption category
+    /// (E/AE/G/K) used on the invoice; each is required at issue for its category and emitted on
+    /// that category's header VAT breakdown element (BR-E/AE/G/IC-10). Max 100 chars per reason.
+    /// </summary>
+    public List<InvoiceExemptionReason> ExemptionReasons { get; set; } = [];
+
     [MaxLength(3)] public string Currency { get; set; } = "EUR";
 
     // --- Buyer snapshot -----------------------------------------------------

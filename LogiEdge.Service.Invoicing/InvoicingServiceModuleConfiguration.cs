@@ -49,8 +49,9 @@ namespace LogiEdge.Service.Invoicing
                 return;
 
             // ImportTemplate inserts a fully populated HtmlDocumentGenerationTemplate (CreateTemplateForType
-            // would leave the required Html property null and fail on insert).
-            byte[] templateZip = TemplateZip.CreateZip(DefaultInvoiceTemplate.Html, null, null, null);
+            // would leave the required Html property null and fail on insert). The print header
+            // ("Seite x von y", Gotenberg/Chromium template) is part of the seeded default.
+            byte[] templateZip = TemplateZip.CreateZip(DefaultInvoiceTemplate.Html, DefaultInvoiceTemplateHeader.Html, null, null);
             documentGeneration.ImportTemplate("ZUGFeRD Rechnung (Standard)", typeof(InvoicePrintModel), templateZip)
                 .GetAwaiter().GetResult();
         }

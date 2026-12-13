@@ -78,6 +78,7 @@ public class InvoiceService(
             .Include(i => i.Lines)
             .ThenInclude(l => l.Adjustments)
             .Include(i => i.Adjustments)
+            .Include(i => i.ExemptionReasons)
             .FirstOrDefaultAsync(i => i.Id == id);
 
         return invoice is null ? null : ToDto(invoice);
@@ -113,6 +114,7 @@ public class InvoiceService(
         Invoice? invoice = await db.Invoices.AsTracking()
             .Include(i => i.Lines)
             .Include(i => i.Adjustments)
+            .Include(i => i.ExemptionReasons)
             .FirstOrDefaultAsync(i => i.Id == id);
         if (invoice is null)
             throw new InvalidOperationException($"Invoice {id} does not exist.");
@@ -131,6 +133,19 @@ public class InvoiceService(
         invoice.OriginalInvoiceNumber = request.OriginalInvoiceNumber;
         invoice.PrecedingInvoiceIssueDate = request.PrecedingInvoiceIssueDate;
         invoice.CorrectionReason = request.CorrectionReason;
+        foreach (InvoiceExemptionReasonValueDto reason in request.ExemptionReasons)
+            if (reason.Reason is { Length: > 100 })
+                throw new InvoiceCalculationException(
+                    $"The exemption reason for VAT category {reason.VatCategory.ToCode()} must not exceed 100 characters (BT-120).");
+        foreach (InvoiceExemptionReason existing in invoice.ExemptionReasons)
+            db.InvoiceExemptionReasons.Remove(existing);
+        invoice.ExemptionReasons.Clear();
+        foreach (InvoiceExemptionReasonValueDto reason in request.ExemptionReasons)
+        {
+            string? value = TrimOrNull(reason.Reason);
+            if (value is not null)
+                invoice.ExemptionReasons.Add(new InvoiceExemptionReason { VatCategory = reason.VatCategory, Reason = value });
+        }
         invoice.PerformanceDate = request.PerformanceDate;
         invoice.Notes = request.Notes;
         invoice.PaymentTermsText = request.PaymentTermsText;
@@ -369,6 +384,7 @@ public class InvoiceService(
             .Include(i => i.Lines)
             .ThenInclude(l => l.Adjustments)
             .Include(i => i.Adjustments)
+            .Include(i => i.ExemptionReasons)
             .FirstOrDefaultAsync(i => i.Id == sourceId);
         if (source is null)
             throw new InvalidOperationException($"Invoice {sourceId} does not exist.");
@@ -455,6 +471,9 @@ public class InvoiceService(
             });
         }
 
+        foreach (InvoiceExemptionReason reason in source.ExemptionReasons)
+            copy.ExemptionReasons.Add(new InvoiceExemptionReason { VatCategory = reason.VatCategory, Reason = reason.Reason });
+
         db.Invoices.Add(copy);
         await db.SaveChangesAsync();
 
@@ -484,6 +503,7 @@ public class InvoiceService(
             .Include(i => i.Lines)
             .ThenInclude(l => l.Adjustments)
             .Include(i => i.Adjustments)
+            .Include(i => i.ExemptionReasons)
             .FirstOrDefaultAsync(i => i.Id == sourceId);
         if (source is null)
             throw new InvalidOperationException($"Invoice {sourceId} does not exist.");
@@ -572,6 +592,9 @@ public class InvoiceService(
                 VatRate = adjustment.VatRate,
             });
         }
+
+        foreach (InvoiceExemptionReason reason in source.ExemptionReasons)
+            correction.ExemptionReasons.Add(new InvoiceExemptionReason { VatCategory = reason.VatCategory, Reason = reason.Reason });
 
         db.Invoices.Add(correction);
         await db.SaveChangesAsync();
@@ -721,6 +744,13 @@ public class InvoiceService(
             }
         }
 
+        // Keep an exemption reason only while every source agrees on the same reason for that
+        // category; differing or missing values are dropped so the issue gate makes the user
+        // state one for the merged document.
+        foreach (InvoiceExemptionReason reason in primary.ExemptionReasons.Where(r => sources.All(s =>
+            s.ExemptionReasons.FirstOrDefault(x => x.VatCategory == r.VatCategory)?.Reason == r.Reason)))
+            merged.ExemptionReasons.Add(new InvoiceExemptionReason { VatCategory = reason.VatCategory, Reason = reason.Reason });
+
         db.Invoices.Add(merged);
         await db.SaveChangesAsync();
 
@@ -820,9 +850,10 @@ public class InvoiceService(
     /// Checks that a fully drafted invoice can be issued: at least one line, the calculation
     /// engine accepts it (signs, XOR amount/percent, VAT attribution), buyer country is an ISO
     /// alpha-2 code, the performance date (BT-72) is set, the seller VAT ID is set and payment
-    /// means 58/30 carry a seller IBAN. Corrections additionally require the original invoice
-    /// number (BT-25) and a correction reason; credit notes require the original invoice number
-    /// (BT-25).
+    /// means 58/30 carry a seller IBAN. Lines in exemption categories (E/AE/G/K) require the
+    /// document-level exemption reason (BT-120), and reverse charge additionally requires the
+    /// buyer's VAT ID. Corrections additionally require the original invoice number (BT-25) and
+    /// a correction reason; credit notes require the original invoice number (BT-25).
     /// Throws InvoiceCalculationException with user-facing messages.
     /// </summary>
     public void ValidateForIssue(Invoice invoice)
@@ -865,17 +896,36 @@ public class InvoiceService(
         if (string.IsNullOrWhiteSpace(invoice.SellerVatId))
             throw new InvoiceCalculationException("Seller VAT ID is missing (set it in the invoice settings).");
 
+        // Factur-X BR-E/AE/G/IC-10: a VAT breakdown (BG-23) with category E/AE/G/K must carry an
+        // exemption reason (BT-120) — one reason per used category, emitted on that category's
+        // ApplicableTradeTax element.
+        foreach (VatCategory category in invoice.Lines.Select(l => l.VatCategory).Distinct()
+                     .Where(c => c.RequiresExemptionReason()).Order())
+        {
+            if (string.IsNullOrWhiteSpace(invoice.ExemptionReasons
+                    .FirstOrDefault(e => e.VatCategory == category)?.Reason))
+                throw new InvoiceCalculationException(
+                    $"An exemption reason (BT-120) is required for VAT category {category.ToCode()} (set it on the invoice).");
+        }
+
+        // Factur-X BR-AE-08: reverse charge requires the buyer's VAT registration.
+        if (invoice.Lines.Any(l => l.VatCategory == VatCategory.ReverseCharge) && string.IsNullOrWhiteSpace(invoice.BuyerVatId))
+            throw new InvoiceCalculationException("Buyer VAT ID is required for reverse charge (AE) invoices (set it in the buyer card).");
+
         if ((invoice.PaymentMeansCode == "58" || invoice.PaymentMeansCode == "30") && string.IsNullOrWhiteSpace(invoice.SellerIban))
             throw new InvoiceCalculationException($"Payment means {invoice.PaymentMeansCode} requires a seller IBAN (set it in the invoice settings).");
     }
 
     // --- Helpers ---------------------------------------------------------------
 
+    private static string? TrimOrNull(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
     private async Task<Invoice> LoadDraftForUpdateAsync(InvoicingDbContext db, Guid invoiceId)
     {
         Invoice? invoice = await db.Invoices.AsTracking()
             .Include(i => i.Lines)
             .Include(i => i.Adjustments)
+            .Include(i => i.ExemptionReasons)
             .FirstOrDefaultAsync(i => i.Id == invoiceId);
         if (invoice is null)
             throw new InvalidOperationException($"Invoice {invoiceId} does not exist.");
@@ -902,6 +952,7 @@ public class InvoiceService(
             .Include(i => i.Lines)
             .ThenInclude(l => l.Adjustments)
             .Include(i => i.Adjustments)
+            .Include(i => i.ExemptionReasons)
             .Where(i => sourceInvoiceIds.Contains(i.Id))
             .ToListAsync();
 
@@ -1079,6 +1130,11 @@ public class InvoiceService(
         OriginalInvoiceNumber = invoice.OriginalInvoiceNumber,
         PrecedingInvoiceIssueDate = invoice.PrecedingInvoiceIssueDate,
         CorrectionReason = invoice.CorrectionReason,
+        ExemptionReasons = [.. invoice.ExemptionReasons.Select(e => new InvoiceExemptionReasonDto
+        {
+            VatCategory = e.VatCategory,
+            Reason = e.Reason,
+        })],
         PerformanceDate = invoice.PerformanceDate,
         Currency = invoice.Currency,
 

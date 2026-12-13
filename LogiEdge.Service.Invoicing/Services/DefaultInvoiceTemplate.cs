@@ -13,7 +13,7 @@ public static class DefaultInvoiceTemplate
        originalInvoiceNumber, precedingInvoiceIssueDate, correctionReason, notes,
        paymentTermsText, paymentMeansCode, iban, bic, lines[{position, description, detail, performanceDate, quantity, unitName,
        netUnitPrice, vatRate, adjustments[{amount, percent, reason}]}],
-       documentAdjustments[{amount, percent, reason}], vatCategories[{category, rate, taxBasis, vat}],
+       documentAdjustments[{amount, percent, reason}], vatCategories[{category, categoryCode, rate, exemptionReason, taxBasis, vat}],
        totals{lineTotal, allowanceTotal, chargeTotal, taxBasisTotal, taxTotal, grandTotal, prepaid, duePayable} } -->
 <!DOCTYPE html>
 <html lang="de">
@@ -42,6 +42,7 @@ public static class DefaultInvoiceTemplate
   table.vat, table.totals { width: 100%; border-collapse: collapse; font-size: 9pt; }
   table.vat th, table.totals th { text-align: left; font-size: 8.5pt; color: #555; padding: 3px 6px; border-bottom: 1px solid #bbb; }
   table.vat td, table.totals td { padding: 3px 6px; border-bottom: 1px solid #e2e2e2; }
+  table.vat tr.vat-reason td { font-size: 8pt; color: #666; }
   .num-cell { text-align: right; white-space: nowrap; }
   table.totals tr.grand td { font-weight: 700; font-size: 11pt; border-top: 2px solid #2c3e50; border-bottom: none; padding-top: 5px; }
   .payment-block { margin-top: 14px; font-size: 9pt; line-height: 1.5; background: #f5f6f7; padding: 8px 10px; border-radius: 4px; }
@@ -156,6 +157,8 @@ public static class DefaultInvoiceTemplate
     html.push("<tr><td>" + cat.rate.toLocaleString("de-DE", { maximumFractionDigits: 2 }) + " % (" + esc(cat.categoryCode) + ")</td>");
     html.push('<td class="num-cell">' + fmtMoney(cat.taxBasis) + "</td>");
     html.push('<td class="num-cell">' + fmtMoney(cat.vat) + "</td></tr>");
+    // BT-120 exemption reason for this category (E/AE/G/K); null for S/Z/O or when unset.
+    if (cat.exemptionReason) html.push('<tr class="vat-reason"><td colspan="3">Befreiungsgrund: ' + esc(cat.exemptionReason) + "</td></tr>");
   });
   html.push("</tbody></table></div>");
 

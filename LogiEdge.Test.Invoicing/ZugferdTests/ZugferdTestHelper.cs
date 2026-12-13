@@ -154,6 +154,26 @@ internal static class ZugferdTestHelper
         return invoice;
     }
 
+    /// <summary>
+    /// (f) Reverse-charge (AE) invoice: one zero-rated line with the AE category's exemption
+    /// reason (BT-120) set. Used by ExemptionReasonTests to pin header-level BT-120 emission.
+    /// </summary>
+    public static Invoice ReverseChargeInvoice()
+    {
+        var invoice = NewDocument("RE-2026-0014", new DateTime(2026, 12, 1, 9, 0, 0, DateTimeKind.Utc));
+        invoice.PerformanceDate = new DateOnly(2026, 11, 28);
+        invoice.ExemptionReasons.Add(new InvoiceExemptionReason
+        {
+            VatCategory = VatCategory.ReverseCharge,
+            Reason = "Steuerschuldnerschaft des Leistungsempfängers",
+        });
+
+        invoice.Lines.Add(NewLine(1, "Consulting Januar", null, 10m, 120.00m,
+            vatRate: 0m, vatCategory: VatCategory.ReverseCharge));
+
+        return invoice;
+    }
+
     // ------------------------------------------------------------------ entity builders
 
     private static Invoice NewDocument(string number, DateTime issuedAtUtc) => new()
@@ -186,7 +206,8 @@ internal static class ZugferdTestHelper
         UpdatedAtUtc = issuedAtUtc,
     };
 
-    private static InvoiceLine NewLine(int position, string description, string? detail, decimal quantity, decimal netUnitPrice, decimal vatRate = 19m) => new()
+    private static InvoiceLine NewLine(int position, string description, string? detail, decimal quantity, decimal netUnitPrice, decimal vatRate = 19m,
+        VatCategory vatCategory = VatCategory.Standard) => new()
     {
         // Real id: line-level adjustments reference it via LineId (level is derivable from that).
         Id = Guid.NewGuid(),
@@ -197,7 +218,7 @@ internal static class ZugferdTestHelper
         UnitCode = "H87",
         NetUnitPrice = netUnitPrice,
         VatRate = vatRate,
-        VatCategory = VatCategory.Standard,
+        VatCategory = vatCategory,
     };
 
     private static InvoiceAdjustment NewAdjustment(Guid? lineId, decimal? amount = null, decimal? percent = null, decimal? vatRate = null, string reason = "") => new()

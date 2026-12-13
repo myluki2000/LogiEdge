@@ -167,6 +167,8 @@ public static class ZugferdXmlWriter
 
     private static XElement BuildLineSettlement(InvoiceLine line, LineCalculationResult result)
     {
+        // BT-120 lives on the document-level VAT breakdown only (BR-E/AE/G/IC-10 match the header
+        // ApplicableTradeTax); line-level ApplicableTradeTax carries just category + rate.
         var settlement = new XElement(RamNs + "SpecifiedLineTradeSettlement",
             new XElement(RamNs + "ApplicableTradeTax",
                 new XElement(RamNs + "TypeCode", "VAT"),
@@ -249,12 +251,23 @@ public static class ZugferdXmlWriter
             settlement.Add(BuildPaymentMeans(invoice));
 
         foreach (VatCategoryResult category in calculation.VatCategories)
-            settlement.Add(new XElement(RamNs + "ApplicableTradeTax",
+        {
+            XElement tradeTax = new(RamNs + "ApplicableTradeTax",
                 new XElement(RamNs + "CalculatedAmount", Format(category.CalculatedVat, 2)),
-                new XElement(RamNs + "TypeCode", "VAT"),
+                new XElement(RamNs + "TypeCode", "VAT"));
+            // BT-120 free-text exemption reason (BR-E/AE/G/IC-10), directly after TypeCode per the
+            // CII TradeTaxType sequence (profile XSD). One reason per used category, emitted on
+            // that category's VAT breakdown element (BR-S-10/BR-Z-10 forbid it for S/Z).
+            string? exemptionReason = invoice.ExemptionReasons
+                .FirstOrDefault(e => e.VatCategory == category.Category)?.Reason;
+            if (category.Category.RequiresExemptionReason() && !string.IsNullOrWhiteSpace(exemptionReason))
+                tradeTax.Add(new XElement(RamNs + "ExemptionReason", exemptionReason.Trim()));
+            tradeTax.Add(
                 new XElement(RamNs + "BasisAmount", Format(category.TaxBasisAmount, 2)),
                 new XElement(RamNs + "CategoryCode", category.Category.ToCode()),
-                new XElement(RamNs + "RateApplicablePercent", Format(category.Rate, 2))));
+                new XElement(RamNs + "RateApplicablePercent", Format(category.Rate, 2)));
+            settlement.Add(tradeTax);
+        }
 
         foreach (XElement documentAdjustment in BuildDocumentAdjustments(invoice, calculation))
             settlement.Add(documentAdjustment);

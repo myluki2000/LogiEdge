@@ -171,6 +171,8 @@ public static class InvoiceCalculationMapper
                     Category = vat.Category.ToCode(),
                     CategoryCode = vat.Category.ToCode(),
                     Rate = vat.Rate,
+                    ExemptionReason = invoice.ExemptionReasons
+                        .FirstOrDefault(e => e.VatCategory == vat.Category)?.Reason,
                     TaxBasis = vat.TaxBasisAmount,
                     Vat = vat.CalculatedVat,
                 })

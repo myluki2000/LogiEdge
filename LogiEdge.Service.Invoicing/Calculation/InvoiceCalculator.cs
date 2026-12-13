@@ -189,6 +189,12 @@ public static class InvoiceCalculator
 
             foreach (AdjustmentCalculationInput adjustment in line.Adjustments)
                 ValidateAdjustment(adjustment, $"line at position {line.Position}");
+
+            // Factur-X BR-E/AE/G/IC-09: exemption categories must carry a zero VAT rate, so the
+            // computed VAT amount is 0 regardless of adjustments (hard error, never silent).
+            if (line.VatCategory.RequiresExemptionReason() && line.VatRate != 0m)
+                throw new InvoiceCalculationException(
+                    $"Line at position {line.Position}: VAT category '{line.VatCategory.ToCode()}' requires VAT rate 0.");
         }
 
         var lineRates = new HashSet<decimal>(input.Lines.Select(line => line.VatRate));

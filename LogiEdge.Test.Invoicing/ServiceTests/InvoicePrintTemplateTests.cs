@@ -89,6 +89,31 @@ public class InvoicePrintTemplateTests
         Assert.Contains("(d.performanceDate ? fmtDateOnly(d.performanceDate) :", script);
     }
 
+    [Fact]
+    public void DefaultInvoiceTemplate_RendersPerCategoryExemptionReason_WhenPresent()
+    {
+        // BT-120: each vatCategories entry may carry an exemptionReason (E/AE/G/K); the VAT table
+        // renders it as an extra small row under the category, guarded by a truthiness check so
+        // S/Z/O rows and old injected data without the field stay unchanged.
+        string script = ExtractScriptBlock(DefaultInvoiceTemplate.Html);
+
+        Assert.Contains("if (cat.exemptionReason)", script);
+        Assert.Contains("Befreiungsgrund:", script);
+    }
+
+    [Fact]
+    public void DefaultInvoiceTemplateHeader_RendersPageNumberRightAligned()
+    {
+        // The print header ("Seite x von y", right-aligned) relies on the Chromium/Gotenberg
+        // magic classes: the print engine replaces those spans with the current page and the
+        // total page count. Inline styles only — the body template's CSS never reaches it.
+        Assert.Contains("<span class=\"pageNumber\"></span>", DefaultInvoiceTemplateHeader.Html);
+        Assert.Contains("<span class=\"totalPages\"></span>", DefaultInvoiceTemplateHeader.Html);
+        Assert.Contains("Seite ", DefaultInvoiceTemplateHeader.Html);
+        Assert.Contains("text-align: right", DefaultInvoiceTemplateHeader.Html);
+        Assert.Contains("font-size: 8pt", DefaultInvoiceTemplateHeader.Html);
+    }
+
     private static string ExtractScriptBlock(string html)
     {
         // The template has exactly one <script> block (the render IIFE).

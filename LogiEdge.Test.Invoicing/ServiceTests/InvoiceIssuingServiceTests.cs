@@ -4,6 +4,7 @@ using Gotenberg.Sharp.API.Client;
 using LogiEdge.BaseService.Data;
 using LogiEdge.BaseService.MemoryCache;
 using LogiEdge.BaseService.Services;
+using LogiEdge.Service.Invoicing.Calculation;
 using LogiEdge.Service.DocumentGenerator.Data;
 using LogiEdge.Service.DocumentGenerator.Persistence;
 using LogiEdge.Service.DocumentGenerator.Services;
@@ -442,6 +443,159 @@ public class InvoiceIssuingServiceTests : IAsyncLifetime
             BuyerVatId = created.BuyerVatId,
             PerformanceDate = new DateOnly(2026, 11, 18),
             Lines = [new() { Id = Guid.NewGuid(), Description = "Regal R1", Quantity = 2m, NetUnitPrice = 1000m, VatRate = 19m }],
+        });
+
+        return created.Id;
+    }
+
+    // --- H2: VAT exemption reasons (BT-120) + zero-VAT enforcement ------------------------------
+
+    [Fact]
+    public async Task IssueAsync_ExemptLine_WithoutExemptionReason_Blocked()
+    {
+        Guid invoiceId = await CreateExemptionDraftAsync(VatCategory.Exempt, exemptionReason: null);
+
+        InvoiceCalculationException exception = await Assert.ThrowsAsync<InvoiceCalculationException>(
+            () => issuing.IssueAsync(invoiceId));
+
+        Assert.Contains("exemption reason", exception.Message);
+        Assert.Contains("BT-120", exception.Message);
+    }
+
+    [Fact]
+    public async Task IssueAsync_ReverseCharge_WithoutBuyerVatId_Blocked()
+    {
+        Guid invoiceId = await CreateExemptionDraftAsync(
+            VatCategory.ReverseCharge, "Steuerschuldnerschaft des Leistungsempfängers", buyerVatId: null);
+
+        InvoiceCalculationException exception = await Assert.ThrowsAsync<InvoiceCalculationException>(
+            () => issuing.IssueAsync(invoiceId));
+
+        Assert.Contains("Buyer VAT ID", exception.Message);
+    }
+
+    [Fact]
+    public async Task IssueAsync_ExemptionCategory_WithReason_IssuesAndEmitsBt120Once()
+    {
+        Guid invoiceId = await CreateExemptionDraftAsync(VatCategory.ReverseCharge, "Steuerschuldnerschaft des Leistungsempfängers");
+
+        InvoiceIssueResult result = await issuing.IssueAsync(invoiceId);
+        Assert.NotEmpty(result.Number);
+
+        RenderRequest render = Assert.Single(gotenbergStub.RenderRequests);
+        string xml = ExtractMultipartPart(render.Body, "factur-x.xml");
+
+        // Exactly once: on the header's AE category element (per-category BT-120, no line emission).
+        Assert.Equal(1, xml.Split("<ram:ExemptionReason>Steuerschuldnerschaft des Leistungsempfängers</ram:ExemptionReason>").Length - 1);
+        // BR-AE-09: the category's VAT amount is zero.
+        Assert.Contains("<ram:CalculatedAmount>0.00</ram:CalculatedAmount>", xml);
+    }
+
+    [Fact]
+    public async Task IssueAsync_SecondExemptionCategory_WithoutItsOwnReason_Blocked()
+    {
+        InvoiceDto created = await invoices.CreateAsync(new CreateInvoiceRequest
+        {
+            BuyerName = "Käufer GmbH",
+            BuyerStreet = "Musterweg",
+            BuyerHouseNumber = "1",
+            BuyerZipCode = "50667",
+            BuyerCity = "Köln",
+            BuyerCountryCode = "DE",
+            BuyerVatId = "DE111222333",
+        });
+        await invoices.UpdateAsync(created.Id, new UpdateInvoiceRequest
+        {
+            BuyerName = created.BuyerName,
+            BuyerStreet = created.BuyerStreet,
+            BuyerHouseNumber = created.BuyerHouseNumber,
+            BuyerZipCode = created.BuyerZipCode,
+            BuyerCity = created.BuyerCity,
+            BuyerCountryCode = created.BuyerCountryCode,
+            BuyerVatId = created.BuyerVatId,
+            PerformanceDate = new DateOnly(2026, 11, 18),
+            // Reason only for E; the AE line must be blocked until AE gets its own reason.
+            ExemptionReasons = [new() { VatCategory = VatCategory.Exempt, Reason = "Grund A" }],
+            Lines =
+            [
+                new() { Id = Guid.NewGuid(), Description = "Versandkosten", Quantity = 1m, NetUnitPrice = 100m, VatRate = 0m, VatCategory = VatCategory.Exempt },
+                new() { Id = Guid.NewGuid(), Description = "Reverse charge", Quantity = 1m, NetUnitPrice = 200m, VatRate = 0m, VatCategory = VatCategory.ReverseCharge },
+            ],
+        });
+
+        InvoiceCalculationException exception = await Assert.ThrowsAsync<InvoiceCalculationException>(
+            () => issuing.IssueAsync(created.Id));
+        Assert.Contains("exemption reason", exception.Message);
+        Assert.Contains("AE", exception.Message);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ExemptionReasons_RoundTripsTrimmed_AndLengthCapped()
+    {
+        Guid invoiceId = await CreateExemptionDraftAsync(VatCategory.Exempt, "  Grund A  ");
+
+        InvoiceDto? reloaded = await invoices.GetAsync(invoiceId);
+        Assert.NotNull(reloaded);
+        InvoiceExemptionReasonDto reason = Assert.Single(reloaded.ExemptionReasons);
+        Assert.Equal(VatCategory.Exempt, reason.VatCategory);
+        Assert.Equal("Grund A", reason.Reason);
+
+        InvoiceDto invoice = reloaded;
+        await Assert.ThrowsAsync<InvoiceCalculationException>(() => invoices.UpdateAsync(invoiceId, new UpdateInvoiceRequest
+        {
+            BuyerName = invoice.BuyerName,
+            BuyerStreet = invoice.BuyerStreet,
+            BuyerHouseNumber = invoice.BuyerHouseNumber,
+            BuyerZipCode = invoice.BuyerZipCode,
+            BuyerCity = invoice.BuyerCity,
+            BuyerCountryCode = invoice.BuyerCountryCode,
+            BuyerVatId = invoice.BuyerVatId,
+            PerformanceDate = invoice.PerformanceDate,
+            ExemptionReasons = [new() { VatCategory = VatCategory.Exempt, Reason = new string('x', 101) }],
+            Lines =
+            [
+                new() { Id = invoice.Lines[0].Id, Description = "Position 1", Quantity = 1m, NetUnitPrice = 100m, VatRate = 0m, VatCategory = VatCategory.Exempt },
+            ],
+        }));
+    }
+
+    /// <summary>A draft with a single zero-rated line in the given category and an optional exemption reason for that category.</summary>
+    private async Task<Guid> CreateExemptionDraftAsync(VatCategory category, string? exemptionReason, string? buyerVatId = "DE111222333")
+    {
+        InvoiceDto created = await invoices.CreateAsync(new CreateInvoiceRequest
+        {
+            BuyerName = "Käufer GmbH",
+            BuyerStreet = "Musterweg",
+            BuyerHouseNumber = "1",
+            BuyerZipCode = "50667",
+            BuyerCity = "Köln",
+            BuyerCountryCode = "DE",
+            BuyerVatId = buyerVatId,
+        });
+
+        await invoices.UpdateAsync(created.Id, new UpdateInvoiceRequest
+        {
+            BuyerName = created.BuyerName,
+            BuyerStreet = created.BuyerStreet,
+            BuyerHouseNumber = created.BuyerHouseNumber,
+            BuyerZipCode = created.BuyerZipCode,
+            BuyerCity = created.BuyerCity,
+            BuyerCountryCode = created.BuyerCountryCode,
+            BuyerVatId = created.BuyerVatId,
+            PerformanceDate = new DateOnly(2026, 11, 18),
+            ExemptionReasons = exemptionReason is null ? [] : [new() { VatCategory = category, Reason = exemptionReason }],
+            Lines =
+            [
+                new()
+                {
+                    Id = Guid.NewGuid(),
+                    Description = "Consulting",
+                    Quantity = 1m,
+                    NetUnitPrice = 1000m,
+                    VatRate = 0m,
+                    VatCategory = category,
+                },
+            ],
         });
 
         return created.Id;

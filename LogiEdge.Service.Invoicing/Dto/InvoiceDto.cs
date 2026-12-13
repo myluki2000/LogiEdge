@@ -17,6 +17,8 @@ public class InvoiceDto
     public DateOnly? PrecedingInvoiceIssueDate { get; set; }
     /// <summary>For corrections: reason for the correction (required at issue); emitted as an IncludedNote with SubjectCode AAI.</summary>
     public string? CorrectionReason { get; set; }
+    /// <summary>Free-text VAT exemption reasons (BT-120, max 100 chars each), one per used category E/AE/G/K; required at issue when any line carries such a category.</summary>
+    public List<InvoiceExemptionReasonDto> ExemptionReasons { get; set; } = [];
     /// <summary>Service/performance date (Leistungsdatum); required before issuing, null on fresh drafts.</summary>
     public DateOnly? PerformanceDate { get; set; }
     public string Currency { get; set; } = "EUR";
@@ -63,6 +65,12 @@ public class InvoiceDto
     public List<InvoiceLineDto> Lines { get; set; } = [];
     /// <summary>All adjustments (line- and document-level); LineId is null for document-level.</summary>
     public List<InvoiceAdjustmentDto> Adjustments { get; set; } = [];
+}
+
+public class InvoiceExemptionReasonDto
+{
+    public VatCategory VatCategory { get; set; }
+    public required string Reason { get; set; }
 }
 
 public class InvoiceLineDto

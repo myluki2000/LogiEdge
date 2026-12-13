@@ -43,6 +43,7 @@ public class InvoiceIssuingService(
                 .Include(i => i.Lines)
                 .ThenInclude(l => l.Adjustments)
                 .Include(i => i.Adjustments)
+                .Include(i => i.ExemptionReasons)
                 .FirstOrDefaultAsync(i => i.Id == invoiceId)
                 ?? throw new InvalidOperationException($"Invoice {invoiceId} does not exist.");
 

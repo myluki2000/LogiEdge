@@ -10,6 +10,7 @@ public class InvoicingDbContext : LogiEdgeDbContext<InvoicingDbContext>
     public DbSet<Invoice> Invoices { get; init; } = null!;
     public DbSet<InvoiceLine> InvoiceLines { get; init; } = null!;
     public DbSet<InvoiceAdjustment> InvoiceAdjustments { get; init; } = null!;
+    public DbSet<InvoiceExemptionReason> InvoiceExemptionReasons { get; init; } = null!;
     public DbSet<BuildingBlockPosition> BuildingBlockPositions { get; init; } = null!;
     public DbSet<BuildingBlockPositionAdjustment> BuildingBlockPositionAdjustments { get; init; } = null!;
     public DbSet<BuildingBlockAdjustment> BuildingBlockAdjustments { get; init; } = null!;
@@ -36,6 +37,16 @@ public class InvoicingDbContext : LogiEdgeDbContext<InvoicingDbContext>
                 .WithOne()
                 .HasForeignKey(a => a.InvoiceId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            e.HasMany(x => x.ExemptionReasons)
+                .WithOne()
+                .HasForeignKey(r => r.InvoiceId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<InvoiceExemptionReason>(e =>
+        {
+            e.HasIndex(x => new { x.InvoiceId, x.VatCategory }).IsUnique();
         });
 
         modelBuilder.Entity<InvoiceLine>(e =>

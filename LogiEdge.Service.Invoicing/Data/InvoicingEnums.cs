@@ -53,4 +53,15 @@ public static class VatCategoryExtensions
         "O" => VatCategory.Other,
         _ => throw new ArgumentException($"Unknown VAT category code: {code}", nameof(code)),
     };
+
+    /// <summary>Factur-X BR-E/AE/G/IC-10: these categories require a free-text exemption reason
+    /// (BT-120); BR-E/AE/G/IC-09 additionally require a zero VAT amount (rate 0).</summary>
+    public static bool RequiresExemptionReason(this VatCategory category) => category switch
+    {
+        VatCategory.Exempt => true,
+        VatCategory.ReverseCharge => true,
+        VatCategory.Export => true,
+        VatCategory.IntraCommunity => true,
+        _ => false,
+    };
 }

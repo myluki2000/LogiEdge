@@ -98,6 +98,23 @@
                     </div>
                 </div>
             }
+            @* VAT exemption reasons (BT-120): one input per used line category E/AE/G/K —
+               the writer emits each reason on that category's VAT breakdown element. *@
+            @if (_lines.Any(line => line.VatCategory.RequiresExemptionReason()))
+            {
+                <div class="row g-3">
+                    @foreach (VatCategory category in _lines.Select(line => line.VatCategory)
+                                 .Where(c => c.RequiresExemptionReason()).Distinct().Order())
+                    {
+                        <div class="col-12">
+                            <label class="form-label">@L["ExemptionReasonLabel"] — @ExemptionCategoryLabel(category)</label>
+                            <input type="text" class="form-control" maxlength="100" placeholder="@L["ExemptionReasonPlaceholder"]"
+                                   value="@_exemptionReasons.GetValueOrDefault(category)" @oninput="e => { _exemptionReasons[category] = e.Value?.ToString(); DebounceSave(); }"
+                                   title="@L["ExemptionReasonTooltip"]" />
+                        </div>
+                    }
+                </div>
+            }
             <div class="row g-3">
                 <div class="col-md-4">
                     <label class="form-label">@L["PaymentMeansLabel"]</label>
@@ -180,7 +197,9 @@
                             <button type="button" class="btn btn-sm @VatQuickPickClass(0m, line.VatRate)" title="@L["SetVatRateZeroTooltip"]" @onclick="@(() => SetLineVatRate(line, 0m))">0</button>
                             <InputNumber @bind-Value="line.VatRate" Step="1" class="form-control form-control-sm invoice-vat-rate-input" title="@L["VatRateInputTooltip"]" />
                         </div>
-                        <InputSelect @bind-Value="line.VatCategory" class="form-select form-select-sm" title="@L["VatCategoryTooltip"]">
+                        <InputSelect TValue="VatCategory" Value="line.VatCategory" ValueExpression="() => line.VatCategory"
+                                     ValueChanged="@(category => SetLineVatCategory(line, category))"
+                                     class="form-select form-select-sm" title="@L["VatCategoryTooltip"]">
                             <option value="@VatCategory.Standard">@L["VatCategoryStandardLabel"]</option>
                             <option value="@VatCategory.Zero">@L["VatCategoryZeroRatedLabel"]</option>
                             <option value="@VatCategory.Exempt">@L["VatCategoryExemptLabel"]</option>
@@ -478,6 +497,8 @@
     private string? _originalInvoiceNumber;
     private DateOnly? _precedingInvoiceIssueDate;
     private string? _correctionReason;
+    /// <summary>Free-text VAT exemption reasons (BT-120), one entry per used category E/AE/G/K.</summary>
+    private Dictionary<VatCategory, string?> _exemptionReasons = [];
     private DateOnly? _performanceDate;
     private string? _notes;
     private string? _paymentTermsText;
@@ -584,6 +605,7 @@
         _originalInvoiceNumber = dto.OriginalInvoiceNumber;
         _precedingInvoiceIssueDate = dto.PrecedingInvoiceIssueDate;
         _correctionReason = dto.CorrectionReason;
+        _exemptionReasons = dto.ExemptionReasons.ToDictionary(e => e.VatCategory, e => e.Reason);
         _performanceDate = dto.PerformanceDate;
         _notes = dto.Notes;
         _paymentTermsText = dto.PaymentTermsText;
@@ -856,6 +878,24 @@
         line.VatRate = rate;
     }
 
+    /// <summary>Category change side effect: exemption categories pin the VAT rate to 0
+    /// (BR-E/AE/G/IC-05/-09 — the calculator hard-rejects anything else).</summary>
+    private void SetLineVatCategory(InvoiceLineEditModel line, VatCategory category)
+    {
+        line.VatCategory = category;
+        if (category.RequiresExemptionReason())
+            line.VatRate = 0m;
+    }
+
+    private string ExemptionCategoryLabel(VatCategory category) => category switch
+    {
+        VatCategory.Exempt => L["VatCategoryExemptLabel"],
+        VatCategory.ReverseCharge => L["VatCategoryReverseChargeLabel"],
+        VatCategory.Export => L["VatCategoryExportLabel"],
+        VatCategory.IntraCommunity => L["VatCategoryIntraCommunityLabel"],
+        _ => category.ToCode(),
+    };
+
     private static string VatQuickPickClass(decimal quickPick, decimal current) =>
         quickPick == current ? "btn-primary" : "btn-outline-primary";
 
@@ -1069,6 +1109,9 @@
         OriginalInvoiceNumber = Invoice.Kind != InvoiceKind.Invoice ? NullIfEmpty(_originalInvoiceNumber) : null,
         PrecedingInvoiceIssueDate = Invoice.Kind == InvoiceKind.Correction ? _precedingInvoiceIssueDate : null,
         CorrectionReason = Invoice.Kind == InvoiceKind.Correction ? NullIfEmpty(_correctionReason) : null,
+        ExemptionReasons = [.. _exemptionReasons
+            .Where(e => !string.IsNullOrWhiteSpace(e.Value))
+            .Select(e => new InvoiceExemptionReasonValueDto { VatCategory = e.Key, Reason = e.Value!.Trim() })],
         PerformanceDate = _performanceDate,
         Notes = NullIfEmpty(_notes),
         PaymentTermsText = NullIfEmpty(_paymentTermsText),

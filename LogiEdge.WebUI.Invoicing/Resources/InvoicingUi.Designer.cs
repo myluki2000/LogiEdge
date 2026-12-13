@@ -1076,6 +1076,33 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;ExemptionReasonLabel&quot;.
+        /// </summary>
+        public static string ExemptionReasonLabel {
+            get {
+                return ResourceManager.GetString("ExemptionReasonLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;ExemptionReasonPlaceholder&quot;.
+        /// </summary>
+        public static string ExemptionReasonPlaceholder {
+            get {
+                return ResourceManager.GetString("ExemptionReasonPlaceholder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;ExemptionReasonTooltip&quot;.
+        /// </summary>
+        public static string ExemptionReasonTooltip {
+            get {
+                return ResourceManager.GetString("ExemptionReasonTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to the base (English) value of &quot;GenerateIssueButton&quot;.
         /// </summary>
         public static string GenerateIssueButton {

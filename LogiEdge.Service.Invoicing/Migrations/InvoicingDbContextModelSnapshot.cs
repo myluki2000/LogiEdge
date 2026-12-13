@@ -361,6 +361,31 @@ namespace LogiEdge.Service.Invoicing.Migrations
                     b.ToTable("InvoiceAdjustments");
                 });
 
+            modelBuilder.Entity("LogiEdge.Service.Invoicing.Data.InvoiceExemptionReason", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("InvoiceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("VatCategory")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InvoiceId", "VatCategory")
+                        .IsUnique();
+
+                    b.ToTable("InvoiceExemptionReasons");
+                });
+
             modelBuilder.Entity("LogiEdge.Service.Invoicing.Data.InvoiceLine", b =>
                 {
                     b.Property<Guid>("Id")
@@ -530,6 +555,15 @@ namespace LogiEdge.Service.Invoicing.Migrations
                         .OnDelete(DeleteBehavior.Cascade);
                 });
 
+            modelBuilder.Entity("LogiEdge.Service.Invoicing.Data.InvoiceExemptionReason", b =>
+                {
+                    b.HasOne("LogiEdge.Service.Invoicing.Data.Invoice", null)
+                        .WithMany("ExemptionReasons")
+                        .HasForeignKey("InvoiceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("LogiEdge.Service.Invoicing.Data.InvoiceLine", b =>
                 {
                     b.HasOne("LogiEdge.Service.Invoicing.Data.Invoice", null)
@@ -547,6 +581,8 @@ namespace LogiEdge.Service.Invoicing.Migrations
             modelBuilder.Entity("LogiEdge.Service.Invoicing.Data.Invoice", b =>
                 {
                     b.Navigation("Adjustments");
+
+                    b.Navigation("ExemptionReasons");
 
                     b.Navigation("Lines");
                 });

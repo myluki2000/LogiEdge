@@ -107,6 +107,9 @@ public class PrintVatCategory
     /// <summary>Same code; the default template reads `categoryCode`.</summary>
     public string CategoryCode { get; set; }
     public decimal Rate { get; set; }
+    /// <summary>Free-text VAT exemption reason (BT-120) for this category (E/AE/G/K); null for
+    /// S/Z/O or when none is set — templates render it under the category's VAT row.</summary>
+    public string? ExemptionReason { get; set; }
     public decimal TaxBasis { get; set; }
     public decimal Vat { get; set; }
 }
