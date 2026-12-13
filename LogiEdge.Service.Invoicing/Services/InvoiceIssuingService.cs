@@ -90,7 +90,7 @@ public class InvoiceIssuingService(
         byte[] xmlBytes = ZugferdXmlWriter.Write(invoice, calculation);
 
         // 4. Render the HTML from the DB template with the print model injected as `data`.
-        string html = await pdfRenderer.BuildHtmlAsync(invoice, calculation, templateId);
+        InvoicePdfRenderer.InvoiceHtml html = await pdfRenderer.BuildHtmlAsync(invoice, calculation, templateId);
 
         // 5. Hybrid PDF: HTML + attached XML through Gotenberg's Factur-X remediate stage
         //    (verified recipe — see .notes/erechnung/findings.md spike section).

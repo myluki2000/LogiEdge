@@ -56,10 +56,18 @@ public class InvoicePdfRenderer(
         "-webkit-user-select:none;user-select:none;}</style>" +
         "<div class=\"le-draft-watermark\" aria-hidden=\"true\"><span>ENTWURF</span></div>";
 
+    /// <summary>Rendered HTML parts of an invoice document, taken from the resolved template:
+    /// the body carries the injected print model, header/footer are the template's repeating
+    /// page header/footer (mirrors <c>HtmlPdfDocumentGenerator</c> in the document-generator module).</summary>
+    public sealed record InvoiceHtml(string Body, string Header, string Footer);
+
+    /// <summary>Template header/footer placeholder, same as <c>HtmlPdfDocumentGenerator</c>.</summary>
+    private const string EmptyHtml = "<html></html>";
+
     /// <summary>Builds the document HTML: the template plus the print model as a top-level `const data`.</summary>
     /// <param name="preview">True for a draft preview: no document number in the model and the draft
     /// watermark is injected (see <see cref="DraftWatermarkHtml"/>).</param>
-    public async Task<string> BuildHtmlAsync(Invoice invoice, InvoiceCalculationResult calculation, Guid? templateId, bool preview = false)
+    public async Task<InvoiceHtml> BuildHtmlAsync(Invoice invoice, InvoiceCalculationResult calculation, Guid? templateId, bool preview = false)
     {
         DocumentGenerationTemplateDto template = await ResolveTemplateAsync(templateId);
 
@@ -70,8 +78,13 @@ public class InvoicePdfRenderer(
         string dataJson = JsonSerializer.Serialize(model, PrintModelJsonOptions);
 
         // Same injection pattern as HtmlPdfDocumentGenerator; the JSON is escaped against </script>.
-        return $"<script>const data = {UserInputJson.EscapeForScriptInjection(dataJson)};</script>" +
-               WithWatermark(htmlTemplate.Html, preview);
+        string body = $"<script>const data = {UserInputJson.EscapeForScriptInjection(dataJson)};</script>" +
+                      WithWatermark(htmlTemplate.Html, preview);
+
+        return new InvoiceHtml(
+            string.IsNullOrEmpty(body) ? EmptyHtml : body,
+            string.IsNullOrEmpty(htmlTemplate.HeaderHtml) ? EmptyHtml : htmlTemplate.HeaderHtml,
+            string.IsNullOrEmpty(htmlTemplate.FooterHtml) ? EmptyHtml : htmlTemplate.FooterHtml);
     }
 
     /// <summary>Injects the draft watermark before <c>&lt;/body&gt;</c>; templates without a body close
@@ -84,20 +97,26 @@ public class InvoicePdfRenderer(
                 : templateHtml + DraftWatermarkHtml;
 
     /// <summary>Renders a plain PDF (no embedded XML) — used for draft previews.</summary>
-    public async Task<byte[]> RenderPdfAsync(string html)
+    public async Task<byte[]> RenderPdfAsync(InvoiceHtml html)
     {
         HtmlRequestBuilder builder = new HtmlRequestBuilder()
-            .AddDocument(doc => doc.SetBody(html))
+            .AddDocument(doc => doc
+                .SetBody(html.Body)
+                .SetHeader(html.Header)
+                .SetFooter(html.Footer))
             .WithPageProperties(pp => pp.SetPaperSize(PaperSizes.A4));
 
         return await SendAsync(builder);
     }
 
     /// <summary>Renders the hybrid Factur-X PDF: the HTML plus the CII XML through the remediate stage.</summary>
-    public async Task<byte[]> RenderHybridPdfAsync(string html, byte[] xmlBytes)
+    public async Task<byte[]> RenderHybridPdfAsync(InvoiceHtml html, byte[] xmlBytes)
     {
         HtmlRequestBuilder builder = new HtmlRequestBuilder()
-            .AddDocument(doc => doc.SetBody(html))
+            .AddDocument(doc => doc
+                .SetBody(html.Body)
+                .SetHeader(html.Header)
+                .SetFooter(html.Footer))
             .WithPageProperties(pp => pp.SetPaperSize(PaperSizes.A4))
             .WithAssets(a => a.AddItem("factur-x.xml", Encoding.UTF8.GetString(xmlBytes)))
             .WithStages(s => s.Add("remediate", new Dictionary<string, object>

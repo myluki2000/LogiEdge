@@ -49,7 +49,7 @@ public class InvoicePreviewService(
         InvoiceCalculationResult calculation =
             InvoiceCalculator.Calculate(InvoiceCalculationMapper.ToCalculationInput(invoice));
 
-        string html = await pdfRenderer.BuildHtmlAsync(invoice, calculation, templateId, preview: true);
+        InvoicePdfRenderer.InvoiceHtml html = await pdfRenderer.BuildHtmlAsync(invoice, calculation, templateId, preview: true);
         byte[] pdfBytes = await pdfRenderer.RenderPdfAsync(html);
 
         string fileName = BuildPreviewFileName(invoice);
