@@ -13,10 +13,6 @@
 @inject ICultureStateProvider CultureState
 
 <div class="invoice-editor">
-    @if (_feedbackError is not null)
-    {
-        <HxAlert Color="ThemeColor.Danger">@_feedbackError</HxAlert>
-    }
     @if (_feedbackSuccess is not null)
     {
         <HxAlert Color="ThemeColor.Success">@_feedbackSuccess</HxAlert>
@@ -461,6 +457,16 @@
             <HxButton Text="@L["CloseButton"]" Color="ThemeColor.Danger" OnClick="@(() => _issueErrorModal.HideAsync())" />
         </FooterTemplate>
     </HxModal>
+
+    <!-- Feedback error modal (save/validation/insert failures; used to be an in-page alert at the top) -->
+    <HxModal @ref="_feedbackErrorModal" Title="@L["ErrorModalTitle"]" Size="ModalSize.Large">
+        <BodyTemplate>
+            <div class="text-danger">@_feedbackError</div>
+        </BodyTemplate>
+        <FooterTemplate>
+            <HxButton Text="@L["CloseButton"]" Color="ThemeColor.Danger" OnClick="@(() => _feedbackErrorModal.HideAsync())" />
+        </FooterTemplate>
+    </HxModal>
 </div>
 
 @code {
@@ -531,6 +537,7 @@
     private string? _feedbackError;
     private string? _feedbackSuccess;
     private string? _issueError;
+    private HxModal _feedbackErrorModal = null!;
 
     // Building block modals.
     private HxModal _positionBlocksModal = null!;
@@ -1065,6 +1072,15 @@
         _lastPersistedVersion = versionAtRun;
     }
 
+    /// <summary>Shows a feedback error (save/validation/insert failures) in the dedicated error
+    /// modal — these used to render as an in-page alert box at the top of the editor.</summary>
+    private async Task ShowFeedbackErrorAsync(string message)
+    {
+        _feedbackError = message;
+        StateHasChanged();
+        await _feedbackErrorModal.ShowAsync();
+    }
+
     /// <summary>Persists the current edit state and adopts the response without rebuilding the edit models
     /// (local state stays authoritative; line keys are stable thanks to UpdateAsync syncing by id).
     /// Returns false on failure (error shown).</summary>
@@ -1081,8 +1097,7 @@
         }
         catch (Exception ex)
         {
-            _feedbackError = ex.Message;
-            StateHasChanged();
+            await ShowFeedbackErrorAsync(ex.Message);
             return false;
         }
     }
@@ -1179,8 +1194,7 @@
         }
         catch (Exception ex)
         {
-            _feedbackError = ex.Message;
-            StateHasChanged();
+            await ShowFeedbackErrorAsync(ex.Message);
         }
     }
 
@@ -1193,8 +1207,7 @@
     {
         if (line is not null && !_savedLineKeys.Contains(line.Key))
         {
-            _feedbackError = L["SaveFirstForBlockAdjustmentsValidation"];
-            StateHasChanged();
+            await ShowFeedbackErrorAsync(L["SaveFirstForBlockAdjustmentsValidation"]);
             return;
         }
 
@@ -1227,10 +1240,9 @@
         }
         catch (Exception ex)
         {
-            _feedbackError = ex.Message;
             // A failed insert after a successful persist leaves the pre-save references stale — re-anchor them.
             _adjustmentInsertLine = ResolveLineByPosition(targetPosition);
-            StateHasChanged();
+            await ShowFeedbackErrorAsync(ex.Message);
         }
     }
 

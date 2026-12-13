@@ -1076,6 +1076,15 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;ErrorModalTitle&quot;.
+        /// </summary>
+        public static string ErrorModalTitle {
+            get {
+                return ResourceManager.GetString("ErrorModalTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to the base (English) value of &quot;ExemptionReasonLabel&quot;.
         /// </summary>
         public static string ExemptionReasonLabel {

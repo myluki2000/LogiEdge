@@ -117,6 +117,7 @@
   <data name="EmbeddedAdjustmentValueValidation" xml:space="preserve"><value>Embedded adjustment values must not be zero.</value><comment>BuildingBlocksPage position modal validation (signed values: negative = allowance)</comment></data>
   <data name="EmbeddedCountSuffix" xml:space="preserve"><value>{0} embedded</value><comment>BuildingBlocksPage positions table adjustments column</comment></data>
   <data name="EmbeddedLineAdjustmentsHeading" xml:space="preserve"><value>Embedded line adjustments</value><comment>BuildingBlocksPage position modal section heading</comment></data>
+  <data name="ErrorModalTitle" xml:space="preserve"><value>Error</value><comment>editor feedback error modal title (save/validation/insert failures)</comment></data>
   <data name="ExemptionReasonLabel" xml:space="preserve"><value>Exemption reason (BT-120)</value><comment>editor terms&amp;notes card: label of the per-category VAT exemption reason input (UI appends the category)</comment></data>
   <data name="ExemptionReasonPlaceholder" xml:space="preserve"><value>Required for categories E/AE/G/K</value><comment>editor terms&amp;notes card: placeholder of the per-category VAT exemption reason input</comment></data>
   <data name="ExemptionReasonTooltip" xml:space="preserve"><value>Legal exemption reason printed on the invoice (BT-120); required when a line uses VAT category E, AE, G or K</value><comment>editor terms&amp;notes card: tooltip of the per-category VAT exemption reason input</comment></data>
