@@ -153,6 +153,17 @@
         if (_editor is null || _issuing)
             return;
 
+        // The issue flow's modals (performance date suggestion, buyer change, generate & issue
+        // confirmation) live inside the editor component, whose wrapper is d-none while another
+        // draft tab is active — the modal backdrop would show but the modal itself stay hidden.
+        // Switch back to the editor tab and let the re-render land before showing anything.
+        if (_selectedTab != "editor")
+        {
+            SelectTab("editor");
+            StateHasChanged();
+            await Task.Yield();
+        }
+
         _issuing = true;
         StateHasChanged();
         try
