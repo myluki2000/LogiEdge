@@ -61,8 +61,11 @@
             _invoice = null;
             _loadError = ex.Message;
         }
-        if (_invoice is not null && _selectedTab.Length == 0)
+        if (_invoice is not null)
+        {
+            // this instance is reused when navigating to the other invoice, so reset tab selection
             _selectedTab = _invoice.Status == InvoiceStatus.Draft ? "editor" : "invoice";
+        }
 
         _loaded = true;
     }
