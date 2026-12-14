@@ -129,20 +129,50 @@ public class InvoiceDuplicateServiceTests : IAsyncLifetime
     public async Task Duplicate_OriginalInvoiceNumber_KeptForCreditNote_ClearedForInvoice()
     {
         InvoiceDto creditNote = await CreateDraftAsync(
-            kind: InvoiceKind.CreditNote, lines: [Line("CN-1")], originalInvoiceNumber: "RE-2026-0001");
+            kind: InvoiceKind.CreditNote, lines: [Line("CN-1")], originalInvoiceNumber: "RE-2026-0001",
+            precedingInvoiceIssueDate: new DateOnly(2026, 10, 2));
 
         Invoice copiedCreditNote = await invoices.DuplicateAsync(creditNote.Id);
 
         Assert.Equal(InvoiceKind.CreditNote, copiedCreditNote.Kind);
         Assert.Equal("RE-2026-0001", copiedCreditNote.OriginalInvoiceNumber);
+        Assert.Equal(new DateOnly(2026, 10, 2), copiedCreditNote.PrecedingInvoiceIssueDate);
 
         // An invoice-kind document can carry a value (e.g. edited in), but the copy clears it.
-        InvoiceDto invoice = await CreateDraftAsync(lines: [Line("A-1")], originalInvoiceNumber: "RE-2026-0002");
+        InvoiceDto invoice = await CreateDraftAsync(lines: [Line("A-1")], originalInvoiceNumber: "RE-2026-0002",
+            precedingInvoiceIssueDate: new DateOnly(2026, 10, 3));
 
         Invoice copiedInvoice = await invoices.DuplicateAsync(invoice.Id);
 
         Assert.Equal(InvoiceKind.Invoice, copiedInvoice.Kind);
         Assert.Null(copiedInvoice.OriginalInvoiceNumber);
+        Assert.Null(copiedInvoice.PrecedingInvoiceIssueDate);
+    }
+
+    [Fact]
+    public async Task Duplicate_Correction_KeepsBt25Bt26AndReason_ClearedForInvoice()
+    {
+        InvoiceDto correction = await CreateDraftAsync(
+            kind: InvoiceKind.Correction, lines: [Line("C-1")], originalInvoiceNumber: "RE-2026-0001",
+            precedingInvoiceIssueDate: new DateOnly(2026, 10, 2), correctionReason: "Quantity corrected");
+
+        Invoice copied = await invoices.DuplicateAsync(correction.Id);
+
+        Assert.Equal(InvoiceKind.Correction, copied.Kind);
+        Assert.Equal("RE-2026-0001", copied.OriginalInvoiceNumber);
+        Assert.Equal(new DateOnly(2026, 10, 2), copied.PrecedingInvoiceIssueDate);
+        Assert.Equal("Quantity corrected", copied.CorrectionReason);
+
+        // An invoice-kind document can carry stale values (e.g. edited in), but the copy clears all of them.
+        InvoiceDto invoice = await CreateDraftAsync(lines: [Line("A-1")], originalInvoiceNumber: "RE-2026-0002",
+            precedingInvoiceIssueDate: new DateOnly(2026, 10, 3), correctionReason: "Stale value");
+
+        Invoice copiedInvoice = await invoices.DuplicateAsync(invoice.Id);
+
+        Assert.Equal(InvoiceKind.Invoice, copiedInvoice.Kind);
+        Assert.Null(copiedInvoice.OriginalInvoiceNumber);
+        Assert.Null(copiedInvoice.PrecedingInvoiceIssueDate);
+        Assert.Null(copiedInvoice.CorrectionReason);
     }
 
     [Fact]
@@ -237,6 +267,8 @@ public class InvoiceDuplicateServiceTests : IAsyncLifetime
         string? orderReference = null,
         string? originalInvoiceNumber = null,
         InvoiceKind kind = InvoiceKind.Invoice,
+        DateOnly? precedingInvoiceIssueDate = null,
+        string? correctionReason = null,
         string buyerName = "Käufer GmbH",
         string buyerCity = "Köln")
     {
@@ -252,6 +284,8 @@ public class InvoiceDuplicateServiceTests : IAsyncLifetime
             BuyerVatId = "DE111222333",
             OrderReference = orderReference,
             OriginalInvoiceNumber = originalInvoiceNumber,
+            PrecedingInvoiceIssueDate = precedingInvoiceIssueDate,
+            CorrectionReason = correctionReason,
         });
 
         if (lines is null && documentAdjustments is null && prepaidAmount == 0m)
@@ -270,6 +304,8 @@ public class InvoiceDuplicateServiceTests : IAsyncLifetime
             PrepaidAmount = prepaidAmount,
             OrderReference = orderReference,
             OriginalInvoiceNumber = originalInvoiceNumber,
+            PrecedingInvoiceIssueDate = precedingInvoiceIssueDate,
+            CorrectionReason = correctionReason,
             Lines = lines ?? [],
             DocumentAdjustments = documentAdjustments ?? [],
         });
