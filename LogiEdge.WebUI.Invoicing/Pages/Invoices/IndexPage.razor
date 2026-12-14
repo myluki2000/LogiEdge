@@ -163,6 +163,7 @@
     private bool CanMergeSelected =>
         _selectedIds.Count >= 2
         && SelectedInvoices().All(i => i.Status == InvoiceStatus.Draft)
+        && SelectedInvoices().All(i => i.Kind != InvoiceKind.Correction)
         && SelectedInvoices().Select(i => i.Kind).Distinct().Count() <= 1
         && SelectedInvoices().Select(i => i.BuyerName).Distinct().Count() <= 1
         && SelectedInvoices().Select(i => i.Currency).Distinct().Count() <= 1;
@@ -179,6 +180,8 @@
             List<InvoiceListEntryDto> selected = SelectedInvoices();
             if (selected.Any(i => i.Status != InvoiceStatus.Draft))
                 return L["MergeDisabledNonDraftTooltip"];
+            if (selected.Any(i => i.Kind == InvoiceKind.Correction))
+                return L["MergeDisabledCorrectionTooltip"];
             if (selected.Select(i => i.Kind).Distinct().Count() > 1)
                 return L["MergeDisabledKindMismatchTooltip"];
             if (selected.Select(i => i.BuyerName).Distinct().Count() > 1)

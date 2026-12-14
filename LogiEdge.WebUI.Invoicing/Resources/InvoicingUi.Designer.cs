@@ -1499,6 +1499,15 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;MergeDisabledCorrectionTooltip&quot;.
+        /// </summary>
+        public static string MergeDisabledCorrectionTooltip {
+            get {
+                return ResourceManager.GetString("MergeDisabledCorrectionTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to the base (English) value of &quot;MergeDisabledCurrencyMismatchTooltip&quot;.
         /// </summary>
         public static string MergeDisabledCurrencyMismatchTooltip {

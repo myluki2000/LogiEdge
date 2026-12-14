@@ -164,6 +164,7 @@
   <data name="MergeConflictModalBody" xml:space="preserve"><value>The selected invoices do not all carry the same document-level adjustments. Checked adjustments are carried into the merged invoice; unchecked ones are dropped.</value><comment>IndexPage merge-conflict modal body</comment></data>
   <data name="MergeConflictModalTitle" xml:space="preserve"><value>Document-level adjustments differ</value><comment>IndexPage merge-conflict modal title</comment></data>
   <data name="MergeDisabledBuyerMismatchTooltip" xml:space="preserve"><value>The selected invoices must all have the same buyer.</value><comment>IndexPage merge button tooltip (buyer mismatch)</comment></data>
+  <data name="MergeDisabledCorrectionTooltip" xml:space="preserve"><value>Invoice corrections cannot be merged.</value><comment>IndexPage merge button tooltip (correction selected)</comment></data>
   <data name="MergeDisabledCurrencyMismatchTooltip" xml:space="preserve"><value>The selected invoices must all use the same currency.</value><comment>IndexPage merge button tooltip (currency mismatch)</comment></data>
   <data name="MergeDisabledKindMismatchTooltip" xml:space="preserve"><value>The selected invoices must all have the same kind (invoice or credit note).</value><comment>IndexPage merge button tooltip (kind mismatch)</comment></data>
   <data name="MergeDisabledMinCountSelectedTooltip" xml:space="preserve"><value>Select at least two draft invoices to merge them (currently {0} selected).</value><comment>IndexPage merge button tooltip (1 selected)</comment></data>

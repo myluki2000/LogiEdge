@@ -631,8 +631,8 @@ public class InvoiceService(
     // --- Merge drafts ----------------------------------------------------------
 
     /// <summary>
-    /// Validates merge eligibility (>= 2 unique draft invoices with the same kind, buyer and
-    /// currency) and returns each source's document-level adjustments. AllDocumentAdjustmentsEqual
+    /// Validates merge eligibility (>= 2 unique draft invoices, no corrections, with the same
+    /// kind, buyer and currency) and returns each source's document-level adjustments. AllDocumentAdjustmentsEqual
     /// is true when every source carries the same multiset of (type, value, VAT rate, reason);
     /// in that case the UI can skip the conflict modal. Re-runs the full validation, so a draft
     /// edited or issued between selection and click is rejected here with a clear message.
@@ -963,7 +963,8 @@ public class InvoiceService(
 
     /// <summary>
     /// Loads the selected invoices in selection order (primary = first selected) and validates
-    /// merge eligibility: >= 2 unique ids, all exist, all drafts, same kind/buyer/currency.
+    /// merge eligibility: >= 2 unique ids, all exist, all drafts, no corrections, same
+    /// kind/buyer/currency.
     /// </summary>
     private async Task<List<Invoice>> LoadSourcesForMergeAsync(InvoicingDbContext db, IReadOnlyList<Guid> sourceInvoiceIds)
     {
@@ -994,6 +995,12 @@ public class InvoiceService(
 
         if (sources.Any(i => i.Status != InvoiceStatus.Draft))
             throw new InvalidOperationException("Only draft invoices can be merged.");
+
+        // Merge drops correction reference fields (CorrectionReason / PrecedingInvoiceIssueDate)
+        // and truncates the OriginalInvoiceNumber join silently (audit M3), which would make the
+        // merged correction un-issuable — corrections therefore cannot participate in merging.
+        if (sources.Any(i => i.Kind == InvoiceKind.Correction))
+            throw new InvalidOperationException("Invoice corrections cannot be merged.");
 
         if (sources.Select(i => i.Kind).Distinct().Count() > 1)
             throw new InvalidOperationException(

@@ -373,6 +373,52 @@ public class InvoiceMergeServiceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task MergeDrafts_CorrectionSource_Throws()
+    {
+        // Audit M3: merging drops CorrectionReason/PrecedingInvoiceIssueDate and silently
+        // truncates the OriginalInvoiceNumber join, so corrections cannot participate in merging.
+        InvoiceDto a = await CreateDraftAsync(
+            kind: InvoiceKind.Correction, lines: [Line("A-1")], originalInvoiceNumber: "RE-2026-0001");
+        InvoiceDto b = await CreateDraftAsync(
+            kind: InvoiceKind.Correction, lines: [Line("B-1")], originalInvoiceNumber: "RE-2026-0002");
+
+        InvalidOperationException exception =
+            await Assert.ThrowsAsync<InvalidOperationException>(() => invoices.MergeDraftsAsync([a.Id, b.Id]));
+        Assert.Contains("correction", exception.Message, StringComparison.OrdinalIgnoreCase);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => invoices.GetMergePreviewAsync([a.Id, b.Id]));
+    }
+
+    [Fact]
+    public async Task MergeDrafts_CorrectionMixedWithOtherKind_ThrowsCorrectionErrorNotKindMismatch()
+    {
+        InvoiceDto correction = await CreateDraftAsync(
+            kind: InvoiceKind.Correction, lines: [Line("C-1")], originalInvoiceNumber: "RE-2026-0001");
+        InvoiceDto invoice = await CreateDraftAsync(lines: [Line("I-1")]);
+
+        InvalidOperationException exception =
+            await Assert.ThrowsAsync<InvalidOperationException>(() => invoices.MergeDraftsAsync([correction.Id, invoice.Id]));
+        Assert.Contains("correction", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task MergeDrafts_InvoicesAndCreditNotes_StillMerge()
+    {
+        // Regression: the correction exclusion must not affect regular invoices or credit notes.
+        InvoiceDto a = await CreateDraftAsync(lines: [Line("A-1")]);
+        InvoiceDto b = await CreateDraftAsync(lines: [Line("B-1")]);
+        InvoiceDto mergedInvoices = await invoices.MergeDraftsAsync([a.Id, b.Id]);
+        Assert.Equal(InvoiceKind.Invoice, mergedInvoices.Kind);
+        Assert.Equal(["A-1", "B-1"], mergedInvoices.Lines.Select(l => l.Description));
+
+        InvoiceDto cnA = await CreateDraftAsync(kind: InvoiceKind.CreditNote, lines: [Line("CN-A")], originalInvoiceNumber: "RE-2026-0001");
+        InvoiceDto cnB = await CreateDraftAsync(kind: InvoiceKind.CreditNote, lines: [Line("CN-B")], originalInvoiceNumber: "RE-2026-0002");
+        InvoiceDto mergedCreditNotes = await invoices.MergeDraftsAsync([cnA.Id, cnB.Id]);
+        Assert.Equal(InvoiceKind.CreditNote, mergedCreditNotes.Kind);
+        Assert.Equal("RE-2026-0001; RE-2026-0002", mergedCreditNotes.OriginalInvoiceNumber);
+    }
+
+    [Fact]
     public async Task MergeDrafts_SingleIdOrDuplicateIds_ThrowsArgumentException()
     {
         InvoiceDto a = await CreateDraftAsync(lines: [Line("A-1")]);
