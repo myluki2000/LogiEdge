@@ -190,9 +190,14 @@ public static class InvoiceCalculator
             foreach (AdjustmentCalculationInput adjustment in line.Adjustments)
                 ValidateAdjustment(adjustment, $"line at position {line.Position}");
 
-            // Factur-X BR-E/AE/G/IC-09: exemption categories must carry a zero VAT rate, so the
-            // computed VAT amount is 0 regardless of adjustments (hard error, never silent).
-            if (line.VatCategory.RequiresExemptionReason() && line.VatRate != 0m)
+            // VAT rates are percentages and must lie in [0, 100] (BR-CO-04 sanity bound).
+            if (line.VatRate < 0m || line.VatRate > 100m)
+                throw new InvoiceCalculationException(
+                    $"Line at position {line.Position}: VAT rate {line.VatRate} is out of range; the rate must be between 0 and 100.");
+
+            // Factur-X BR-E/AE/G/IC-09 and EN 16931 BR-CO-04: zero-rated categories must carry a
+            // zero VAT rate, so the computed VAT amount is 0 regardless of adjustments (hard error, never silent).
+            if (line.VatCategory.RequiresZeroRate() && line.VatRate != 0m)
                 throw new InvoiceCalculationException(
                     $"Line at position {line.Position}: VAT category '{line.VatCategory.ToCode()}' requires VAT rate 0.");
         }

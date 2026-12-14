@@ -64,4 +64,9 @@ public static class VatCategoryExtensions
         VatCategory.IntraCommunity => true,
         _ => false,
     };
+
+    /// <summary>EN 16931 BR-CO-04 category/rate consistency: these categories must carry a VAT
+    /// rate of exactly 0 (the exemption categories per BR-E/AE/G/IC-09 plus the zero-rated Z).</summary>
+    public static bool RequiresZeroRate(this VatCategory category)
+        => category == VatCategory.Zero || category.RequiresExemptionReason();
 }

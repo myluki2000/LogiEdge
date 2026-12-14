@@ -28,7 +28,6 @@ public class ExemptionReasonTests
     }
 
     [Theory]
-    [InlineData(VatCategory.Zero)]
     [InlineData(VatCategory.Other)]
     public void NonExemptionCategory_WithNonZeroRate_IsFine(VatCategory category)
     {

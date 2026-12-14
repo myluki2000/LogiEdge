@@ -180,4 +180,75 @@ public class ValidationTests
 
         Assert.Contains("does not occur among the lines' rates", exception.Message);
     }
+
+    // EN 16931 BR-CO-04: VAT-category ↔ rate consistency and rate range.
+
+    [Fact]
+    public void Line_WithNegativeVatRate_Throws()
+    {
+        InvoiceCalculationInput input = CalculationTestHelpers.Invoice(
+            CalculationTestHelpers.Line(1, 1m, 100.00m, -19m));
+
+        InvoiceCalculationException exception = Assert.Throws<InvoiceCalculationException>(
+            () => InvoiceCalculator.Calculate(input));
+
+        Assert.Contains("position 1", exception.Message);
+        Assert.Contains("out of range", exception.Message);
+    }
+
+    [Theory]
+    [InlineData(100.01d)]
+    [InlineData(150d)]
+    public void Line_WithVatRateAboveHundred_Throws(double rate)
+    {
+        InvoiceCalculationInput input = CalculationTestHelpers.Invoice(
+            CalculationTestHelpers.Line(1, 1m, 100.00m, (decimal)rate));
+
+        InvoiceCalculationException exception = Assert.Throws<InvoiceCalculationException>(
+            () => InvoiceCalculator.Calculate(input));
+
+        Assert.Contains("position 1", exception.Message);
+        Assert.Contains("out of range", exception.Message);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(100)]
+    public void StandardCategory_WithBoundaryRates_IsValid(int rate)
+    {
+        InvoiceCalculationInput input = CalculationTestHelpers.Invoice(
+            CalculationTestHelpers.Line(1, 1m, 100.00m, rate));
+
+        InvoiceCalculationResult result = InvoiceCalculator.Calculate(input);
+
+        CalculationTestHelpers.AssertTotalsIdentity(result);
+    }
+
+    [Fact]
+    public void StandardCategory_WithZeroRate_IsValid()
+    {
+        // A 0% standard rate is a legitimate business case (e.g. zero-rated standard services).
+        InvoiceCalculationInput input = CalculationTestHelpers.Invoice(
+            CalculationTestHelpers.Line(1, 1m, 100.00m, 0m, VatCategory.Standard));
+
+        InvoiceCalculationResult result = InvoiceCalculator.Calculate(input);
+
+        VatCategoryResult category = Assert.Single(result.VatCategories);
+        Assert.Equal(VatCategory.Standard, category.Category);
+        Assert.Equal(0m, category.CalculatedVat);
+        CalculationTestHelpers.AssertTotalsIdentity(result);
+    }
+
+    [Fact]
+    public void ZeroCategory_WithNonZeroRate_Throws()
+    {
+        InvoiceCalculationInput input = CalculationTestHelpers.Invoice(
+            CalculationTestHelpers.Line(1, 1m, 100.00m, 19m, VatCategory.Zero));
+
+        InvoiceCalculationException exception = Assert.Throws<InvoiceCalculationException>(
+            () => InvoiceCalculator.Calculate(input));
+
+        Assert.Contains("position 1", exception.Message);
+        Assert.Contains("requires VAT rate 0", exception.Message);
+    }
 }
