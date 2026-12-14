@@ -132,13 +132,6 @@ namespace LogiEdge
             {
                 module.RegisterServices(builder);
             }
-
-            // auto mapper profiles - service modules only; no WebUI project contains an AutoMapper
-            // Profile class today, so this is behavior-equivalent to the previous all-modules scan.
-            builder.Services.AddAutoMapper(cfg =>
-            {
-                cfg.AddMaps(serviceModules.Select(x => x.Assembly).Distinct());
-            }, [typeof(Program).Assembly, ..serviceModules.Select(x => x.Assembly).Distinct()]);
             
             // build app
             var app = builder.Build();
