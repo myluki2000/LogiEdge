@@ -251,4 +251,62 @@ public class ValidationTests
         Assert.Contains("position 1", exception.Message);
         Assert.Contains("requires VAT rate 0", exception.Message);
     }
+
+    // Emission-precision guard (audit M7 / F-5): the writer emits quantity/price with 4 decimals
+    // and rates with 2, so finer inputs are rejected instead of silently breaking the emitted
+    // BilledQuantity × ChargeAmount = LineTotalAmount identities.
+
+    [Fact]
+    public void Line_WithQuantityOverFourDecimals_Throws()
+    {
+        InvoiceCalculationInput input = CalculationTestHelpers.Invoice(
+            CalculationTestHelpers.Line(1, 1.00001m, 10.00m, 19m));
+
+        InvoiceCalculationException exception = Assert.Throws<InvoiceCalculationException>(
+            () => InvoiceCalculator.Calculate(input));
+
+        Assert.Contains("position 1", exception.Message);
+        Assert.Contains("quantity", exception.Message);
+        Assert.Contains("4 decimal places", exception.Message);
+    }
+
+    [Fact]
+    public void Line_WithUnitPriceOverFourDecimals_Throws()
+    {
+        InvoiceCalculationInput input = CalculationTestHelpers.Invoice(
+            CalculationTestHelpers.Line(1, 1m, 10.00001m, 19m));
+
+        InvoiceCalculationException exception = Assert.Throws<InvoiceCalculationException>(
+            () => InvoiceCalculator.Calculate(input));
+
+        Assert.Contains("position 1", exception.Message);
+        Assert.Contains("net unit price", exception.Message);
+        Assert.Contains("4 decimal places", exception.Message);
+    }
+
+    [Fact]
+    public void Line_WithVatRateOverTwoDecimals_Throws()
+    {
+        InvoiceCalculationInput input = CalculationTestHelpers.Invoice(
+            CalculationTestHelpers.Line(1, 1m, 100.00m, 19.001m));
+
+        InvoiceCalculationException exception = Assert.Throws<InvoiceCalculationException>(
+            () => InvoiceCalculator.Calculate(input));
+
+        Assert.Contains("position 1", exception.Message);
+        Assert.Contains("VAT rate", exception.Message);
+        Assert.Contains("2 decimal places", exception.Message);
+    }
+
+    [Fact]
+    public void Line_WithBoundaryPrecision_IsValid()
+    {
+        // 4 dp quantity/price and 2 dp rate are the emission precisions themselves.
+        InvoiceCalculationInput input = CalculationTestHelpers.Invoice(
+            CalculationTestHelpers.Line(1, 1.1234m, 9.9999m, 19.99m));
+
+        InvoiceCalculationResult result = InvoiceCalculator.Calculate(input);
+
+        CalculationTestHelpers.AssertTotalsIdentity(result);
+    }
 }

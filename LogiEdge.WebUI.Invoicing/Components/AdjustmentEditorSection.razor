@@ -1,3 +1,4 @@
+@using System.Globalization
 @inject IStringLocalizer<InvoicingUi> L
 
 <div class="invoice-adjustment-section">
@@ -22,7 +23,9 @@
                     <div>
                         <label class="form-label small mb-0">@(adjustment.IsPercent ? L["PercentOption"] : L["AmountOption"])</label>
                         <div class="d-flex align-items-center gap-2">
-                            <InputNumber @bind-Value="adjustment.Value" Step="0.01" class="form-control form-control-sm invoice-adjustment-value-input" />
+                            <input type="number" step="0.01" class="form-control form-control-sm invoice-adjustment-value-input"
+                                   value="@adjustment.Value.ToString(CultureInfo.InvariantCulture)"
+                                   @oninput="e => OnNumericInput(e, value => adjustment.Value = value)" />
                             <span class="badge @(isCharge ? "text-bg-info" : "text-bg-secondary")">@InvoiceUiHelpers.AdjustmentTypeLabel(L, isCharge)</span>
                         </div>
                     </div>
@@ -34,7 +37,9 @@
                     {
                         <div>
                             <label class="form-label small mb-0">@L["VatRatePercentLabel"]</label>
-                            <InputNumber @bind-Value="adjustment.VatRateInput" Step="1" class="form-control form-control-sm invoice-adjustment-value-input" />
+                            <input type="number" step="1" class="form-control form-control-sm invoice-adjustment-value-input"
+                                   value="@adjustment.VatRateInput.ToString(CultureInfo.InvariantCulture)"
+                                   @oninput="e => OnNumericInput(e, value => adjustment.VatRateInput = value)" />
                         </div>
                     }
                     <button type="button" class="btn btn-sm btn-outline-danger invoice-adjustment-remove-btn" title="@L["RemoveAdjustmentButtonTooltip"]"
@@ -102,5 +107,14 @@
         Adjustments.Remove(adjustment);
         StateHasChanged();
         await OnChanged.InvokeAsync();
+    }
+
+    /// <summary>Per-keystroke commit for the numeric inputs (same mechanism as the invoice
+    /// editor's numeric fields): unparseable intermediate text simply does not commit; the model
+    /// setters clamp to the emission precision (audit M7).</summary>
+    private void OnNumericInput(ChangeEventArgs e, Action<decimal> assign)
+    {
+        if (InvoiceUiHelpers.TryParseNumericInput(e.Value, out decimal value))
+            assign(value);
     }
 }

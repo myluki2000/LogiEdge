@@ -4,6 +4,7 @@
 @using LogiEdge.Service.Invoicing.Services
 @using LogiEdge.WebUI.Shared.Components
 @using System.Text.RegularExpressions
+@using System.Globalization
 
 @inject InvoiceService InvoiceService
 @inject InvoiceIssuingService InvoiceIssuingService
@@ -184,14 +185,20 @@
                         </div>
                         <InputDate @bind-Value="line.PerformanceDate" class="form-control form-control-sm" title="@L["PerformanceDateInputTooltip"]" />
                         <InputText @bind-Value="line.Description" class="form-control form-control-sm" Placeholder="@L["ItemNamePlaceholder"]" title="@L["DescriptionFieldTooltip"]" />
-                        <InputNumber @bind-Value="line.Quantity" Step="0.001" class="form-control form-control-sm" title="@L["QuantityTooltip"]" />
+                        <input type="number" step="0.001" class="form-control form-control-sm" title="@L["QuantityTooltip"]"
+                               value="@line.Quantity.ToString(CultureInfo.InvariantCulture)"
+                               @oninput="e => OnLineNumericInput(e, value => line.Quantity = value)" />
                         <UnitSelect @bind-Value="line.UnitCode" Small />
-                        <InputNumber @bind-Value="line.NetUnitPrice" Step="0.01" class="form-control form-control-sm" title="@L["NetUnitPriceLabel"]" />
+                        <input type="number" step="0.01" class="form-control form-control-sm" title="@L["NetUnitPriceLabel"]"
+                               value="@line.NetUnitPrice.ToString(CultureInfo.InvariantCulture)"
+                               @oninput="e => OnLineNumericInput(e, value => line.NetUnitPrice = value)" />
                         <div class="invoice-line-vat">
                             <button type="button" class="btn btn-sm @VatQuickPickClass(19m, line.VatRate)" title="@L["SetVatRateStandardTooltip"]" @onclick="@(() => SetLineVatRate(line, 19m))">19</button>
                             <button type="button" class="btn btn-sm @VatQuickPickClass(7m, line.VatRate)" title="@L["SetVatRateReducedTooltip"]" @onclick="@(() => SetLineVatRate(line, 7m))">7</button>
                             <button type="button" class="btn btn-sm @VatQuickPickClass(0m, line.VatRate)" title="@L["SetVatRateZeroTooltip"]" @onclick="@(() => SetLineVatRate(line, 0m))">0</button>
-                            <InputNumber @bind-Value="line.VatRate" Step="1" class="form-control form-control-sm invoice-vat-rate-input" title="@L["VatRateInputTooltip"]" />
+                            <input type="number" step="1" class="form-control form-control-sm invoice-vat-rate-input" title="@L["VatRateInputTooltip"]"
+                                   value="@line.VatRate.ToString(CultureInfo.InvariantCulture)"
+                                   @oninput="e => OnLineNumericInput(e, value => line.VatRate = value)" />
                         </div>
                         <InputSelect TValue="VatCategory" Value="line.VatCategory" ValueExpression="() => line.VatCategory"
                                      ValueChanged="@(category => SetLineVatCategory(line, category))"
@@ -1046,8 +1053,17 @@
         if (string.IsNullOrWhiteSpace(raw))
             PrepaidAmount = 0m;
         else if (decimal.TryParse(raw, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out decimal value))
-            PrepaidAmount = value;
+            PrepaidAmount = InvoiceUiHelpers.RoundToPrecision(value, 2);
         DebounceSave();
+    }
+
+    /// <summary>Per-keystroke commit for the numeric line inputs (same mechanism as the prepaid
+    /// amount input): unparseable intermediate text simply does not commit; the model setters
+    /// clamp to the emission precision (audit M7).</summary>
+    private void OnLineNumericInput(ChangeEventArgs e, Action<decimal> assign)
+    {
+        if (InvoiceUiHelpers.TryParseNumericInput(e.Value, out decimal value))
+            assign(value);
     }
 
     /// <summary>Enqueues a debounced auto-save of the whole edit state. Duplicate enqueues are cheap: the queued

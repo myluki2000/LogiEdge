@@ -55,6 +55,7 @@ namespace LogiEdge.WebUI.Invoicing.Components
             }
         }
 
+        /// <summary>Clamped to 4 decimals on every keystroke (the emission precision; the engine rejects finer inputs).</summary>
         public decimal Quantity
         {
             get;
@@ -62,7 +63,7 @@ namespace LogiEdge.WebUI.Invoicing.Components
             {
                 if (field != value)
                 {
-                    field = value;
+                    field = InvoiceUiHelpers.RoundToPrecision(value, 4);
                     Changed?.Invoke();
                 }
             }
@@ -81,6 +82,7 @@ namespace LogiEdge.WebUI.Invoicing.Components
             }
         } = "H87";
 
+        /// <summary>Clamped to 4 decimals on every keystroke (the emission precision; the engine rejects finer inputs).</summary>
         public decimal NetUnitPrice
         {
             get;
@@ -88,12 +90,13 @@ namespace LogiEdge.WebUI.Invoicing.Components
             {
                 if (field != value)
                 {
-                    field = value;
+                    field = InvoiceUiHelpers.RoundToPrecision(value, 4);
                     Changed?.Invoke();
                 }
             }
         }
 
+        /// <summary>Clamped to 2 decimals on every keystroke (the emission precision; the engine rejects finer inputs).</summary>
         public decimal VatRate
         {
             get;
@@ -101,7 +104,7 @@ namespace LogiEdge.WebUI.Invoicing.Components
             {
                 if (field != value)
                 {
-                    field = value;
+                    field = InvoiceUiHelpers.RoundToPrecision(value, 2);
                     Changed?.Invoke();
                 }
             }
@@ -180,34 +183,38 @@ namespace LogiEdge.WebUI.Invoicing.Components
             }
         }
 
-        /// <summary>The single editable magnitude (bound to the value input); written to whichever of Amount/Percent is active.</summary>
+        /// <summary>The single editable magnitude (bound to the value input); written to whichever of
+        /// Amount/Percent is active. Money and percent both clamp to 2 decimals on every keystroke (the emission precision).</summary>
         public decimal Value
         {
             get => Amount ?? Percent ?? 0m;
             set
             {
+                decimal rounded = InvoiceUiHelpers.RoundToPrecision(value, 2);
                 decimal? current = IsPercent ? Percent : Amount;
-                if (current == value)
+                if (current == rounded)
                     return;
 
                 if (IsPercent)
-                    Percent = value;
+                    Percent = rounded;
                 else
-                    Amount = value;
+                    Amount = rounded;
 
                 Changed?.Invoke();
             }
         }
 
-        /// <summary>Binding facade for the VAT rate input (document-level absolute adjustments only).</summary>
+        /// <summary>Binding facade for the VAT rate input (document-level absolute adjustments only);
+        /// clamps to 2 decimals on every keystroke (the emission precision).</summary>
         public decimal VatRateInput
         {
             get => VatRate ?? 19m;
             set
             {
-                if (VatRate != value)
+                decimal rounded = InvoiceUiHelpers.RoundToPrecision(value, 2);
+                if (VatRate != rounded)
                 {
-                    VatRate = value;
+                    VatRate = rounded;
                     Changed?.Invoke();
                 }
             }
@@ -233,6 +240,26 @@ namespace LogiEdge.WebUI.Invoicing.Components
     public static class InvoiceUiHelpers
     {
         private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
+
+        /// <summary>Rounds an input to the ZUGFeRD emission precision (audit M7): 4 decimals for
+        /// quantity/unit price, 2 for money and rates — the calculation engine rejects finer inputs.</summary>
+        public static decimal RoundToPrecision(decimal value, int decimals) =>
+            Math.Round(value, decimals, MidpointRounding.AwayFromZero);
+
+        /// <summary>Parses the per-keystroke value of a numeric input (invariant culture, matching the
+        /// browser's normalized "." decimal separator). Unparseable intermediate text (empty, "-",
+        /// "1.") returns false so nothing commits.</summary>
+        public static bool TryParseNumericInput(object? raw, out decimal value)
+        {
+            string? text = raw?.ToString();
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                value = 0m;
+                return false;
+            }
+
+            return decimal.TryParse(text, NumberStyles.Number, Invariant, out value);
+        }
 
         /// <summary>Formats an amount with the UI culture (de-DE: 1.234,56 EUR); other cultures keep the invariant output.</summary>
         public static string FormatAmount(decimal? amount, string currency, CultureInfo uiCulture) =>

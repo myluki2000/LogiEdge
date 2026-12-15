@@ -96,4 +96,26 @@ public class FormattingTests
         Assert.DoesNotContain("-0.00", text);
         Assert.DoesNotContain("-0.0000", text);
     }
+
+    // Audit L9: the negative-zero guard must fire AFTER rounding — sub-cent negatives like -0.001
+    // at 2 decimals format to "-0.00" without it.
+    [Fact]
+    public void Format_Normalizes_SubCent_Negatives_To_Positive_Zero()
+    {
+        Assert.Equal("0.00", ZugferdXmlWriter.Format(-0.001m, 2));
+        Assert.Equal("0.00", ZugferdXmlWriter.Format(-0.004m, 2));
+        Assert.Equal("0.0000", ZugferdXmlWriter.Format(-0.00001m, 4));
+        Assert.Equal("0.00", ZugferdXmlWriter.Format(0m, 2));
+        Assert.Equal("-0.01", ZugferdXmlWriter.Format(-0.005m, 2)); // tie: half away from zero
+        Assert.Equal("0.01", ZugferdXmlWriter.Format(0.005m, 2));
+    }
+
+    [Fact]
+    public void Format_Keeps_Precision_Digits_And_Sign()
+    {
+        Assert.Equal("-1.50", ZugferdXmlWriter.Format(-1.5m, 2));
+        Assert.Equal("1.0050", ZugferdXmlWriter.Format(1.005m, 4));
+        Assert.Equal("-0.0001", ZugferdXmlWriter.Format(-0.0001m, 4));
+        Assert.Equal("1234.56", ZugferdXmlWriter.Format(1234.56m, 2));
+    }
 }

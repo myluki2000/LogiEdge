@@ -17,4 +17,8 @@
     <ProjectReference Include="..\LogiEdge.Shared\LogiEdge.Shared.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="LogiEdge.Test.Invoicing" />
+  </ItemGroup>
+
 </Project>

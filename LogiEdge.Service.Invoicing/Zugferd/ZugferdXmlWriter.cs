@@ -411,14 +411,15 @@ public static class ZugferdXmlWriter
 
     /// <summary>
     /// 4 decimals for unit prices/quantities, 2 for money/percentages; invariant culture and no
-    /// negative zero ("-0.00" is normalized to "0.00").
+    /// negative zero: values that round to zero (e.g. -0.001 at 2 decimals) emit "0.00".
     /// </summary>
-    private static string Format(decimal value, int decimals)
+    internal static string Format(decimal value, int decimals)
     {
-        if (value == 0m)
+        decimal rounded = Math.Round(value, decimals, MidpointRounding.AwayFromZero);
+        if (rounded == 0m)
             return "0." + new string('0', decimals);
 
-        return value.ToString($"F{decimals}", CultureInfo.InvariantCulture);
+        return rounded.ToString($"F{decimals}", CultureInfo.InvariantCulture);
     }
 
     private static byte[] Render(XDocument document)

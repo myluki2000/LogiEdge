@@ -172,6 +172,21 @@ public static class InvoiceCalculator
 
         foreach (LineCalculationInput line in input.Lines)
         {
+            // Emission-precision guard (audit M7): ZugferdXmlWriter.Format emits quantity/price with
+            // 4 decimals and money/rates with 2, so higher-precision inputs would round on emission
+            // and break the emitted BilledQuantity × ChargeAmount = LineTotalAmount identities.
+            if (line.Quantity != Math.Round(line.Quantity, 4))
+                throw new InvoiceCalculationException(
+                    $"Line at position {line.Position}: quantity {line.Quantity} has more than 4 decimal places.");
+
+            if (line.NetUnitPrice != Math.Round(line.NetUnitPrice, 4))
+                throw new InvoiceCalculationException(
+                    $"Line at position {line.Position}: net unit price {line.NetUnitPrice} has more than 4 decimal places.");
+
+            if (line.VatRate != Math.Round(line.VatRate, 2))
+                throw new InvoiceCalculationException(
+                    $"Line at position {line.Position}: VAT rate {line.VatRate} has more than 2 decimal places.");
+
             decimal baseAmount = MoneyMath.Round2(line.Quantity * line.NetUnitPrice);
 
             // Invoice: strictly positive base; credit note: strictly negative base; correction: any
