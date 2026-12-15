@@ -193,7 +193,8 @@ public static class ZugferdXmlWriter
         if (adjustment.Percent is not null)
             children.Add(new XElement(RamNs + "CalculationPercent", Format(Math.Abs(adjustment.Percent.Value), 2)));
         children.Add(new XElement(RamNs + "ActualAmount", Format(adjustment.ActualAmount, 2)));
-        children.Add(new XElement(RamNs + "Reason", adjustment.Reason));
+        if (!string.IsNullOrWhiteSpace(adjustment.Reason))
+            children.Add(new XElement(RamNs + "Reason", adjustment.Reason));
 
         return new XElement(RamNs + "SpecifiedTradeAllowanceCharge", children);
     }
@@ -345,7 +346,8 @@ public static class ZugferdXmlWriter
                     children.Add(new XElement(RamNs + "CalculationPercent", Format(Math.Abs(percent.Value), 2)));
                 children.Add(new XElement(RamNs + "BasisAmount", Format(part.BasisAmount, 2)));
                 children.Add(new XElement(RamNs + "ActualAmount", Format(part.ActualAmount, 2)));
-                children.Add(new XElement(RamNs + "Reason", allocation.Reason));
+                if (!string.IsNullOrWhiteSpace(allocation.Reason))
+                    children.Add(new XElement(RamNs + "Reason", allocation.Reason));
                 children.Add(new XElement(RamNs + "CategoryTradeTax",
                     new XElement(RamNs + "TypeCode", "VAT"),
                     new XElement(RamNs + "CategoryCode", part.Category.ToCode()),
