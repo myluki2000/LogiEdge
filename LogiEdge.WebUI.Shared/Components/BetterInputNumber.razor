@@ -1,0 +1,109 @@
+﻿@using System.Globalization
+@using Microsoft.JSInterop
+
+@implements IAsyncDisposable
+
+@inject IJSRuntime JS
+
+@code {
+    [Parameter]
+    public decimal Value { get; set; }
+    [Parameter]
+    public EventCallback<decimal> ValueChanged { get; set; }
+
+    [Parameter] 
+    public BindEvent BindEvent { get; set; } = BindEvent.OnChange;
+
+    [Parameter]
+    public int? Decimals { get; set; } = 2;
+
+    [Parameter]
+    public bool Invalid { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public Dictionary<string, object> AdditionalAttributes { get; set; } = [];
+
+    [Parameter] 
+    public string Class { get; set; } = string.Empty;
+
+
+    private IJSObjectReference? module;
+    private ElementReference inputRef;
+
+    private async Task OnInputHandler(ChangeEventArgs e)
+    {
+        if(BindEvent == BindEvent.OnInput)
+        {
+            await HandleInputs(e);
+        }
+    }
+
+    private async Task OnChangeHandler(ChangeEventArgs e)
+    {
+        if(BindEvent == BindEvent.OnChange)
+        {
+            await HandleInputs(e);
+        }
+    }
+
+    private async Task HandleInputs(ChangeEventArgs e)
+    {
+        if (decimal.TryParse(e.Value?.ToString(), System.Globalization.NumberStyles.Number, CultureInfo.InvariantCulture, out decimal newValue))
+        {
+            Invalid = false;
+
+            if (Decimals.HasValue)
+            {
+                decimal newValueRounded = Math.Round(newValue, Decimals.Value, MidpointRounding.AwayFromZero);
+                Value = newValueRounded;
+                await ValueChanged.InvokeAsync(Value);
+
+                if (newValueRounded != newValue)
+                {
+                    if (module is not null)
+                        await module.InvokeVoidAsync("setInputValue", inputRef, Value.ToString(CultureInfo.InvariantCulture));
+                }
+            }
+            else
+            {
+                Value = newValue;
+                await ValueChanged.InvokeAsync(Value);
+            }
+        }
+        else
+        {
+            Invalid = true;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await base.OnAfterRenderAsync(firstRender);
+
+        if (firstRender)
+        {
+            module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/LogiEdge.WebUI.Shared/Components/BetterInputNumber.razor.js");
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (module is not null)
+        {
+            try
+            {
+                await module.DisposeAsync();
+            }
+            catch (JSDisconnectedException) { }
+        }
+    }
+
+}
+
+<input class="@(Class) @(Invalid ? "is-invalid" : "")"
+       @ref="inputRef"
+       type="number"
+       value="@(Value.ToString(CultureInfo.InvariantCulture))"
+       @oninput="OnInputHandler"
+       @onchange="OnChangeHandler"
+       @attributes="AdditionalAttributes" />
