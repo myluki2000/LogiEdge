@@ -119,7 +119,7 @@
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">@L["PrepaidLabel", Invoice.Currency]</label>
-                    <input type="number" step="0.01" class="form-control" value="@_prepaidAmount" @oninput="OnPrepaidInput" />
+                    <BetterInputNumber BindEvent="BindEvent.OnInput" Value="PrepaidAmount" class="form-control" step="0.01" ValueChanged="e => { PrepaidAmount = e; DebounceSave(); }" />
                 </div>
             </div>
             <div class="row g-3">
@@ -185,20 +185,27 @@
                         </div>
                         <InputDate @bind-Value="line.PerformanceDate" class="form-control form-control-sm" title="@L["PerformanceDateInputTooltip"]" />
                         <InputText @bind-Value="line.Description" class="form-control form-control-sm" Placeholder="@L["ItemNamePlaceholder"]" title="@L["DescriptionFieldTooltip"]" />
-                        <input type="number" step="0.001" class="form-control form-control-sm" title="@L["QuantityTooltip"]"
-                               value="@line.Quantity.ToString(CultureInfo.InvariantCulture)"
-                               @oninput="e => OnLineNumericInput(e, value => line.Quantity = value)" />
+                        <BetterInputNumber @bind-Value="line.Quantity" 
+                                           BindEvent="BindEvent.OnInput" 
+                                           Class="form-control form-control-sm" 
+                                           title="@L["QuantityTooltip"]" />
                         <UnitSelect @bind-Value="line.UnitCode" Small />
-                        <input type="number" step="0.01" class="form-control form-control-sm" title="@L["NetUnitPriceLabel"]"
-                               value="@line.NetUnitPrice.ToString(CultureInfo.InvariantCulture)"
-                               @oninput="e => OnLineNumericInput(e, value => line.NetUnitPrice = value)" />
+                        <BetterInputNumber @bind-Value="line.NetUnitPrice" 
+                                           BindEvent="BindEvent.OnInput" 
+                                           Decimals="4"
+                                           step="0.01"
+                                           Class="form-control form-control-sm" 
+                                           title="@L["NetUnitPriceLabel"]" />
                         <div class="invoice-line-vat">
                             <button type="button" class="btn btn-sm @VatQuickPickClass(19m, line.VatRate)" title="@L["SetVatRateStandardTooltip"]" @onclick="@(() => SetLineVatRate(line, 19m))">19</button>
                             <button type="button" class="btn btn-sm @VatQuickPickClass(7m, line.VatRate)" title="@L["SetVatRateReducedTooltip"]" @onclick="@(() => SetLineVatRate(line, 7m))">7</button>
                             <button type="button" class="btn btn-sm @VatQuickPickClass(0m, line.VatRate)" title="@L["SetVatRateZeroTooltip"]" @onclick="@(() => SetLineVatRate(line, 0m))">0</button>
-                            <input type="number" step="1" class="form-control form-control-sm invoice-vat-rate-input" title="@L["VatRateInputTooltip"]"
-                                   value="@line.VatRate.ToString(CultureInfo.InvariantCulture)"
-                                   @oninput="e => OnLineNumericInput(e, value => line.VatRate = value)" />
+                            <BetterInputNumber @bind-Value="line.VatRate" 
+                                               BindEvent="BindEvent.OnInput" 
+                                               Decimals="2"
+                                               step="1"
+                                               Class="form-control form-control-sm" 
+                                               title="@L["VatRateInputTooltip"]" />
                         </div>
                         <InputSelect TValue="VatCategory" Value="line.VatCategory" ValueExpression="() => line.VatCategory"
                                      ValueChanged="@(category => SetLineVatCategory(line, category))"
@@ -517,16 +524,14 @@
     private string? _paymentTermsText;
     private string? _paymentMeansCode;
 
-    private decimal _prepaidAmount;
-
     private decimal PrepaidAmount
     {
-        get => _prepaidAmount;
+        get => field;
         set
         {
-            if (_prepaidAmount != value)
+            if (field != value)
             {
-                _prepaidAmount = value;
+                field = value;
                 RecomputeTotals();
             }
         }
@@ -624,7 +629,7 @@
         _notes = dto.Notes;
         _paymentTermsText = dto.PaymentTermsText;
         _paymentMeansCode = dto.PaymentMeansCode;
-        _prepaidAmount = dto.PrepaidAmount;
+        PrepaidAmount = dto.PrepaidAmount;
 
         _lines = dto.Lines
             .Select(line =>
@@ -738,7 +743,7 @@
             Id = Guid.NewGuid(), // arbitrary: the mapper never persists it
             Kind = Invoice.Kind,
             Currency = Invoice.Currency,
-            PrepaidAmount = _prepaidAmount,
+            PrepaidAmount = PrepaidAmount,
             BuyerName = string.IsNullOrWhiteSpace(_buyerName) ? " " : _buyerName,
             BuyerStreet = string.IsNullOrWhiteSpace(_buyerStreet) ? " " : _buyerStreet,
             BuyerZipCode = string.IsNullOrWhiteSpace(_buyerZipCode) ? " " : _buyerZipCode,
@@ -1045,27 +1050,6 @@
         DebounceSave();
     }
 
-    /// <summary>Per-keystroke handler for the prepaid amount input: commits valid entries to state (empty clears to 0,
-    /// mirroring the former InputNumber commit semantics) and enqueues an auto-save.</summary>
-    private void OnPrepaidInput(ChangeEventArgs e)
-    {
-        string? raw = e.Value?.ToString();
-        if (string.IsNullOrWhiteSpace(raw))
-            PrepaidAmount = 0m;
-        else if (decimal.TryParse(raw, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out decimal value))
-            PrepaidAmount = InvoiceUiHelpers.RoundToPrecision(value, 2);
-        DebounceSave();
-    }
-
-    /// <summary>Per-keystroke commit for the numeric line inputs (same mechanism as the prepaid
-    /// amount input): unparseable intermediate text simply does not commit; the model setters
-    /// clamp to the emission precision (audit M7).</summary>
-    private void OnLineNumericInput(ChangeEventArgs e, Action<decimal> assign)
-    {
-        if (InvoiceUiHelpers.TryParseNumericInput(e.Value, out decimal value))
-            assign(value);
-    }
-
     /// <summary>Enqueues a debounced auto-save of the whole edit state. Duplicate enqueues are cheap: the queued
     /// action only writes when the state version has advanced past the last successful persist.</summary>
     private void DebounceSave()
@@ -1147,7 +1131,7 @@
         Notes = NullIfEmpty(_notes),
         PaymentTermsText = NullIfEmpty(_paymentTermsText),
         PaymentMeansCode = NullIfEmpty(_paymentMeansCode),
-        PrepaidAmount = _prepaidAmount,
+        PrepaidAmount = PrepaidAmount,
         Lines = _lines
             .Select(line => new InvoiceLineUpdateDto
             {

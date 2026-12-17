@@ -15,6 +15,12 @@
     public BindEvent BindEvent { get; set; } = BindEvent.OnChange;
 
     [Parameter]
+    public EventCallback<ChangeEventArgs> OnInput { get; set; }
+
+    [Parameter]
+    public EventCallback<ChangeEventArgs> OnChange { get; set; }
+
+    [Parameter]
     public int? Decimals { get; set; } = 2;
 
     [Parameter]
@@ -36,6 +42,8 @@
         {
             await HandleInputs(e);
         }
+
+        await OnInput.InvokeAsync(e);
     }
 
     private async Task OnChangeHandler(ChangeEventArgs e)
@@ -44,6 +52,8 @@
         {
             await HandleInputs(e);
         }
+
+        await OnChange.InvokeAsync(e);
     }
 
     private async Task HandleInputs(ChangeEventArgs e)
