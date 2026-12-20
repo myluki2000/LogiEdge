@@ -317,8 +317,9 @@ else
 
                 <InputText class="form-control inv-title-input"
                            placeholder="@L["UntitledInvoicePlaceholder"]"
-                           @bind-Value="_invoice.Title"
-                           @oninput="e => _debouncer.Debounce(async Task () => { _invoice!.Title = e.Value?.ToString() ?? string.Empty; await SaveTitleAsync(); })" />
+                           Value="@_invoice.Title"
+                           ValueExpression="() => _invoice.Title"
+                           @oninput="e => { _invoice.Title = e.Value?.ToString() ?? string.Empty; _debouncer.Debounce(async () => { await SaveTitleAsync(); }); }" />
 
                 <div class="d-flex align-items-center gap-2 flex-wrap inv-actions">
                     <DebouncerComponent @ref="_debouncer" DelayMilliseconds="500" class="inv-save-status" />
