@@ -93,8 +93,7 @@
                     </div>
                 </div>
             }
-            @* VAT exemption reasons (BT-120): one input per used line category E/AE/G/K —
-               the writer emits each reason on that category's VAT breakdown element. *@
+            @* VAT exemption reasons (BT-120): one input per used line category E/AE/G/K *@
             @if (_lines.Any(line => line.VatCategory.RequiresExemptionReason()))
             {
                 <div class="row g-3">
@@ -134,52 +133,20 @@
     </div>
 
     <!-- Lines -->
-    <div class="card mb-4 invoice-lines-card">
-        <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
-            <span>@L["LinesCardHeader"]</span>
-            <div class="d-flex gap-2">
-                <HxButton Color="ThemeColor.Secondary" Text="@L["AddLineButton"]" OnClick="AddLine" />
-                <HxButton Color="ThemeColor.Primary" Text="@L["AddFromBlocksButton"]" OnClick="@(() => _positionBlocksModal.ShowAsync())" />
-            </div>
-        </div>
-        <div class="card-body"
-             ondragover="event.preventDefault();"
-             ondrop="event.preventDefault();"
-             ondragstart="if (event.target.classList.contains('invoice-line-drag')) event.dataTransfer.setData('text/plain', '');">
-            @if (_lines.Count == 0)
-            {
-                <p class="text-muted mb-0">@L["NoLinesEmptyState"]</p>
-            }
-            @if (_lines.Count > 0)
-            {
-                <div class="invoice-line-row invoice-line-head">
-                    <span></span>
-                    <span>@L["PosColumnHeader"]</span>
-                    <span>@L["PerformanceDateColumnHeader"]</span>
-                    <span>@L["DescriptionColumnHeader"]</span>
-                    <span>@L["QtyColumnHeader"]</span>
-                    <span>@L["UnitLabel"]</span>
-                    <span>@L["NetPriceColumnHeader"]</span>
-                    <span>@L["VatPercentColumnHeader"]</span>
-                    <span>@L["CategoryLabel"]</span>
-                    <span class="text-end">@L["NetAmountColumnHeader"]</span>
-                    <span></span>
-                </div>
-            }
-            <InvoiceLinesBand Lines="_lines"
-                              Currency="@Invoice.Currency"
-                              CalculationResult="_calculationResult"
-                              ErrorLinePosition="_errorLinePosition"
-                              CalculationError="_calculationError"
-                              OnEditDescription="OpenDetailModalAsync"
-                              OnEditAdjustments="OpenLineAdjustmentsAsync"
-                              OnRemoveLine="RemoveLine"
-                              OnDuplicateLine="DuplicateLine"
-                              OnRemoveLineAdjustment="@((args) => RemoveLineAdjustment(args.Line, args.Adjustment))"
-                              OnLinesReordered="@(() => { RecomputeTotals(); StateHasChanged(); })"
-                              OnDragEnd="@(() => DebounceSave())" />
-        </div>
-    </div>
+    <InvoiceLinesBand Lines="_lines"
+                      Currency="@Invoice.Currency"
+                      CalculationResult="@_calculationResult"
+                      ErrorLinePosition="@_errorLinePosition"
+                      CalculationError="@_calculationError"
+                      OnEditDescription="OpenDetailModalAsync"
+                      OnEditAdjustments="OpenLineAdjustmentsAsync"
+                      OnRemoveLine="RemoveLine"
+                      OnDuplicateLine="DuplicateLine"
+                      OnRemoveLineAdjustment="@((args) => RemoveLineAdjustment(args.Line, args.Adjustment))"
+                      OnLinesReordered="@(() => { RecomputeTotals(); StateHasChanged(); })"
+                      OnDragEnd="DebounceSave"
+                      OnAddLine="AddLine"
+                      OnAddFromBlocks="@(() => _positionBlocksModal.ShowAsync())" />
 
     <!-- Document-level adjustments -->
     <div class="card mb-4 invoice-doc-adjustments-card">

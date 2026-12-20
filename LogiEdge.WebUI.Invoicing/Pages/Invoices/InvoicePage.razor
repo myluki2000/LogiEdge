@@ -250,7 +250,7 @@
         }
     }
 
-    /// <summary>Creates a correction draft (384) as the full mirror of this issued invoice and opens it. No confirm dialog: non-destructive — the source stays valid and the draft is deletable.</summary>
+    /// <summary>Creates a correction draft (384) as the full mirror of this issued invoice and opens it.</summary>
     private async Task CreateCorrectionAsync()
     {
         if (_invoice is null || _creatingCorrection)
@@ -330,9 +330,6 @@ else
                     }
                     else if (_invoice.Status == InvoiceStatus.Issued)
                     {
-                        // Merged Correct/Void action: cancelling an issued invoice IS a correction
-                        // (384 full-mirror Storno) - the spec has no separate void concept, and the
-                        // old Void button only flipped a local status without a legal document.
                         <HxButton Color="ThemeColor.Danger" Text="@L["CorrectVoidButton"]" Enabled="@(!_creatingCorrection)" OnClick="CreateCorrectionAsync" />
                     }
                 </div>
@@ -382,9 +379,6 @@ else
                     <InvoiceEditorComponent @ref="_editor" Invoice="_invoice" Debouncer="_debouncer" OnEdited="OnEdited" OnIssued="OnIssued" />
                 </div>
                 <div class="@(_selectedTab == "preview" ? "" : "d-none")">
-                    @* Error needs the explicit @: Razor binds a *string* component parameter from a bare
-                       attribute value as a literal string, not as an expression (non-string parameters are
-                       parsed as expressions) — "Error='_previewError'" would pass the field name. *@
                     <InvoicePreviewComponent Preview="@_preview" Loading="@_previewLoading" Error="@_previewError" Stale="@_previewStale"
                                              OnGenerateRequested="GeneratePreviewAsync" OnBackToEditorRequested="@(() => SelectTab("editor"))" />
                 </div>
