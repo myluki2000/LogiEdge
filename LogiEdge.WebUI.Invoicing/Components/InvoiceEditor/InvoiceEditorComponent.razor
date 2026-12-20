@@ -101,7 +101,7 @@
                                  .Where(c => c.RequiresExemptionReason()).Distinct().Order())
                     {
                         <div class="col-12">
-                            <label class="form-label">@L["ExemptionReasonLabel"] — @ExemptionCategoryLabel(category)</label>
+                            <label class="form-label">@L["ExemptionReasonLabel"] — @category.ExemptionCategoryLabel(L)</label>
                             <input type="text" class="form-control" maxlength="100" placeholder="@L["ExemptionReasonPlaceholder"]"
                                    value="@_exemptionReasons.GetValueOrDefault(category)" @oninput="e => { _exemptionReasons[category] = e.Value?.ToString(); DebounceSave(); }"
                                    title="@L["ExemptionReasonTooltip"]" />
@@ -603,15 +603,6 @@
         DebounceSave(); // structural change: no property of the new model fired yet
         StateHasChanged(); // invoked from the band: re-render the editor so the band sees the new list
     }
-
-    private string ExemptionCategoryLabel(VatCategory category) => category switch
-    {
-        VatCategory.Exempt => L["VatCategoryExemptLabel"],
-        VatCategory.ReverseCharge => L["VatCategoryReverseChargeLabel"],
-        VatCategory.Export => L["VatCategoryExportLabel"],
-        VatCategory.IntraCommunity => L["VatCategoryIntraCommunityLabel"],
-        _ => category.ToCode(),
-    };
 
     // --- Line detail modal (pencil) ----------------------------------------------
 
