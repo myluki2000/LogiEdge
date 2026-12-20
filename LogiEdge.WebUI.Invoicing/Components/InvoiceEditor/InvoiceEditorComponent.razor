@@ -13,71 +13,73 @@
 @inject ICultureStateProvider CultureState
 
 <div class="invoice-editor">
-    @if (_feedbackSuccess is not null)
-    {
-        <HxAlert Color="ThemeColor.Success">@_feedbackSuccess</HxAlert>
-    }
+@if (_feedbackSuccess is not null)
+{
+    <HxAlert Color="ThemeColor.Success">@_feedbackSuccess</HxAlert>
+}
 
-    <!-- Buyer -->
-    <div class="card mb-4">
-        <div class="card-header">@L["BuyerLabel"]</div>
-        <div class="card-body">
-            <div class="row g-3">
-                <div class="col-md-6">
-                    <label class="form-label">@L["BuyerNameFieldLabel"]</label>
-                    <input type="text" class="form-control" placeholder="@L["BuyerNamePlaceholderEditor"]" value="@_buyerName" @oninput="e => { _buyerName = e.Value?.ToString() ?? string.Empty; DebounceSave(); }" />
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label">@L["StreetLabel"]</label>
-                    <input type="text" class="form-control" placeholder="@L["StreetPlaceholderEditor"]" value="@_buyerStreet" @oninput="e => { _buyerStreet = e.Value?.ToString() ?? string.Empty; DebounceSave(); }" />
-                </div>
-                <div class="col-md-2">
-                    <label class="form-label">@L["HouseNumberLabel"]</label>
-                    <input type="text" class="form-control" placeholder="@L["HouseNumberPlaceholder"]" value="@_buyerHouseNumber" @oninput="e => { _buyerHouseNumber = e.Value?.ToString(); DebounceSave(); }" />
-                </div>
-                <div class="col-md-2">
-                    <label class="form-label">@L["ZipCodeLabel"]</label>
-                    <input type="text" class="form-control" placeholder="@L["ZipPlaceholderEditor"]" value="@_buyerZipCode" @oninput="e => { _buyerZipCode = e.Value?.ToString() ?? string.Empty; DebounceSave(); }" />
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label">@L["CityLabel"]</label>
-                    <input type="text" class="form-control" placeholder="@L["CityPlaceholderEditor"]" value="@_buyerCity" @oninput="e => { _buyerCity = e.Value?.ToString() ?? string.Empty; DebounceSave(); }" />
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">@L["CountryIsoLabel"]</label>
-                    <select class="form-select" value="@_buyerCountryCode" @onchange='e => { _buyerCountryCode = e.Value?.ToString() ?? "DE"; DebounceSave(); }'>
-                        @foreach ((string isoCode, string name) in InvoiceUiHelpers.CountryOptionsForCulture(_buyerCountryCode, CultureState.CurrentUICulture, L))
-                        {
-                            <option value="@isoCode">@L["NameCodeOptionFormat", name, isoCode]</option>
-                        }
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">@L["VatIdLabel"]</label>
-                    <input type="text" class="form-control" placeholder="@L["VatIdPlaceholder"]" value="@_buyerVatId" @oninput="e => { _buyerVatId = e.Value?.ToString(); DebounceSave(); }" />
-                </div>
+<!-- Buyer -->
+<div class="card mb-4">
+    <div class="card-header">@L["BuyerLabel"]</div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label">@L["BuyerNameFieldLabel"]</label>
+                <input type="text" class="form-control" placeholder="@L["BuyerNamePlaceholderEditor"]" value="@_header.BuyerName" @oninput="e => { _header.BuyerName = e.Value?.ToString() ?? string.Empty; DebounceSave(); }"/>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">@L["StreetLabel"]</label>
+                <input type="text" class="form-control" placeholder="@L["StreetPlaceholderEditor"]" value="@_header.BuyerStreet" @oninput="e => { _header.BuyerStreet = e.Value?.ToString() ?? string.Empty; DebounceSave(); }"/>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">@L["HouseNumberLabel"]</label>
+                <input type="text" class="form-control" placeholder="@L["HouseNumberPlaceholder"]" value="@_header.BuyerHouseNumber" @oninput="e => { _header.BuyerHouseNumber = e.Value?.ToString(); DebounceSave(); }"/>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">@L["ZipCodeLabel"]</label>
+                <input type="text" class="form-control" placeholder="@L["ZipPlaceholderEditor"]" value="@_header.BuyerZipCode" @oninput="e => { _header.BuyerZipCode = e.Value?.ToString() ?? string.Empty; DebounceSave(); }"/>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">@L["CityLabel"]</label>
+                <input type="text" class="form-control" placeholder="@L["CityPlaceholderEditor"]" value="@_header.BuyerCity" @oninput="e => { _header.BuyerCity = e.Value?.ToString() ?? string.Empty; DebounceSave(); }"/>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">@L["CountryIsoLabel"]</label>
+                <select class="form-select" value="@_header.BuyerCountryCode" @onchange='e => { _header.BuyerCountryCode = e.Value?.ToString() ?? "DE"; DebounceSave(); }'>
+                    @foreach ((string isoCode, string name) in InvoiceUiHelpers.CountryOptionsForCulture(_header.BuyerCountryCode, CultureState.CurrentUICulture, L))
+                    {
+                        <option value="@isoCode">@L["NameCodeOptionFormat", name, isoCode]</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">@L["VatIdLabel"]</label>
+                <input type="text" class="form-control" placeholder="@L["VatIdPlaceholder"]" value="@_header.BuyerVatId" @oninput="e => { _header.BuyerVatId = e.Value?.ToString(); DebounceSave(); }"/>
             </div>
         </div>
     </div>
+</div>
 
-    <!-- Terms & notes -->
-    <div class="card mb-4">
-        <div class="card-header">@L["TermsNotesCardHeader"]</div>
-        <div class="card-body">
-            <div class="row g-3">
-                <div class="col-md-4">
-                    <label class="form-label">@L["OrderReferenceLabel"]</label>
-                    <input type="text" class="form-control" placeholder="@L["OrderReferencePlaceholder"]" value="@_orderReference" @oninput="e => { _orderReference = e.Value?.ToString(); DebounceSave(); }" />
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label">@L["PerformanceDateLabel"]</label>
-                    <BetterInputDate Value="_performanceDate" BindEvent="BindEvent.OnInput" class="form-control" ValueChanged="DebounceSave" />
+<!-- Terms & notes -->
+<div class="card mb-4">
+    <div class="card-header">@L["TermsNotesCardHeader"]</div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">@L["OrderReferenceLabel"]</label>
+                <input type="text" class="form-control" placeholder="@L["OrderReferencePlaceholder"]" value="@_header.OrderReference" @oninput="e => { _header.OrderReference = e.Value?.ToString(); DebounceSave(); }"/>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">@L["PerformanceDateLabel"]</label>
+                <BetterInputDate Value="_header.PerformanceDate"
+                                 BindEvent="BindEvent.OnInput" class="form-control"
+                                 ValueChanged="e => { _header.PerformanceDate = e; DebounceSave(); }" />
                 </div>
                 @if (Invoice.Kind != InvoiceKind.Invoice)
                 {
                     <div class="col-md-4">
                         <label class="form-label">@L["OriginalInvoiceNumberLabel"]</label>
-                        <input type="text" class="form-control" placeholder="@L["OriginalInvoiceNumberPlaceholder"]" value="@_originalInvoiceNumber" @oninput="e => { _originalInvoiceNumber = e.Value?.ToString(); DebounceSave(); }" />
+                        <input type="text" class="form-control" placeholder="@L["OriginalInvoiceNumberPlaceholder"]" value="@_header.OriginalInvoiceNumber" @oninput="e => { _header.OriginalInvoiceNumber = e.Value?.ToString(); DebounceSave(); }" />
                     </div>
                 }
             </div>
@@ -86,11 +88,14 @@
                 <div class="row g-3">
                     <div class="col-md-4">
                         <label class="form-label">@L["PrecedingInvoiceIssueDateLabel"]</label>
-                        <BetterInputDate Value="_precedingInvoiceIssueDate" BindEvent="BindEvent.OnInput" ValueChanged="DebounceSave" class="form-control"></BetterInputDate>
+                        <BetterInputDate Value="_header.PrecedingInvoiceIssueDate" 
+                                         BindEvent="BindEvent.OnInput" 
+                                         ValueChanged="e => { _header.PrecedingInvoiceIssueDate = e; DebounceSave(); }" 
+                                         class="form-control" />
                     </div>
                     <div class="col-12">
                         <label class="form-label">@L["CorrectionReasonLabel"]</label>
-                        <textarea rows="2" class="form-control" maxlength="500" placeholder="@L["CorrectionReasonPlaceholder"]" value="@_correctionReason" @oninput="e => { _correctionReason = e.Value?.ToString(); DebounceSave(); }"></textarea>
+                        <textarea rows="2" class="form-control" maxlength="500" placeholder="@L["CorrectionReasonPlaceholder"]" value="@_header.CorrectionReason" @oninput="e => { _header.CorrectionReason = e.Value?.ToString(); DebounceSave(); }"></textarea>
                     </div>
                 </div>
             }
@@ -104,7 +109,7 @@
                         <div class="col-12">
                             <label class="form-label">@L["ExemptionReasonLabel"] — @category.ExemptionCategoryLabel(L)</label>
                             <input type="text" class="form-control" maxlength="100" placeholder="@L["ExemptionReasonPlaceholder"]"
-                                   value="@_exemptionReasons.GetValueOrDefault(category)" @oninput="e => { _exemptionReasons[category] = e.Value?.ToString(); DebounceSave(); }"
+                                   value="@_header.ExemptionReasons.GetValueOrDefault(category)" @oninput="e => { _header.ExemptionReasons[category] = e.Value?.ToString(); DebounceSave(); }"
                                    title="@L["ExemptionReasonTooltip"]" />
                         </div>
                     }
@@ -113,21 +118,21 @@
             <div class="row g-3">
                 <div class="col-md-4">
                     <label class="form-label">@L["PaymentMeansLabel"]</label>
-                    <PaymentMeansSelect @bind-Value="_paymentMeansCode" @onchange="@(() => DebounceSave())" />
+                    <PaymentMeansSelect @bind-Value="_header.PaymentMeansCode" @onchange="@(() => DebounceSave())" />
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">@L["PrepaidLabel", Invoice.Currency]</label>
-                    <BetterInputNumber BindEvent="BindEvent.OnInput" Value="PrepaidAmount" class="form-control" step="0.01" ValueChanged="e => { PrepaidAmount = e; DebounceSave(); }" />
+                    <BetterInputNumber BindEvent="BindEvent.OnInput" Value="_header.PrepaidAmount" class="form-control" step="0.01" ValueChanged="e => { _header.PrepaidAmount = e; RecomputeTotals(); DebounceSave(); }" />
                 </div>
             </div>
             <div class="row g-3">
                 <div class="col-12">
                     <label class="form-label">@L["PaymentTermsLabel"]</label>
-                    <input type="text" class="form-control" placeholder="@L["PaymentTermsPlaceholder"]" value="@_paymentTermsText" @oninput="e => { _paymentTermsText = e.Value?.ToString(); DebounceSave(); }" />
+                    <input type="text" class="form-control" placeholder="@L["PaymentTermsPlaceholder"]" value="@_header.PaymentTermsText" @oninput="e => { _header.PaymentTermsText = e.Value?.ToString(); DebounceSave(); }" />
                 </div>
                 <div class="col-12">
                     <label class="form-label">@L["NotesLabel"]</label>
-                    <textarea rows="2" class="form-control" placeholder="@L["NotesPlaceholder"]" value="@_notes" @oninput="e => { _notes = e.Value?.ToString(); DebounceSave(); }"></textarea>
+                    <textarea rows="2" class="form-control" placeholder="@L["NotesPlaceholder"]" value="@_header.Notes" @oninput="e => { _header.Notes = e.Value?.ToString(); DebounceSave(); }"></textarea>
                 </div>
             </div>
         </div>
@@ -278,39 +283,9 @@
     private int _stateVersion;
     private int _lastPersistedVersion = -1;
 
-    // Buyer snapshot.
-    private string _buyerName = string.Empty;
-    private string _buyerStreet = string.Empty;
-    private string? _buyerHouseNumber;
-    private string _buyerZipCode = string.Empty;
-    private string _buyerCity = string.Empty;
-    private string _buyerCountryCode = "DE";
-    private string? _buyerVatId;
-
-    // Terms & notes.
-    private string? _orderReference;
-    private string? _originalInvoiceNumber;
-    private DateOnly? _precedingInvoiceIssueDate;
-    private string? _correctionReason;
-    /// <summary>Free-text VAT exemption reasons (BT-120), one entry per used category E/AE/G/K.</summary>
-    private Dictionary<VatCategory, string?> _exemptionReasons = [];
-    private DateOnly? _performanceDate;
-    private string? _notes;
-    private string? _paymentTermsText;
-    private string? _paymentMeansCode;
-
-    private decimal PrepaidAmount
-    {
-        get => field;
-        set
-        {
-            if (field != value)
-            {
-                field = value;
-                RecomputeTotals();
-            }
-        }
-    }
+    // Invoice header data (buyer, terms & notes, payment): DTO mapping and persistence mapping live in
+    // the model; the editor binds to it and enqueues auto-saves from its event handlers.
+    private InvoiceHeaderEditModel _header = new();
 
     // Lines & adjustments (local edit state).
     private List<InvoiceLineEditModel> _lines = [];
@@ -369,24 +344,7 @@
 
     private void InitializeFrom(InvoiceDto dto)
     {
-        _buyerName = dto.BuyerName;
-        _buyerStreet = dto.BuyerStreet;
-        _buyerHouseNumber = dto.BuyerHouseNumber;
-        _buyerZipCode = dto.BuyerZipCode;
-        _buyerCity = dto.BuyerCity;
-        _buyerCountryCode = dto.BuyerCountryCode;
-        _buyerVatId = dto.BuyerVatId;
-
-        _orderReference = dto.OrderReference;
-        _originalInvoiceNumber = dto.OriginalInvoiceNumber;
-        _precedingInvoiceIssueDate = dto.PrecedingInvoiceIssueDate;
-        _correctionReason = dto.CorrectionReason;
-        _exemptionReasons = dto.ExemptionReasons.ToDictionary(e => e.VatCategory, e => e.Reason);
-        _performanceDate = dto.PerformanceDate;
-        _notes = dto.Notes;
-        _paymentTermsText = dto.PaymentTermsText;
-        _paymentMeansCode = dto.PaymentMeansCode;
-        PrepaidAmount = dto.PrepaidAmount;
+        _header = InvoiceHeaderEditModel.FromDto(dto);
 
         _lines = dto.Lines
             .Select(line =>
@@ -476,7 +434,8 @@
 
         try
         {
-            _calculationResult = InvoiceCalculator.Calculate(InvoiceCalculationMapper.ToCalculationInput(BuildInvoiceDto()));
+            _calculationResult = InvoiceCalculator.Calculate(
+                InvoiceCalculationMapper.ToCalculationInput(_header.ToInvoiceDto(_lines, _documentAdjustments, Invoice.Kind, Invoice.Currency)));
             _calculationError = null;
             _errorLinePosition = null;
         }
@@ -489,62 +448,6 @@
                 ? int.Parse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)
                 : null;
         }
-    }
-
-    /// <summary>Snapshot of the current editor state as a DTO for the live-totals calculation.
-    /// Address placeholders satisfy the DTO's required properties, which the calculation never reads.</summary>
-    private InvoiceDto BuildInvoiceDto()
-    {
-        return new InvoiceDto
-        {
-            Id = Guid.NewGuid(), // arbitrary: the mapper never persists it
-            Kind = Invoice.Kind,
-            Currency = Invoice.Currency,
-            PrepaidAmount = PrepaidAmount,
-            BuyerName = string.IsNullOrWhiteSpace(_buyerName) ? " " : _buyerName,
-            BuyerStreet = string.IsNullOrWhiteSpace(_buyerStreet) ? " " : _buyerStreet,
-            BuyerZipCode = string.IsNullOrWhiteSpace(_buyerZipCode) ? " " : _buyerZipCode,
-            BuyerCity = string.IsNullOrWhiteSpace(_buyerCity) ? " " : _buyerCity,
-            BuyerCountryCode = string.IsNullOrWhiteSpace(_buyerCountryCode) ? " " : _buyerCountryCode,
-            SellerName = " ",
-            SellerStreet = " ",
-            SellerZipCode = " ",
-            SellerCity = " ",
-            SellerCountryCode = " ",
-            Lines = _lines
-                .Select((line, index) => new InvoiceLineDto
-                {
-                    Id = line.Key,
-                    Position = index + 1,
-                    Description = line.Description,
-                    Detail = line.Detail,
-                    Quantity = line.Quantity,
-                    UnitCode = line.UnitCode,
-                    NetUnitPrice = line.NetUnitPrice,
-                    VatRate = line.VatRate,
-                    VatCategory = line.VatCategory,
-                })
-                .ToList(),
-            // Flat DTO shape: line adjustments carry their LineId, document adjustments leave it null.
-            Adjustments = _lines
-                .SelectMany(line => line.Adjustments
-                    .Select(adjustment => new InvoiceAdjustmentDto
-                    {
-                        LineId = line.Key,
-                        Amount = adjustment.Amount,
-                        Percent = adjustment.Percent,
-                        Reason = adjustment.Reason,
-                    }))
-                .Concat(_documentAdjustments
-                    .Select(adjustment => new InvoiceAdjustmentDto
-                    {
-                        Amount = adjustment.Amount,
-                        Percent = adjustment.Percent,
-                        Reason = adjustment.Reason,
-                        VatRate = adjustment.VatRate,
-                    }))
-                .ToList(),
-        };
     }
 
     // --- Lines -----------------------------------------------------------------
@@ -729,52 +632,44 @@
         _savedLineKeys = [.. dto.Lines.Select(line => line.Id)];
     }
 
-    private UpdateInvoiceRequest BuildUpdateRequest() => new()
+    private UpdateInvoiceRequest BuildUpdateRequest()
     {
-        BuyerName = _buyerName.Trim(),
-        BuyerStreet = _buyerStreet.Trim(),
-        BuyerHouseNumber = _buyerHouseNumber.NullIfEmpty(),
-        BuyerZipCode = _buyerZipCode.Trim(),
-        BuyerCity = _buyerCity.Trim(),
-        BuyerCountryCode = _buyerCountryCode.Trim(),
-        BuyerVatId = _buyerVatId.NullIfEmpty(),
-        OrderReference = _orderReference.NullIfEmpty(),
-        OriginalInvoiceNumber = Invoice.Kind != InvoiceKind.Invoice ? _originalInvoiceNumber.NullIfEmpty() : null,
-        PrecedingInvoiceIssueDate = Invoice.Kind == InvoiceKind.Correction ? _precedingInvoiceIssueDate : null,
-        CorrectionReason = Invoice.Kind == InvoiceKind.Correction ? _correctionReason.NullIfEmpty() : null,
-        ExemptionReasons = [.. _exemptionReasons
-            .Where(e => !string.IsNullOrWhiteSpace(e.Value))
-            .Select(e => new InvoiceExemptionReasonValueDto { VatCategory = e.Key, Reason = e.Value!.Trim() })],
-        PerformanceDate = _performanceDate,
-        Notes = _notes.NullIfEmpty(),
-        PaymentTermsText = _paymentTermsText.NullIfEmpty(),
-        PaymentMeansCode = _paymentMeansCode.NullIfEmpty(),
-        PrepaidAmount = PrepaidAmount,
-        Lines = _lines
-            .Select(line => new InvoiceLineUpdateDto
-            {
-                Id = line.Key,
-                Description = line.Description.Trim(),
-                Detail = line.Detail.NullIfEmpty(),
-                PerformanceDate = line.PerformanceDate,
-                Quantity = line.Quantity,
-                UnitCode = string.IsNullOrWhiteSpace(line.UnitCode) ? "H87" : line.UnitCode.Trim(),
-                NetUnitPrice = line.NetUnitPrice,
-                VatRate = line.VatRate,
-                VatCategory = line.VatCategory,
-                BuildingBlockPositionId = line.BuildingBlockPositionId,
-                // Empty rows (no value yet) are skipped — they are not persistable (the service
-                // requires exactly one of Amount/Percent) and must not block the whole save;
-                // see InvoiceAdjustmentEditModel.IsEmpty.
-                Adjustments = line.Adjustments
-                    .Where(adjustment => !adjustment.IsEmpty)
-                    .Select(ToAdjustmentValueDto).ToList(),
-            })
-            .ToList(),
-        DocumentAdjustments = _documentAdjustments
-            .Where(adjustment => !adjustment.IsEmpty)
-            .Select(ToAdjustmentValueDto).ToList(),
-    };
+        UpdateInvoiceRequest request = new()
+        {
+            // Required buyer fields: placeholders — _header.ApplyTo below applies the real values.
+            BuyerName = string.Empty,
+            BuyerStreet = string.Empty,
+            BuyerZipCode = string.Empty,
+            BuyerCity = string.Empty,
+            BuyerCountryCode = string.Empty,
+            Lines = _lines
+                .Select(line => new InvoiceLineUpdateDto
+                {
+                    Id = line.Key,
+                    Description = line.Description.Trim(),
+                    Detail = line.Detail.NullIfEmpty(),
+                    PerformanceDate = line.PerformanceDate,
+                    Quantity = line.Quantity,
+                    UnitCode = string.IsNullOrWhiteSpace(line.UnitCode) ? "H87" : line.UnitCode.Trim(),
+                    NetUnitPrice = line.NetUnitPrice,
+                    VatRate = line.VatRate,
+                    VatCategory = line.VatCategory,
+                    BuildingBlockPositionId = line.BuildingBlockPositionId,
+                    // Empty rows (no value yet) are skipped — they are not persistable (the service
+                    // requires exactly one of Amount/Percent) and must not block the whole save;
+                    // see InvoiceAdjustmentEditModel.IsEmpty.
+                    Adjustments = line.Adjustments
+                        .Where(adjustment => !adjustment.IsEmpty)
+                        .Select(ToAdjustmentValueDto).ToList(),
+                })
+                .ToList(),
+            DocumentAdjustments = _documentAdjustments
+                .Where(adjustment => !adjustment.IsEmpty)
+                .Select(ToAdjustmentValueDto).ToList(),
+        };
+        _header.ApplyTo(request, Invoice.Kind);
+        return request;
+    }
 
     private static AdjustmentValueDto ToAdjustmentValueDto(InvoiceAdjustmentEditModel adjustment) => new()
     {
@@ -873,7 +768,7 @@
         // The issue pipeline requires the document performance date; a draft whose lines already carry
         // dates gets the earliest line date offered as a one-click fill instead of a validation failure.
         DateOnly? earliestLineDate = _lines.Select(line => line.PerformanceDate).Min();
-        if (_performanceDate is null && earliestLineDate is { } suggested)
+        if (_header.PerformanceDate is null && earliestLineDate is { } suggested)
         {
             _suggestedPerformanceDate = suggested;
             await _performanceDateSuggestionModal.ShowAsync();
@@ -890,7 +785,7 @@
         if (_suggestedPerformanceDate is not { } suggested)
             return;
 
-        _performanceDate = suggested;
+        _header.PerformanceDate = suggested;
         await _performanceDateSuggestionModal.HideAsync();
 
         await Debouncer.FlushAsync();
@@ -932,13 +827,13 @@
 
         return
         [
-            (L["BuyerNameFieldLabel"], _buyerName, changes.Name),
-            (L["StreetLabel"], _buyerStreet, changes.Street),
-            (L["HouseNumberLabel"], _buyerHouseNumber ?? string.Empty, changes.HouseNumber ?? string.Empty),
-            (L["ZipCodeLabel"], _buyerZipCode, changes.ZipCode),
-            (L["CityLabel"], _buyerCity, changes.City),
-            (L["CountryIsoLabel"], _buyerCountryCode, changes.CountryCode),
-            (L["VatIdLabel"], _buyerVatId ?? string.Empty, changes.VatId ?? string.Empty),
+            (L["BuyerNameFieldLabel"], _header.BuyerName, changes.Name),
+            (L["StreetLabel"], _header.BuyerStreet, changes.Street),
+            (L["HouseNumberLabel"], _header.BuyerHouseNumber ?? string.Empty, changes.HouseNumber ?? string.Empty),
+            (L["ZipCodeLabel"], _header.BuyerZipCode, changes.ZipCode),
+            (L["CityLabel"], _header.BuyerCity, changes.City),
+            (L["CountryIsoLabel"], _header.BuyerCountryCode, changes.CountryCode),
+            (L["VatIdLabel"], _header.BuyerVatId ?? string.Empty, changes.VatId ?? string.Empty),
         ];
     }
 
@@ -949,13 +844,7 @@
         if (_buyerChanges is not { } changes)
             return;
 
-        _buyerName = changes.Name;
-        _buyerStreet = changes.Street;
-        _buyerHouseNumber = changes.HouseNumber;
-        _buyerZipCode = changes.ZipCode;
-        _buyerCity = changes.City;
-        _buyerCountryCode = changes.CountryCode;
-        _buyerVatId = changes.VatId;
+        _header.UpdateBuyerFrom(changes);
 
         _skipBuyerChangeCheck = true;
         await _buyerChangeModal.HideAsync();
