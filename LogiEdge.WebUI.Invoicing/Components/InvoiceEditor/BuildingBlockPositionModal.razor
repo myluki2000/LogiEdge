@@ -1,0 +1,72 @@
+@using LogiEdge.Service.Invoicing.Dto
+@using LogiEdge.Service.Invoicing.Data
+@using LogiEdge.Service.Invoicing.Services
+@using LogiEdge.WebUI.Shared.Components
+
+@inject BuildingBlockService BuildingBlockService
+@inject IStringLocalizer<InvoicingUi> L
+@inject ICultureStateProvider CultureState
+
+<HxModal @ref="_modal" Title="@L["AddPositionFromBlocksModalTitle"]" Size="ModalSize.Large">
+    <BodyTemplate>
+        @if (_loadingBlocks)
+        {
+            <HxSpinner />
+        }
+        else if (_blocks.Count == 0)
+        {
+            <p class="text-muted mb-0">@L["NoBlockPositionsEmptyState"]</p>
+        }
+        else
+        {
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr><th>@L["NameColumnHeader"]</th><th>@L["QtyColumnHeader"]</th><th>@L["NetPriceColumnHeader"]</th><th>@L["VatColumnHeader"]</th><th>@L["ScopeLabel"]</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (BuildingBlockPositionDto block in _blocks)
+                    {
+                        <tr>
+                            <td>@block.Name</td>
+                            <td>@InvoiceUiHelpers.FormatNumber(block.Quantity, "0.##", CultureState.CurrentUICulture)</td>
+                            <td>@InvoiceUiHelpers.FormatNumber(block.NetUnitPrice, "0.00", CultureState.CurrentUICulture)</td>
+                            <td>@L["VatRateCategoryFormat", InvoiceUiHelpers.FormatNumber(block.VatRate, "0.##", CultureState.CurrentUICulture), block.VatCategory.ToCode()]</td>
+                            <td><span class="badge @(block.CustomerId is null ? "text-bg-light" : "text-bg-primary")">@(block.CustomerId is null ? L["ScopeGlobalBadge"] : L["ScopeCustomerBadge"])</span></td>
+                            <td class="text-end">
+                                <HxButton Color="ThemeColor.Primary" Text="@L["InsertButton"]" Size="ButtonSize.Small" OnClick="@(() => OnInsert.InvokeAsync(block.Id))" />
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </BodyTemplate>
+    <FooterTemplate>
+        <HxButton Text="@L["CloseButton"]" Color="ThemeColor.Secondary" OnClick="@(() => HideAsync())" />
+    </FooterTemplate>
+</HxModal>
+
+@code {
+    private HxModal _modal = null!;
+    private List<BuildingBlockPositionDto> _blocks = [];
+    private bool _loadingBlocks;
+
+    /// <summary>Customer whose building blocks are offered; null loads the global scope only.</summary>
+    [Parameter] public Guid? CustomerId { get; set; }
+
+    /// <summary>Raised with the block id when the user clicks Insert on a row.</summary>
+    [Parameter] public EventCallback<Guid> OnInsert { get; set; }
+
+    /// <summary>Loads the position blocks from BuildingBlockService and shows the modal.</summary>
+    public async Task ShowAsync()
+    {
+        _loadingBlocks = true;
+        StateHasChanged();
+        _blocks = await BuildingBlockService.ListPositionsAsync(CustomerId);
+        _loadingBlocks = false;
+        await _modal.ShowAsync();
+    }
+
+    /// <summary>Hides the modal without inserting anything.</summary>
+    public async Task HideAsync() => await _modal.HideAsync();
+}

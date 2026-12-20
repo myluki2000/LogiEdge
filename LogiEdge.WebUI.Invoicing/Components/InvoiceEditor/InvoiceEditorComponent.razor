@@ -141,7 +141,7 @@
             <span>@L["LinesCardHeader"]</span>
             <div class="d-flex gap-2">
                 <HxButton Color="ThemeColor.Secondary" Text="@L["AddLineButton"]" OnClick="AddLine" />
-                <HxButton Color="ThemeColor.Primary" Text="@L["AddFromBlocksButton"]" OnClick="OpenPositionBlocksAsync" />
+                <HxButton Color="ThemeColor.Primary" Text="@L["AddFromBlocksButton"]" OnClick="@(() => _positionBlocksModal.ShowAsync())" />
             </div>
         </div>
         <div class="card-body"
@@ -295,44 +295,7 @@
     <InvoiceTotalsPanel Result="@_calculationResult" Error="@_calculationError" Currency="@Invoice.Currency" />
 
     <!-- Building block position modal -->
-    <HxModal @ref="_positionBlocksModal" Title="@L["AddPositionFromBlocksModalTitle"]" Size="ModalSize.Large">
-        <BodyTemplate>
-            @if (_loadingPositionBlocks)
-            {
-                <HxSpinner />
-            }
-            else if (_positionBlocks.Count == 0)
-            {
-                <p class="text-muted mb-0">@L["NoBlockPositionsEmptyState"]</p>
-            }
-            else
-            {
-                <table class="table table-hover align-middle mb-0">
-                    <thead>
-                        <tr><th>@L["NameColumnHeader"]</th><th>@L["QtyColumnHeader"]</th><th>@L["NetPriceColumnHeader"]</th><th>@L["VatColumnHeader"]</th><th>@L["ScopeLabel"]</th><th></th></tr>
-                    </thead>
-                    <tbody>
-                        @foreach (BuildingBlockPositionDto block in _positionBlocks)
-                        {
-                            <tr>
-                                <td>@block.Name</td>
-                                <td>@InvoiceUiHelpers.FormatNumber(block.Quantity, "0.##", CultureState.CurrentUICulture)</td>
-                                <td>@InvoiceUiHelpers.FormatNumber(block.NetUnitPrice, "0.00", CultureState.CurrentUICulture)</td>
-                                <td>@L["VatRateCategoryFormat", InvoiceUiHelpers.FormatNumber(block.VatRate, "0.##", CultureState.CurrentUICulture), block.VatCategory.ToCode()]</td>
-                                <td><span class="badge @(block.CustomerId is null ? "text-bg-light" : "text-bg-primary")">@(block.CustomerId is null ? L["ScopeGlobalBadge"] : L["ScopeCustomerBadge"])</span></td>
-                                <td class="text-end">
-                                    <HxButton Color="ThemeColor.Primary" Text="@L["InsertButton"]" Size="ButtonSize.Small" OnClick="@(() => InsertPositionFromBlockAsync(block.Id))" />
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            }
-        </BodyTemplate>
-        <FooterTemplate>
-            <HxButton Text="@L["CloseButton"]" Color="ThemeColor.Secondary" OnClick="@(() => _positionBlocksModal.HideAsync())" />
-        </FooterTemplate>
-    </HxModal>
+    <BuildingBlockPositionModal @ref="_positionBlocksModal" CustomerId="Invoice.CustomerId" OnInsert="InsertPositionFromBlockAsync" />
 
     <!-- Building block adjustment modal -->
     <HxModal @ref="_adjustmentBlocksModal" Title="@AdjustmentBlocksModalTitle" Size="ModalSize.Large">
@@ -552,11 +515,9 @@
     private HxModal _feedbackErrorModal = null!;
 
     // Building block modals.
-    private HxModal _positionBlocksModal = null!;
+    private BuildingBlockPositionModal _positionBlocksModal = null!;
     private HxModal _adjustmentBlocksModal = null!;
-    private List<BuildingBlockPositionDto> _positionBlocks = [];
     private List<BuildingBlockAdjustmentDto> _adjustmentBlocks = [];
-    private bool _loadingPositionBlocks;
     private bool _loadingAdjustmentBlocks;
     private InvoiceLineEditModel? _adjustmentInsertLine;
 
@@ -1169,15 +1130,6 @@
     private static string? NullIfEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     // --- Building block insertion -------------------------------------------------
-
-    private async Task OpenPositionBlocksAsync()
-    {
-        _loadingPositionBlocks = true;
-        StateHasChanged();
-        _positionBlocks = await BuildingBlockService.ListPositionsAsync(Invoice.CustomerId);
-        _loadingPositionBlocks = false;
-        await _positionBlocksModal.ShowAsync();
-    }
 
     private async Task InsertPositionFromBlockAsync(Guid blockId)
     {
