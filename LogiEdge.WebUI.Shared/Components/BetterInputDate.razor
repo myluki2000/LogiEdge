@@ -1,0 +1,56 @@
+﻿@using System.Globalization
+@code {
+    [Parameter] public DateOnly? Value { get; set; }
+    [Parameter] public EventCallback<DateOnly?> ValueChanged { get; set; }
+
+    [Parameter] public BindEvent BindEvent { get; set; } = BindEvent.OnChange;
+
+    [Parameter] public EventCallback<ChangeEventArgs> OnInput { get; set; }
+
+    [Parameter] public EventCallback<ChangeEventArgs> OnChange { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public Dictionary<string, object> AdditionalAttributes { get; set; } = [];
+
+    private async Task OnInputHandler(ChangeEventArgs e)
+    {
+        if (BindEvent == BindEvent.OnInput)
+        {
+            await HandleInputs(e);
+        }
+
+        await OnInput.InvokeAsync(e);
+    }
+
+    private async Task OnChangeHandler(ChangeEventArgs e)
+    {
+        if (BindEvent == BindEvent.OnChange)
+        {
+            await HandleInputs(e);
+        }
+
+        await OnChange.InvokeAsync(e);
+    }
+
+    private async Task HandleInputs(ChangeEventArgs e)
+    {
+        if (DateOnly.TryParse(e.Value?.ToString() ?? string.Empty, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly date))
+        {
+            Value = date;
+        }
+        else
+        {
+            Value = null;
+        }
+
+        
+        await ValueChanged.InvokeAsync(Value);
+    }
+}
+
+<input type="date"
+       @ref=""
+       value="@(Value?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))"
+       @oninput="OnInputHandler"
+       @onchange="OnChangeHandler"
+       @attributes="AdditionalAttributes"/>
