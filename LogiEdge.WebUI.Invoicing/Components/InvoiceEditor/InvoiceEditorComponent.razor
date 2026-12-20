@@ -9,7 +9,6 @@
 @inject InvoiceService InvoiceService
 @inject InvoiceIssuingService InvoiceIssuingService
 @inject InvoicePreviewService InvoicePreviewService
-@inject BuildingBlockService BuildingBlockService
 @inject IStringLocalizer<InvoicingUi> L
 @inject ICultureStateProvider CultureState
 
@@ -291,21 +290,11 @@
         </div>
     </div>
 
-    <!-- Live totals -->
     <InvoiceTotalsPanel Result="@_calculationResult" Error="@_calculationError" Currency="@Invoice.Currency" />
 
-    <!-- Building block position modal -->
     <BuildingBlockPositionModal @ref="_positionBlocksModal" CustomerId="Invoice.CustomerId" OnInsert="InsertPositionFromBlockAsync" />
-
-    <!-- Building block adjustment modal -->
-    <HxModal @ref="_adjustmentBlocksModal" Title="@AdjustmentBlocksModalTitle" Size="ModalSize.Large">
-        <BodyTemplate>
-            <BuildingBlockAdjustmentsPicker Blocks="_adjustmentBlocks" Loading="_loadingAdjustmentBlocks" OnInsert="InsertAdjustmentFromBlockAsync" />
-        </BodyTemplate>
-        <FooterTemplate>
-            <HxButton Text="@L["CloseButton"]" Color="ThemeColor.Secondary" OnClick="@(() => _adjustmentBlocksModal.HideAsync())" />
-        </FooterTemplate>
-    </HxModal>
+    
+    <BuildingBlockAdjustmentsModal @ref="_adjustmentBlocksModal" Title="@AdjustmentBlocksModalTitle" CustomerId="Invoice.CustomerId" OnInsert="InsertAdjustmentFromBlockAsync" />
 
     <!-- Line detail modal (pencil next to the description in the summary band) -->
     <HxModal @ref="_detailModal" Title="@DetailModalTitle" Size="ModalSize.Small">
@@ -516,9 +505,7 @@
 
     // Building block modals.
     private BuildingBlockPositionModal _positionBlocksModal = null!;
-    private HxModal _adjustmentBlocksModal = null!;
-    private List<BuildingBlockAdjustmentDto> _adjustmentBlocks = [];
-    private bool _loadingAdjustmentBlocks;
+    private BuildingBlockAdjustmentsModal _adjustmentBlocksModal = null!;
     private InvoiceLineEditModel? _adjustmentInsertLine;
 
     // Line-row UI state: the position of the line named by the current engine error (for inline highlighting),
@@ -909,13 +896,6 @@
     {
         _adjustmentsLine = line;
         _adjustmentInsertLine = line; // insertion target while this modal is open
-        if (_savedLineKeys.Contains(line.Key))
-        {
-            _loadingAdjustmentBlocks = true;
-            StateHasChanged();
-            _adjustmentBlocks = await BuildingBlockService.ListAdjustmentsAsync(Invoice.CustomerId);
-            _loadingAdjustmentBlocks = false;
-        }
         await _lineAdjustmentsModal.ShowAsync();
     }
 
@@ -1164,10 +1144,6 @@
         }
 
         _adjustmentInsertLine = line;
-        _loadingAdjustmentBlocks = true;
-        StateHasChanged();
-        _adjustmentBlocks = await BuildingBlockService.ListAdjustmentsAsync(Invoice.CustomerId);
-        _loadingAdjustmentBlocks = false;
         await _adjustmentBlocksModal.ShowAsync();
     }
 

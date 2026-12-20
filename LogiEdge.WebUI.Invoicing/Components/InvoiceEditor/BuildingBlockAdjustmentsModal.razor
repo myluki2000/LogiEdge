@@ -1,0 +1,42 @@
+@using LogiEdge.Service.Invoicing.Dto
+@using LogiEdge.Service.Invoicing.Services
+
+@inject BuildingBlockService BuildingBlockService
+@inject IStringLocalizer<InvoicingUi> L
+
+<HxModal @ref="_modal" Title="@Title" Size="ModalSize.Large">
+    <BodyTemplate>
+        <BuildingBlockAdjustmentsPicker Blocks="_blocks" Loading="_loadingBlocks" OnInsert="OnInsert" />
+    </BodyTemplate>
+    <FooterTemplate>
+        <HxButton Text="@L["CloseButton"]" Color="ThemeColor.Secondary" OnClick="HideAsync" />
+    </FooterTemplate>
+</HxModal>
+
+@code {
+    private HxModal _modal = null!;
+    private List<BuildingBlockAdjustmentDto> _blocks = [];
+    private bool _loadingBlocks;
+
+    /// <summary>Modal title; computed by the caller because it depends on the insertion target's line position.</summary>
+    [Parameter] public string Title { get; set; } = string.Empty;
+
+    /// <summary>Customer whose building blocks are offered; null loads the global scope only.</summary>
+    [Parameter] public Guid? CustomerId { get; set; }
+
+    /// <summary>Raised with the block id when the user clicks Insert on a row.</summary>
+    [Parameter] public EventCallback<Guid> OnInsert { get; set; }
+
+    /// <summary>Loads the adjustment blocks from BuildingBlockService and shows the modal.</summary>
+    public async Task ShowAsync()
+    {
+        _loadingBlocks = true;
+        StateHasChanged();
+        _blocks = await BuildingBlockService.ListAdjustmentsAsync(CustomerId);
+        _loadingBlocks = false;
+        await _modal.ShowAsync();
+    }
+
+    /// <summary>Hides the modal without inserting anything.</summary>
+    public async Task HideAsync() => await _modal.HideAsync();
+}
