@@ -51,16 +51,6 @@
         </div>
     }
 
-    @if (ShowButtons)
-    {
-        <div class="d-flex flex-wrap gap-2">
-            <HxButton Color="ThemeColor.Secondary" Text="@L["AddAdjustmentButton"]" Size="ButtonSize.Small" OnClick="AddAsync" />
-            @if (OnInsertFromBlockClick.HasDelegate)
-            {
-                <HxButton Color="ThemeColor.Primary" Text="@L["AddFromBlocksButton"]" Size="ButtonSize.Small" OnClick="@(() => OnInsertFromBlockClick.InvokeAsync())" />
-            }
-        </div>
-    }
     @if (ShowVatRateField)
     {
         <div class="form-text mt-2">
@@ -76,31 +66,8 @@
     /// <summary>true for document-level adjustments: shows the VAT rate field for absolute amounts.</summary>
     [Parameter] public bool ShowVatRateField { get; set; }
 
-    /// <summary>false when the parent renders its own add buttons (e.g. in a card header).</summary>
-    [Parameter] public bool ShowButtons { get; set; } = true;
-
-    /// <summary>Raised when the user wants to insert a standalone building block adjustment (parent opens the modal).</summary>
-    [Parameter] public EventCallback OnInsertFromBlockClick { get; set; }
-
-    /// <summary>Raised after any add/remove so the parent can recompute live totals.</summary>
+    /// <summary>Raised after a removal so the parent can recompute live totals.</summary>
     [Parameter] public EventCallback OnChanged { get; set; }
-
-    /// <summary>Adds a new empty adjustment that the user fills out inline (same pattern as invoice lines).</summary>
-    private async Task AddAsync()
-    {
-        InvoiceAdjustmentEditModel adjustment = new()
-        {
-            VatRate = ShowVatRateField ? 19m : null,
-        };
-        adjustment.Changed = () =>
-        {
-            StateHasChanged();
-            _ = OnChanged.InvokeAsync();
-        };
-        Adjustments.Add(adjustment);
-        StateHasChanged();
-        await OnChanged.InvokeAsync();
-    }
 
     private async Task RemoveAsync(InvoiceAdjustmentEditModel adjustment)
     {

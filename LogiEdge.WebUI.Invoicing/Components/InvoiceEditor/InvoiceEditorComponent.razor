@@ -285,7 +285,6 @@
         <div class="card-body">
             <AdjustmentEditorSection Adjustments="_documentAdjustments"
                                      ShowVatRateField="true"
-                                     ShowButtons="false"
                                      OnChanged="@(_ => { RecomputeTotals(); DebounceSave(); })" />
         </div>
     </div>
@@ -309,20 +308,9 @@
         </FooterTemplate>
     </HxModal>
 
-    <!-- Line adjustments modal ("Add allowance/charge" pill under the adjustment stack in the summary band) -->
-    <HxModal @ref="_lineAdjustmentsModal" Title="@LineAdjustmentsModalTitle" Size="ModalSize.Large">
-        <BodyTemplate>
-            @if (_adjustmentsLine is { } line)
-            {
-                <AdjustmentEditorSection Adjustments="line.Adjustments"
-                                         OnChanged="@(_ => { RecomputeTotals(); DebounceSave(); })"
-                                         OnInsertFromBlockClick="@(() => OpenAdjustmentBlocksAsync(line))" />
-            }
-        </BodyTemplate>
-        <FooterTemplate>
-            <HxButton Text="@L["CloseButton"]" Color="ThemeColor.Secondary" OnClick="@(() => _lineAdjustmentsModal.HideAsync())" />
-        </FooterTemplate>
-    </HxModal>
+    <LineAdjustmentsModal @ref="_lineAdjustmentsModal" Title="@LineAdjustmentsModalTitle" Line="_adjustmentsLine"
+                          OnChanged="@(_ => { RecomputeTotals(); DebounceSave(); })"
+                          OnInsertFromBlock="OpenAdjustmentBlocksAsync" />
 
     <!-- Performance date suggestion: issuing requires the document performance date; when the draft has
          none but lines already carry dates, offer the earliest line date instead of letting the issue
@@ -517,7 +505,7 @@
     private InvoiceLineEditModel? _detailLine;
     private string _detailDraft = string.Empty;
 
-    private HxModal _lineAdjustmentsModal = null!;
+    private LineAdjustmentsModal _lineAdjustmentsModal = null!;
     private HxModal _issueErrorModal = null!;
     private InvoiceLineEditModel? _adjustmentsLine;
 
