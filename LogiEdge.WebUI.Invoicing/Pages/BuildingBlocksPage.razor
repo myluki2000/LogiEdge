@@ -6,6 +6,7 @@
 @using LogiEdge.Service.Invoicing.Data
 @using LogiEdge.Service.Invoicing.Dto
 @using LogiEdge.Service.Invoicing.Services
+@using LogiEdge.Shared.Utility
 @using LogiEdge.WebUI.Invoicing.Components
 
 @inject BuildingBlockService BuildingBlockService
@@ -209,8 +210,8 @@
         BuildingBlockPositionRequest request = new()
         {
             Name = _posName.Trim(),
-            Description = NullIfEmpty(_posDescription),
-            Detail = NullIfEmpty(_posDetail),
+            Description = _posDescription.NullIfEmpty(),
+            Detail = _posDetail.NullIfEmpty(),
             Quantity = _posQuantity,
             UnitCode = string.IsNullOrWhiteSpace(_posUnitCode) ? "H87" : _posUnitCode.Trim(),
             NetUnitPrice = _posNetPrice,
@@ -420,8 +421,6 @@
         public decimal Value { get; set; }
         public string Reason { get; set; } = string.Empty;
     }
-
-    private static string? NullIfEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }
 
 @{

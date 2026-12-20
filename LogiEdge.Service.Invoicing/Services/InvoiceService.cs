@@ -146,7 +146,7 @@ public class InvoiceService(
         invoice.ExemptionReasons.Clear();
         foreach (InvoiceExemptionReasonValueDto reason in request.ExemptionReasons)
         {
-            string? value = TrimOrNull(reason.Reason);
+            string? value = reason.Reason.NullIfEmpty();
             if (value is not null)
                 invoice.ExemptionReasons.Add(new InvoiceExemptionReason { VatCategory = reason.VatCategory, Reason = value });
         }
@@ -946,8 +946,6 @@ public class InvoiceService(
 
     // --- Helpers ---------------------------------------------------------------
 
-    private static string? TrimOrNull(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-
     private async Task<Invoice> LoadDraftForUpdateAsync(InvoicingDbContext db, Guid invoiceId)
     {
         Invoice? invoice = await db.Invoices.AsTracking()
@@ -1108,7 +1106,7 @@ public class InvoiceService(
         return (
             request.BuyerName!.Trim(),
             request.BuyerStreet!.Trim(),
-            string.IsNullOrWhiteSpace(request.BuyerHouseNumber) ? null : request.BuyerHouseNumber.Trim(),
+            request.BuyerHouseNumber.NullIfEmpty(),
             request.BuyerZipCode!.Trim(),
             request.BuyerCity!.Trim(),
             request.BuyerCountryCode!.Trim().ToUpperInvariant(),

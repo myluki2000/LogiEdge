@@ -4,6 +4,7 @@
 @using LogiEdge.Service.DocumentGenerator.Services
 @using LogiEdge.Service.Invoicing.Dto
 @using LogiEdge.Service.Invoicing.Services
+@using LogiEdge.Shared.Utility
 @using LogiEdge.WebUI.Invoicing.Components
 
 @inject InvoiceSettingsService SettingsService
@@ -104,21 +105,21 @@
         {
             SellerName = _sellerName.Trim(),
             SellerStreet = _sellerStreet.Trim(),
-            SellerHouseNumber = NullIfEmpty(_sellerHouseNumber),
+            SellerHouseNumber = _sellerHouseNumber.NullIfEmpty(),
             SellerZipCode = _sellerZipCode.Trim(),
             SellerCity = _sellerCity.Trim(),
             SellerCountryCode = string.IsNullOrWhiteSpace(_sellerCountryCode) ? "DE" : _sellerCountryCode.Trim().ToUpperInvariant(),
-            SellerVatId = NullIfEmpty(_sellerVatId),
-            SellerTaxNumber = NullIfEmpty(_sellerTaxNumber),
-            SellerIban = NullIfEmpty(_sellerIban),
-            SellerBic = NullIfEmpty(_sellerBic),
+            SellerVatId = _sellerVatId.NullIfEmpty(),
+            SellerTaxNumber = _sellerTaxNumber.NullIfEmpty(),
+            SellerIban = _sellerIban.NullIfEmpty(),
+            SellerBic = _sellerBic.NullIfEmpty(),
             Currency = string.IsNullOrWhiteSpace(_currency) ? "EUR" : _currency.Trim().ToUpperInvariant(),
             NumberingPattern = string.IsNullOrWhiteSpace(_numberingPattern) ? "RE-{yyyy}-####" : _numberingPattern.Trim(),
             Sequence = _sequence,
             CreditNumberingPattern = string.IsNullOrWhiteSpace(_creditNumberingPattern) ? "GS-{yyyy}-####" : _creditNumberingPattern.Trim(),
             CreditSequence = _creditSequence,
-            DefaultPaymentTermsText = NullIfEmpty(_defaultPaymentTermsText),
-            DefaultPaymentMeansCode = NullIfEmpty(_defaultPaymentMeansCode),
+            DefaultPaymentTermsText = _defaultPaymentTermsText.NullIfEmpty(),
+            DefaultPaymentMeansCode = _defaultPaymentMeansCode.NullIfEmpty(),
             DefaultTemplateId = string.IsNullOrWhiteSpace(_defaultTemplateId) ? null : Guid.Parse(_defaultTemplateId),
         };
 
@@ -132,8 +133,6 @@
             _feedbackError = ex.Message;
         }
     }
-
-    private static string? NullIfEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }
 
 <div class="invoice-settings-page">

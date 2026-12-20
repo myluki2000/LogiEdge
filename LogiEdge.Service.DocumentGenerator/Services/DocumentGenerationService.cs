@@ -3,6 +3,7 @@ using LogiEdge.Service.DocumentGenerator.Data;
 using LogiEdge.Service.DocumentGenerator.DocumentGeneration;
 using LogiEdge.Service.DocumentGenerator.Persistence;
 using LogiEdge.Shared;
+using LogiEdge.Shared.Utility;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using System.Reflection;
@@ -187,7 +188,7 @@ namespace LogiEdge.Service.DocumentGenerator.Services
                 Html = html,
                 HeaderHtml = headerHtml,
                 FooterHtml = footerHtml,
-                InputFormHtml = string.IsNullOrWhiteSpace(inputFormHtml) ? null : inputFormHtml,
+                InputFormHtml = inputFormHtml.NullIfEmpty(),
             };
 
             ctx.DocumentTemplates.Add(template);

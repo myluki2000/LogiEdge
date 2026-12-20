@@ -1,5 +1,6 @@
 ﻿@using Havit.Blazor.Components.Web.Bootstrap
 @using LogiEdge.Service.DocumentGenerator.Dto
+@using LogiEdge.Shared.Utility
 
 @code {
     [Parameter]
@@ -11,7 +12,7 @@
     private string InputFormHtml
     {
         get => Template.InputFormHtml ?? string.Empty;
-        set => Template.InputFormHtml = string.IsNullOrWhiteSpace(value) ? null : value;
+        set => Template.InputFormHtml = value.NullIfEmpty();
     }
 }
 

@@ -70,11 +70,9 @@
             }
             : null;
 
-        CustomerDto created = await CustomerService.CreateCustomer(trimmedCanonicalName, trimmedShortName, trimmedAbbreviation, billingAddress, vatId: NullIfEmpty(_vatId));
+        CustomerDto created = await CustomerService.CreateCustomer(trimmedCanonicalName, trimmedShortName, trimmedAbbreviation, billingAddress, vatId: _vatId.NullIfEmpty());
         NavManager.NavigateToRoute<CustomerPage>(new Dictionary<string, object> { ["Id"] = created.Id });
     }
-
-    private static string? NullIfEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     /// <summary>Country dropdown options; an unknown stored code (e.g. legacy data) stays selectable.</summary>
     private static List<(string Code, string Name)> CountryOptions(string? current)

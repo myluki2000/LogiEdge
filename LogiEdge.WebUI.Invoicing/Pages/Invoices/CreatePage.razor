@@ -123,10 +123,10 @@
             {
                 Kind = _kind,
                 CustomerId = _selectedCustomerId,
-                OrderReference = NullIfEmpty(_orderReference),
-                OriginalInvoiceNumber = _kind != InvoiceKind.Invoice ? NullIfEmpty(_originalInvoiceNumber) : null,
+                OrderReference = _orderReference.NullIfEmpty(),
+                OriginalInvoiceNumber = _kind != InvoiceKind.Invoice ? _originalInvoiceNumber.NullIfEmpty() : null,
                 PrecedingInvoiceIssueDate = _kind == InvoiceKind.Correction ? _precedingInvoiceIssueDate : null,
-                CorrectionReason = _kind == InvoiceKind.Correction ? NullIfEmpty(_correctionReason) : null,
+                CorrectionReason = _kind == InvoiceKind.Correction ? _correctionReason.NullIfEmpty() : null,
             };
         }
         else
@@ -140,17 +140,17 @@
             request = new CreateInvoiceRequest
             {
                 Kind = _kind,
-                OrderReference = NullIfEmpty(_orderReference),
-                OriginalInvoiceNumber = _kind != InvoiceKind.Invoice ? NullIfEmpty(_originalInvoiceNumber) : null,
+                OrderReference = _orderReference.NullIfEmpty(),
+                OriginalInvoiceNumber = _kind != InvoiceKind.Invoice ? _originalInvoiceNumber.NullIfEmpty() : null,
                 PrecedingInvoiceIssueDate = _kind == InvoiceKind.Correction ? _precedingInvoiceIssueDate : null,
-                CorrectionReason = _kind == InvoiceKind.Correction ? NullIfEmpty(_correctionReason) : null,
+                CorrectionReason = _kind == InvoiceKind.Correction ? _correctionReason.NullIfEmpty() : null,
                 BuyerName = _buyerName.Trim(),
                 BuyerStreet = _buyerStreet.Trim(),
-                BuyerHouseNumber = NullIfEmpty(_buyerHouseNumber),
+                BuyerHouseNumber = _buyerHouseNumber.NullIfEmpty(),
                 BuyerZipCode = _buyerZipCode.Trim(),
                 BuyerCity = _buyerCity.Trim(),
                 BuyerCountryCode = _buyerCountryCode.Trim(),
-                BuyerVatId = NullIfEmpty(_buyerVatId),
+                BuyerVatId = _buyerVatId.NullIfEmpty(),
             };
         }
 
@@ -166,8 +166,6 @@
     }
 
     private string CustomerText(CustomerDto customer) => L["NameCodeOptionFormat", customer.ShortName, customer.Abbreviation];
-
-    private static string? NullIfEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }
 
 <div class="invoice-create-page">

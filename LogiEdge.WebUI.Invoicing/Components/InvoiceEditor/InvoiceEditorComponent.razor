@@ -3,6 +3,7 @@
 @using LogiEdge.Service.Invoicing.Dto
 @using LogiEdge.Service.Invoicing.Services
 @using LogiEdge.WebUI.Shared.Components
+@using LogiEdge.Shared.Utility
 @using System.Text.RegularExpressions
 @using System.Globalization
 
@@ -622,7 +623,7 @@
     {
         if (_detailLine is not { } line)
             return;
-        line.Detail = NullIfEmpty(_detailDraft);
+        line.Detail = _detailDraft.NullIfEmpty();
         // The assignment fires the model's Changed callback (recompute + auto-save) — "Ok" acts like a keystroke.
         await _detailModal.HideAsync();
     }
@@ -732,29 +733,29 @@
     {
         BuyerName = _buyerName.Trim(),
         BuyerStreet = _buyerStreet.Trim(),
-        BuyerHouseNumber = NullIfEmpty(_buyerHouseNumber),
+        BuyerHouseNumber = _buyerHouseNumber.NullIfEmpty(),
         BuyerZipCode = _buyerZipCode.Trim(),
         BuyerCity = _buyerCity.Trim(),
         BuyerCountryCode = _buyerCountryCode.Trim(),
-        BuyerVatId = NullIfEmpty(_buyerVatId),
-        OrderReference = NullIfEmpty(_orderReference),
-        OriginalInvoiceNumber = Invoice.Kind != InvoiceKind.Invoice ? NullIfEmpty(_originalInvoiceNumber) : null,
+        BuyerVatId = _buyerVatId.NullIfEmpty(),
+        OrderReference = _orderReference.NullIfEmpty(),
+        OriginalInvoiceNumber = Invoice.Kind != InvoiceKind.Invoice ? _originalInvoiceNumber.NullIfEmpty() : null,
         PrecedingInvoiceIssueDate = Invoice.Kind == InvoiceKind.Correction ? _precedingInvoiceIssueDate : null,
-        CorrectionReason = Invoice.Kind == InvoiceKind.Correction ? NullIfEmpty(_correctionReason) : null,
+        CorrectionReason = Invoice.Kind == InvoiceKind.Correction ? _correctionReason.NullIfEmpty() : null,
         ExemptionReasons = [.. _exemptionReasons
             .Where(e => !string.IsNullOrWhiteSpace(e.Value))
             .Select(e => new InvoiceExemptionReasonValueDto { VatCategory = e.Key, Reason = e.Value!.Trim() })],
         PerformanceDate = _performanceDate,
-        Notes = NullIfEmpty(_notes),
-        PaymentTermsText = NullIfEmpty(_paymentTermsText),
-        PaymentMeansCode = NullIfEmpty(_paymentMeansCode),
+        Notes = _notes.NullIfEmpty(),
+        PaymentTermsText = _paymentTermsText.NullIfEmpty(),
+        PaymentMeansCode = _paymentMeansCode.NullIfEmpty(),
         PrepaidAmount = PrepaidAmount,
         Lines = _lines
             .Select(line => new InvoiceLineUpdateDto
             {
                 Id = line.Key,
                 Description = line.Description.Trim(),
-                Detail = NullIfEmpty(line.Detail),
+                Detail = line.Detail.NullIfEmpty(),
                 PerformanceDate = line.PerformanceDate,
                 Quantity = line.Quantity,
                 UnitCode = string.IsNullOrWhiteSpace(line.UnitCode) ? "H87" : line.UnitCode.Trim(),
@@ -782,8 +783,6 @@
         Reason = adjustment.Reason,
         VatRate = adjustment.VatRate,
     };
-
-    private static string? NullIfEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     // --- Building block insertion -------------------------------------------------
 

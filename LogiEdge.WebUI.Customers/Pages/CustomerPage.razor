@@ -115,7 +115,7 @@
             return;
         }
 
-        CustomerDto? updated = await CustomerService.UpdateCustomerAsync(Id, _canonicalName.Trim(), _shortName.Trim(), NullIfEmpty(_vatId));
+        CustomerDto? updated = await CustomerService.UpdateCustomerAsync(Id, _canonicalName.Trim(), _shortName.Trim(), _vatId.NullIfEmpty());
         if (updated == null)
         {
             _feedbackError = CustomerGoneMessage;
@@ -140,8 +140,6 @@
 
     private static bool IsSameValue(string? formValue, string? savedValue)
         => string.IsNullOrWhiteSpace(formValue) ? savedValue == null : !string.IsNullOrEmpty(savedValue) && formValue.Trim() == savedValue;
-
-    private static string? NullIfEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     /// <summary>Country dropdown options; an unknown stored code (e.g. legacy data) stays selectable.</summary>
     private static List<(string Code, string Name)> CountryOptions(string? current)
