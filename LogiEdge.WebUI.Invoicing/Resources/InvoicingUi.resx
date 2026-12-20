@@ -87,7 +87,6 @@
   <data name="DeleteInvoiceConfirmTitle" xml:space="preserve"><value>Delete invoice</value><comment>shared: delete confirm title + error box (IndexPage, InvoicePage)</comment></data>
   <data name="DeletedCustomerTabLabel" xml:space="preserve"><value>Deleted customer</value><comment>BuildingBlocksPage tab for a deleted customer</comment></data>
   <data name="DescriptionColumnHeader" xml:space="preserve"><value>Description</value><comment>shared: description column (editor lines, readonly lines)</comment></data>
-  <data name="DescriptionFieldTooltip" xml:space="preserve"><value>Description</value><comment>editor inline description input title attribute</comment></data>
   <data name="DetailFieldHelp" xml:space="preserve"><value>Shown on the invoice as the line's extended description.</value><comment>editor line detail modal help</comment></data>
   <data name="DetailFieldLabel" xml:space="preserve"><value>Detail</value><comment>shared: detail field label (editor line detail modal, blocks position modal)</comment></data>
   <data name="DetailFieldPlaceholder" xml:space="preserve"><value>Optional detail text (long description of the line)</value><comment>editor line detail modal placeholder</comment></data>

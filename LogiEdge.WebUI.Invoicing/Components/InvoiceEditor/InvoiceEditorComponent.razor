@@ -166,109 +166,18 @@
                     <span></span>
                 </div>
             }
-            @foreach (InvoiceLineEditModel line in _lines)
-            {
-                int position = _lines.IndexOf(line) + 1;
-                bool hasError = _errorLinePosition == position;
-                <div class="invoice-line-dropzone @(_dropZoneIndex == position - 1 ? "is-active" : null)"
-                     @ondragover="@((DragEventArgs e) => HandleDropZoneDragOver(position - 1))"></div>
-                <div class="invoice-line @(hasError ? "has-error" : null) @(_dragLineKey == line.Key ? "is-dragging" : null)">
-                    <div class="invoice-line-row">
-                        <span class="material-symbols-rounded invoice-line-drag @(_dragLineKey == line.Key ? "is-dragging" : null)"
-                              title="@L["DragReorderTooltip"]" aria-hidden="true" draggable="true"
-                              @ondragstart="@((DragEventArgs e) => HandleLineDragStart(e, line))"
-                              @ondragend="HandleLineDragEnd">drag_indicator</span>
-                        <div class="invoice-line-id">
-                            <span class="invoice-line-pos" title="@L["PositionNumberTooltip"]">@position</span>
-                        </div>
-                        <InputDate @bind-Value="line.PerformanceDate" class="form-control form-control-sm" title="@L["PerformanceDateInputTooltip"]" />
-                        <InputText @bind-Value="line.Description" class="form-control form-control-sm" Placeholder="@L["ItemNamePlaceholder"]" title="@L["DescriptionFieldTooltip"]" />
-                        <BetterInputNumber @bind-Value="line.Quantity" 
-                                           BindEvent="BindEvent.OnInput" 
-                                           Class="form-control form-control-sm" 
-                                           title="@L["QuantityTooltip"]" />
-                        <UnitSelect @bind-Value="line.UnitCode" Small />
-                        <BetterInputNumber @bind-Value="line.NetUnitPrice" 
-                                           BindEvent="BindEvent.OnInput" 
-                                           Decimals="4"
-                                           step="0.01"
-                                           Class="form-control form-control-sm" 
-                                           title="@L["NetUnitPriceLabel"]" />
-                        <div class="invoice-line-vat">
-                            <button type="button" class="btn btn-sm @VatQuickPickClass(19m, line.VatRate)" title="@L["SetVatRateStandardTooltip"]" @onclick="@(() => SetLineVatRate(line, 19m))">19</button>
-                            <button type="button" class="btn btn-sm @VatQuickPickClass(7m, line.VatRate)" title="@L["SetVatRateReducedTooltip"]" @onclick="@(() => SetLineVatRate(line, 7m))">7</button>
-                            <button type="button" class="btn btn-sm @VatQuickPickClass(0m, line.VatRate)" title="@L["SetVatRateZeroTooltip"]" @onclick="@(() => SetLineVatRate(line, 0m))">0</button>
-                            <BetterInputNumber @bind-Value="line.VatRate" 
-                                               BindEvent="BindEvent.OnInput" 
-                                               Decimals="2"
-                                               step="1"
-                                               Class="form-control form-control-sm" 
-                                               title="@L["VatRateInputTooltip"]" />
-                        </div>
-                        <InputSelect TValue="VatCategory" Value="line.VatCategory" ValueExpression="() => line.VatCategory"
-                                     ValueChanged="@(category => SetLineVatCategory(line, category))"
-                                     class="form-select form-select-sm" title="@L["VatCategoryTooltip"]">
-                            <option value="@VatCategory.Standard">@L["VatCategoryStandardLabel"]</option>
-                            <option value="@VatCategory.Zero">@L["VatCategoryZeroRatedLabel"]</option>
-                            <option value="@VatCategory.Exempt">@L["VatCategoryExemptLabel"]</option>
-                            <option value="@VatCategory.ReverseCharge">@L["VatCategoryReverseChargeLabel"]</option>
-                            <option value="@VatCategory.Export">@L["VatCategoryExportLabel"]</option>
-                            <option value="@VatCategory.IntraCommunity">@L["VatCategoryIntraCommunityLabel"]</option>
-                            <option value="@VatCategory.Other">@L["VatCategoryOtherLabel"]</option>
-                        </InputSelect>
-                        <span class="invoice-line-amount" title="@L["LineNetTooltip"]">@LineAmountText(line)</span>
-                        <div class="invoice-line-actions">
-                            <button type="button" class="btn btn-sm btn-outline-secondary invoice-duplicate-btn" title="@L["DuplicateLineTooltip"]" @onclick="@(() => DuplicateLine(line))">
-                                <span class="material-symbols-rounded invoice-icon" aria-hidden="true">content_copy</span>
-                            </button>
-                            <button type="button" class="btn btn-sm btn-outline-danger invoice-remove-btn" title="@L["RemoveLineTooltip"]" @onclick="@(() => RemoveLine(line))">
-                                <span class="material-symbols-rounded invoice-icon" aria-hidden="true">delete</span>
-                            </button>
-                        </div>
-                    </div>
-                    <!-- Summary band on EVERY line: description (or "add description" placeholder) with a pencil flowing inline
-                         right after it on the left; stacked adjustments — each with its own trash icon — and an
-                         "Add allowance/charge" pill on the right. -->
-                    <div class="invoice-line-summary invoice-line-row">
-                        <div class="invoice-line-detail">
-                            <span class="invoice-line-detail-text @(string.IsNullOrWhiteSpace(line.Detail) ? "is-placeholder" : null)"
-                                  @onclick="@(() => OpenDetailModalAsync(line))">
-                                @(string.IsNullOrWhiteSpace(line.Detail) ? L["AddDescriptionPlaceholder"] : line.Detail)
-                            </span>
-                            <button type="button" class="invoice-band-icon-btn" title="@L["EditDescriptionTooltip"]" @onclick="@(() => OpenDetailModalAsync(line))">
-                                <span class="material-symbols-rounded invoice-band-icon" aria-hidden="true">edit</span>
-                            </button>
-                        </div>
-                        @for (int adjustmentIndex = 0; adjustmentIndex < line.Adjustments.Count; adjustmentIndex++)
-                        {
-                            InvoiceAdjustmentEditModel adjustment = line.Adjustments[adjustmentIndex];
-                            // Subgrid of the summary row: label spanning the VAT + category slots, signed value under the net amount, trash in the actions slot.
-                            <div class="invoice-line-adjustment">
-                                <span class="invoice-line-adjustment-label" title="@AdjustmentSummaryTitle(adjustment)">
-                                    @AdjustmentSummaryLabel(adjustment)
-                                    @if (!string.IsNullOrWhiteSpace(adjustment.Reason))
-                                    {
-                                        <span class="invoice-line-adjustment-reason">@adjustment.Reason</span>
-                                    }
-                                </span>
-                                <span class="invoice-line-amount" title="@AdjustmentSummaryValue(line, adjustmentIndex, adjustment)">@AdjustmentSummaryValue(line, adjustmentIndex, adjustment)</span>
-                                <button type="button" class="invoice-band-icon-btn invoice-band-remove-btn" title="@L["RemoveAdjustmentRowTooltip"]" @onclick="@(() => RemoveLineAdjustment(line, adjustment))">
-                                    <span class="material-symbols-rounded invoice-band-icon" aria-hidden="true">delete</span>
-                                </button>
-                            </div>
-                        }
-                        <div class="invoice-line-add-adj">
-                            <button type="button" class="invoice-band-link" title="@L["LineAdjustmentsButtonTooltip"]" @onclick="@(() => OpenLineAdjustmentsAsync(line))">@L["AddAllowanceChargeButton"]</button>
-                        </div>
-                    </div>
-                    @if (hasError && _calculationError is not null)
-                    {
-                        <div class="invoice-line-error">@_calculationError</div>
-                    }
-                </div>
-            }
-            <div class="invoice-line-dropzone @(_dropZoneIndex == _lines.Count ? "is-active" : null)"
-                 @ondragover="@((DragEventArgs e) => HandleDropZoneDragOver(_lines.Count))"></div>
+            <InvoiceLinesBand Lines="_lines"
+                              Currency="@Invoice.Currency"
+                              CalculationResult="_calculationResult"
+                              ErrorLinePosition="_errorLinePosition"
+                              CalculationError="_calculationError"
+                              OnEditDescription="OpenDetailModalAsync"
+                              OnEditAdjustments="OpenLineAdjustmentsAsync"
+                              OnRemoveLine="RemoveLine"
+                              OnDuplicateLine="DuplicateLine"
+                              OnRemoveLineAdjustment="@((args) => RemoveLineAdjustment(args.Line, args.Adjustment))"
+                              OnLinesReordered="@(() => { RecomputeTotals(); StateHasChanged(); })"
+                              OnDragEnd="@(() => DebounceSave())" />
         </div>
     </div>
 
@@ -482,14 +391,6 @@
     private HxModal _performanceDateSuggestionModal = null!;
     private DateOnly? _suggestedPerformanceDate;
 
-    // Drag & drop reordering (native HTML5 DnD, see the handlers below): key of the row currently
-    // being dragged and the index of the drop zone it is hovering. The _lines list order is the
-    // single source of truth for positions — badges, engine messages and the persisted Position
-    // column all derive from it.
-    private Guid? _dragLineKey;
-    private int? _dropZoneIndex;
-    private bool _orderDirty;
-
     private static readonly Regex LinePositionPattern = new("Line at position (\\d+)", RegexOptions.Compiled);
 
     protected override void OnParametersSet()
@@ -693,6 +594,7 @@
         _lines.Remove(line);
         RecomputeTotals();
         DebounceSave();
+        StateHasChanged(); // invoked from the band: re-render the editor so the band sees the new list
     }
 
     /// <summary>Duplicates a line as a deep copy directly below the original (fresh keys for the line and each of its
@@ -732,66 +634,7 @@
         _lines.Insert(index + 1, copy);
         RecomputeTotals();
         DebounceSave(); // structural change: no property of the new model fired yet
-    }
-
-    // --- Drag & drop reordering --------------------------------------------------
-    // Native HTML5 DnD, following the DraggableList pattern: preventDefault/setData happen via
-    // inline ondragover/ondrop/ondragstart attributes on the lines card body (Blazor 10 no longer
-    // exposes PreventDefault/SetData), and thin drop zones between the rows drive live reordering.
-
-    private void HandleLineDragStart(DragEventArgs e, InvoiceLineEditModel line)
-    {
-        _dragLineKey = line.Key;
-        e.DataTransfer?.EffectAllowed = "move";
-    }
-
-    /// <summary>Live reorder: hovering a drop zone moves the dragged row to that position.</summary>
-    private void HandleDropZoneDragOver(int gapIndex)
-    {
-        if (_dragLineKey is not Guid dragKey)
-            return;
-
-        int fromIndex = _lines.FindIndex(candidate => candidate.Key == dragKey);
-        if (fromIndex < 0 || gapIndex < 0 || gapIndex > _lines.Count)
-            return;
-
-        // gapIndex means "insert before the row at index gapIndex" (append when equal to count).
-        int targetIndex = fromIndex < gapIndex ? gapIndex - 1 : gapIndex;
-        _dropZoneIndex = gapIndex;
-        if (targetIndex == fromIndex)
-            return; // adjacent zone — the row already sits in that position
-
-        InvoiceLineEditModel dragged = _lines[fromIndex];
-        _lines.RemoveAt(fromIndex);
-        _lines.Insert(targetIndex, dragged);
-        _orderDirty = true; // persist once at drag end — never per hover
-        RecomputeTotals(); // positions feed the engine ("Line at position N") and per-line amounts
-    }
-
-    private void HandleLineDragEnd()
-    {
-        _dragLineKey = null;
-        _dropZoneIndex = null;
-
-        if (_orderDirty)
-        {
-            _orderDirty = false;
-            DebounceSave();
-        }
-    }
-
-    private void SetLineVatRate(InvoiceLineEditModel line, decimal rate)
-    {
-        line.VatRate = rate;
-    }
-
-    /// <summary>Category change side effect: exemption categories pin the VAT rate to 0
-    /// (BR-E/AE/G/IC-05/-09 — the calculator hard-rejects anything else).</summary>
-    private void SetLineVatCategory(InvoiceLineEditModel line, VatCategory category)
-    {
-        line.VatCategory = category;
-        if (category.RequiresExemptionReason())
-            line.VatRate = 0m;
+        StateHasChanged(); // invoked from the band: re-render the editor so the band sees the new list
     }
 
     private string ExemptionCategoryLabel(VatCategory category) => category switch
@@ -803,9 +646,6 @@
         _ => category.ToCode(),
     };
 
-    private static string VatQuickPickClass(decimal quickPick, decimal current) =>
-        quickPick == current ? "btn-primary" : "btn-outline-primary";
-
     // --- Line detail modal (pencil) ----------------------------------------------
 
     private string DetailModalTitle =>
@@ -815,6 +655,8 @@
     {
         _detailLine = line;
         _detailDraft = line.Detail ?? string.Empty;
+        // The pencil lives in the band: re-render first so the modal's position-specific title is fresh.
+        StateHasChanged();
         await _detailModal.ShowAsync();
     }
 
@@ -836,6 +678,8 @@
     {
         _adjustmentsLine = line;
         _adjustmentInsertLine = line; // insertion target while this modal is open
+        // The pill lives in the band: re-render first so the modal title and Line parameter are fresh.
+        StateHasChanged();
         await _lineAdjustmentsModal.ShowAsync();
     }
 
@@ -847,77 +691,7 @@
         line.Adjustments.Remove(adjustment);
         RecomputeTotals();
         DebounceSave();
-    }
-
-    private string LineAmountText(InvoiceLineEditModel line)
-    {
-        int position = _lines.IndexOf(line) + 1;
-        decimal? net = _calculationResult?.Lines.FirstOrDefault(result => result.Position == position)?.NetAmount
-            ?? line.Quantity * line.NetUnitPrice; // fallback while the engine reports an error (e.g. zero price)
-        return InvoiceUiHelpers.FormatAmount(net, Invoice.Currency, CultureState.CurrentUICulture);
-    }
-
-    /// <summary>
-    /// Collapsed-summary label for one line adjustment: the basis marker — "(abs.)" / "(-3 %)" — plus
-    /// " · VAT x %" for absolute amounts carrying a VAT rate (same condition as AdjustmentEditorSection).
-    /// The kind word and ± glyph were removed on purpose (2026-12-10, matching the PDF templates): on
-    /// corrections the stored-sign kind can point opposite to the value's arithmetic sign, and the
-    /// reason text usually makes the kind clear. The expanded editor row keeps its kind badge.
-    /// </summary>
-    private string AdjustmentSummaryLabel(InvoiceAdjustmentEditModel adjustment)
-    {
-        string basis = adjustment.Amount is not null
-            ? L["AbsSuffix"]
-            : adjustment.Percent is { } percent
-                ? L["PercentFormat", InvoiceUiHelpers.FormatNumber(percent, "0.##", CultureState.CurrentUICulture)]
-                : "";
-        // AbsSuffix already carries its parentheses; the percent basis needs them added.
-        string label = adjustment.Amount is null && basis.Length > 0 ? $"({basis})" : basis;
-        if (adjustment.VatRate is { } vatRate && adjustment.Amount is not null)
-            label += L["AdjustmentVatSuffix", InvoiceUiHelpers.FormatNumber(vatRate, "0.##", CultureState.CurrentUICulture)];
-        return label + ":";
-    }
-
-    /// <summary>Full collapsed-summary text for one line adjustment (label + optional reason) — tooltip of the label cell.</summary>
-    private string AdjustmentSummaryTitle(InvoiceAdjustmentEditModel adjustment)
-    {
-        string title = AdjustmentSummaryLabel(adjustment);
-        if (!string.IsNullOrWhiteSpace(adjustment.Reason))
-            title += $" {adjustment.Reason}";
-        return title;
-    }
-
-    /// <summary>
-    /// Signed display value for one line adjustment in the collapsed summary, formatted like the rest of
-    /// the editor (InvoiceUiHelpers.FormatAmount). Whenever the engine has a line result the value is the
-    /// adjustment's signed contribution to the line net (ContributionToTaxBasis), so the sign is always the
-    /// arithmetic effect — which may differ from the stored sign on corrections (the mirrored base flips)
-    /// and on credit notes. While the engine reports an error (e.g. zero price) no line result exists:
-    /// fixed amounts then fall back to the stored value (its sign picks the prefix) and percent adjustments
-    /// show only "p %". Note the kind glyph/label next to the adjustment stays stored-sign-based (the D16
-    /// convention the XML ChargeIndicator follows) and can therefore point the other way.
-    /// </summary>
-    private string AdjustmentSummaryValue(InvoiceLineEditModel line, int adjustmentIndex, InvoiceAdjustmentEditModel adjustment)
-    {
-        if (LineAdjustmentResult(line, adjustmentIndex) is { } result)
-        {
-            decimal contribution = result.ContributionToTaxBasis;
-            return $"{(contribution >= 0m ? "+" : "−")}{InvoiceUiHelpers.FormatAmount(Math.Abs(contribution), Invoice.Currency, CultureState.CurrentUICulture)}";
-        }
-
-        if (adjustment.Amount is { } amount)
-            return $"{(adjustment.IsCharge ? "+" : "−")}{InvoiceUiHelpers.FormatAmount(Math.Abs(amount), Invoice.Currency, CultureState.CurrentUICulture)}";
-
-        return adjustment.Percent is { } percent
-            ? L["PercentFormat", InvoiceUiHelpers.FormatNumber(percent, "0.##", CultureState.CurrentUICulture)]
-            : "—";
-    }
-
-    /// <summary>Engine result for one line adjustment (the mapper preserves order within a line); null while the engine reports an error.</summary>
-    private AdjustmentResult? LineAdjustmentResult(InvoiceLineEditModel line, int adjustmentIndex)
-    {
-        int position = _lines.IndexOf(line) + 1;
-        return _calculationResult?.Lines.FirstOrDefault(result => result.Position == position)?.Adjustments.ElementAtOrDefault(adjustmentIndex);
+        StateHasChanged(); // invoked from the band: re-render the editor so the band sees the new stack
     }
 
     // --- Save / persist ----------------------------------------------------------
@@ -929,6 +703,10 @@
     {
         RecomputeTotals();
         DebounceSave();
+        // Typed edits reach this callback from events raised inside InvoiceLinesBand: Blazor re-renders only
+        // the component that raised the event, so request the editor re-render explicitly to push the fresh
+        // calculation state (amounts, error highlight) down to the band.
+        StateHasChanged();
     }
 
     /// <summary>Enqueues a debounced auto-save of the whole edit state. Duplicate enqueues are cheap: the queued
