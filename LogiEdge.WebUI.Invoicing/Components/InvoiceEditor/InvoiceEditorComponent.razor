@@ -70,7 +70,7 @@
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">@L["PerformanceDateLabel"]</label>
-                    <InputDate @bind-Value="_performanceDate" class="form-control" @oninput="@(() => DebounceSave())" @onchange="@(() => DebounceSave())" />
+                    <BetterInputDate Value="_performanceDate" BindEvent="BindEvent.OnInput" class="form-control" ValueChanged="DebounceSave" />
                 </div>
                 @if (Invoice.Kind != InvoiceKind.Invoice)
                 {
@@ -85,7 +85,7 @@
                 <div class="row g-3">
                     <div class="col-md-4">
                         <label class="form-label">@L["PrecedingInvoiceIssueDateLabel"]</label>
-                        <InputDate @bind-Value="_precedingInvoiceIssueDate" class="form-control" @oninput="@(() => DebounceSave())" @onchange="@(() => DebounceSave())" />
+                        <BetterInputDate Value="_precedingInvoiceIssueDate" BindEvent="BindEvent.OnInput" ValueChanged="DebounceSave" class="form-control"></BetterInputDate>
                     </div>
                     <div class="col-12">
                         <label class="form-label">@L["CorrectionReasonLabel"]</label>

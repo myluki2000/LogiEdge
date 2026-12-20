@@ -20,7 +20,7 @@
             <div class="invoice-line-id">
                 <span class="invoice-line-pos" title="@L["PositionNumberTooltip"]">@position</span>
             </div>
-            <InputDate @bind-Value="line.PerformanceDate" class="form-control form-control-sm" title="@L["PerformanceDateInputTooltip"]" />
+            <BetterInputDate @bind-Value="line.PerformanceDate" BindEvent="BindEvent.OnInput" class="form-control form-control-sm" title="@L["PerformanceDateInputTooltip"]" />
             <HxInputText BindEvent="BindEvent.OnInput" @bind-Value="line.Description" Placeholder="@L["ItemNamePlaceholder"]" InputSize="InputSize.Small" />
             <BetterInputNumber @bind-Value="line.Quantity" 
                                BindEvent="BindEvent.OnInput" 
