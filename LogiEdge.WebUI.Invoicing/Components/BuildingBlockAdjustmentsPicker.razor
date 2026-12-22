@@ -1,0 +1,47 @@
+@using LogiEdge.Service.Invoicing.Dto
+
+@inject IStringLocalizer<InvoicingUi> L
+@inject ICultureStateProvider CultureState
+
+@if (Loading)
+{
+    <HxSpinner />
+}
+else if (Blocks.Count == 0)
+{
+    <p class="text-muted mb-0">@L["NoStandaloneBlocksEmptyState"]</p>
+}
+else
+{
+    <table class="table table-hover align-middle mb-0">
+        <thead>
+            <tr><th>@L["NameColumnHeader"]</th><th>@L["TypeLabel"]</th><th>@L["ValueLabel"]</th><th>@L["ReasonLabel"]</th><th>@L["ScopeLabel"]</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (BuildingBlockAdjustmentDto block in Blocks)
+            {
+                <tr>
+                    <td>@block.Name</td>
+                    <td>@InvoiceUiHelpers.AdjustmentTypeLabel(L, block.IsCharge)</td>
+                    <td class="font-monospace small">@(block.Amount is { } amount ? L["AmountAbsFormat", InvoiceUiHelpers.FormatNumber(amount, "0.##", CultureState.CurrentUICulture)] : L["PercentFormat", InvoiceUiHelpers.FormatNumber(block.Percent!.Value, "0.##", CultureState.CurrentUICulture)])</td>
+                    <td class="small">@block.Reason</td>
+                    <td><span class="badge @(block.CustomerId is null ? "text-bg-light" : "text-bg-primary")">@(block.CustomerId is null ? L["ScopeGlobalBadge"] : L["ScopeCustomerBadge"])</span></td>
+                    <td class="text-end">
+                        <HxButton Color="ThemeColor.Primary" Text="@L["InsertButton"]" Size="ButtonSize.Small" OnClick="@(() => OnInsert.InvokeAsync(block.Id))" />
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    /// <summary>Standalone building block adjustments to offer for insertion.</summary>
+    [Parameter] public List<BuildingBlockAdjustmentDto> Blocks { get; set; } = [];
+
+    /// <summary>true while the parent is loading the list from BuildingBlockService.</summary>
+    [Parameter] public bool Loading { get; set; }
+
+    /// <summary>Raised with the block id when the user clicks Insert on a row.</summary>
+    [Parameter] public EventCallback<Guid> OnInsert { get; set; }
+}

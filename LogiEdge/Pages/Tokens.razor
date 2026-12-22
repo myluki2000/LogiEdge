@@ -3,6 +3,7 @@
 @using Microsoft.AspNetCore.Identity
 @using Microsoft.Extensions.Options
 @using LogiEdge.Shared.ApiAuth
+@using LogiEdge.Shared.Utility
 @attribute [Authorize(Roles = AppRoles.Admin)]
 @inject IAuthTokenService AuthTokenService
 @inject IUserDirectory UserDirectory
@@ -83,7 +84,7 @@
         string name = _newTokenName.Trim();
         CreatedToken created = _newTokenKind == KindEphemeral
             ? await AuthTokenService.CreateEphemeralToken(_selectedUserId.Value, TimeSpan.FromMinutes(_newTokenLifetimeMinutes), name)
-            : await AuthTokenService.CreatePermanentToken(_selectedUserId.Value, name, string.IsNullOrWhiteSpace(_newTokenDescription) ? null : _newTokenDescription.Trim());
+            : await AuthTokenService.CreatePermanentToken(_selectedUserId.Value, name, _newTokenDescription.NullIfEmpty());
 
         _createdToken = created;
         _newTokenName = "";

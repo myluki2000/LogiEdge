@@ -1,0 +1,524 @@
+@page "/invoices"
+
+@using LogiEdge.CustomerService.Dto
+@using LogiEdge.CustomerService.Services
+@using LogiEdge.Service.Invoicing.Data
+@using LogiEdge.Service.Invoicing.Dto
+@using LogiEdge.Service.Invoicing.Services
+@using LogiEdge.WebUI.Invoicing.Components
+
+@inject InvoiceService InvoiceService
+@inject CustomerManagementService CustomerService
+@inject NavigationManager NavigationManager
+@inject IHxMessageBoxService MessageBox
+@inject IStringLocalizer<InvoicingUi> L
+@inject ICultureStateProvider CultureState
+
+@code {
+    private List<InvoiceListEntryDto>? _invoices;
+    private List<Guid> _selectedIds = [];
+    private bool _mergeInProgress;
+    private bool _duplicateInProgress;
+    private MergeInvoicesPreviewDto? _mergePreview;
+    private List<Guid> _keptAdjustmentIds = [];
+    private HxModal? _mergeModal;
+
+    private List<CustomerDto>? _customers;
+    private HashSet<Guid> _customerFilters = [];
+    private HashSet<InvoiceStatus> _statusFilters = [];
+    private HashSet<InvoiceKind> _kindFilters = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        _invoices = await InvoiceService.ListAsync();
+    }
+
+    private void GoToCreatePage(InvoiceKind kind)
+    {
+        NavigationManager.NavigateTo(kind == InvoiceKind.Invoice
+            ? RouteTo<CreatePage>()
+            : $"{RouteTo<CreatePage>()}?kind=CreditNote");
+    }
+
+    private string CreatedDate(DateTime utc) => utc.ToLocalTime().ToString(InvoiceUiHelpers.ShortDatePattern(CultureState.CurrentUICulture));
+
+    // --- Filter ------------------------------------------------------------------
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await base.OnParametersSetAsync();
+        if (_customers is null)
+            _customers = await CustomerService.GetCustomersAsync();
+    }
+
+    /// <summary>Client-side filter over the loaded list; empty customer/status/kind sets pass all rows through.</summary>
+    private List<InvoiceListEntryDto> FilteredInvoices
+    {
+        get
+        {
+            if (_invoices is null)
+                return [];
+
+            return _invoices
+                .Where(i => _customerFilters.Count == 0 || (i.CustomerId is { } customerId && _customerFilters.Contains(customerId)))
+                .Where(i => _statusFilters.Count == 0 || _statusFilters.Contains(i.Status))
+                .Where(i => _kindFilters.Count == 0 || _kindFilters.Contains(i.Kind))
+                .ToList();
+        }
+    }
+
+    private void ToggleStatusFilter(InvoiceStatus status)
+    {
+        if (!_statusFilters.Add(status))
+            _statusFilters.Remove(status);
+    }
+
+    private void ToggleKindFilter(InvoiceKind kind)
+    {
+        if (!_kindFilters.Add(kind))
+            _kindFilters.Remove(kind);
+    }
+
+    private void ToggleCustomerFilter(Guid customerId)
+    {
+        if (!_customerFilters.Add(customerId))
+            _customerFilters.Remove(customerId);
+    }
+
+    private bool AnyFilterActive => _customerFilters.Count > 0 || _statusFilters.Count > 0 || _kindFilters.Count > 0;
+
+    private void ClearFilters()
+    {
+        _customerFilters.Clear();
+        _statusFilters.Clear();
+        _kindFilters.Clear();
+    }
+
+    // --- Delete ------------------------------------------------------------------
+
+    private async Task BtnDeleteInvoiceOnClick(InvoiceListEntryDto invoice)
+    {
+        if (invoice.Status != InvoiceStatus.Draft)
+            return;
+
+        bool confirmed = await MessageBox.ConfirmAsync(
+            L["DeleteInvoiceConfirmTitle"],
+            L["DeleteDraftConfirmBody", invoice.BuyerName]);
+        if (!confirmed)
+            return;
+
+        try
+        {
+            await InvoiceService.DeleteAsync(invoice.Id);
+            _selectedIds.Remove(invoice.Id);
+            _invoices = await InvoiceService.ListAsync();
+        }
+        catch (Exception ex)
+        {
+            await MessageBox.ShowAsync(L["DeleteInvoiceConfirmTitle"], ex.Message);
+        }
+    }
+
+    // --- Duplicate ----------------------------------------------------------------
+
+    private async Task BtnDuplicateInvoiceOnClick(InvoiceListEntryDto invoice)
+    {
+        if (_duplicateInProgress || _mergeInProgress)
+            return;
+
+        if (invoice.Status == InvoiceStatus.Issued)
+        {
+            bool confirmed = await MessageBox.ConfirmAsync(
+                L["DuplicateIssuedConfirmTitle"],
+                L["DuplicateIssuedConfirmBody", invoice.Number]);
+            if (!confirmed)
+                return;
+        }
+
+        _duplicateInProgress = true;
+        StateHasChanged();
+        try
+        {
+            Invoice newInvoice = await InvoiceService.DuplicateAsync(invoice.Id);
+            NavigationManager.NavigateTo(RouteTo<InvoicePage>("Id", newInvoice.Id));
+        }
+        catch (Exception ex)
+        {
+            await MessageBox.ShowAsync(L["DuplicateIssuedConfirmTitle"], ex.Message);
+        }
+        finally
+        {
+            _duplicateInProgress = false;
+            StateHasChanged();
+        }
+    }
+
+    // --- Merge -----------------------------------------------------------------
+
+    private List<InvoiceListEntryDto> SelectedInvoices() =>
+        _invoices is null ? [] : _invoices.Where(i => _selectedIds.Contains(i.Id)).ToList();
+
+    /// <summary>Client-side pre-check only (list DTO carries Kind/BuyerName/Currency/Status); the service re-validates fully on click.</summary>
+    private bool CanMergeSelected =>
+        _selectedIds.Count >= 2
+        && SelectedInvoices().All(i => i.Status == InvoiceStatus.Draft)
+        && SelectedInvoices().All(i => i.Kind != InvoiceKind.Correction)
+        && SelectedInvoices().Select(i => i.Kind).Distinct().Count() <= 1
+        && SelectedInvoices().Select(i => i.BuyerName).Distinct().Count() <= 1
+        && SelectedInvoices().Select(i => i.Currency).Distinct().Count() <= 1;
+
+    private string? MergeButtonTooltip
+    {
+        get
+        {
+            if (_selectedIds.Count < 2)
+                return _selectedIds.Count == 0
+                    ? L["MergeDisabledMinCountTooltip"]
+                    : L["MergeDisabledMinCountSelectedTooltip", _selectedIds.Count];
+
+            List<InvoiceListEntryDto> selected = SelectedInvoices();
+            if (selected.Any(i => i.Status != InvoiceStatus.Draft))
+                return L["MergeDisabledNonDraftTooltip"];
+            if (selected.Any(i => i.Kind == InvoiceKind.Correction))
+                return L["MergeDisabledCorrectionTooltip"];
+            if (selected.Select(i => i.Kind).Distinct().Count() > 1)
+                return L["MergeDisabledKindMismatchTooltip"];
+            if (selected.Select(i => i.BuyerName).Distinct().Count() > 1)
+                return L["MergeDisabledBuyerMismatchTooltip"];
+            if (selected.Select(i => i.Currency).Distinct().Count() > 1)
+                return L["MergeDisabledCurrencyMismatchTooltip"];
+
+            return null;
+        }
+    }
+
+    private void ToggleSelection(Guid invoiceId, bool isChecked)
+    {
+        if (isChecked && !_selectedIds.Contains(invoiceId))
+            _selectedIds.Add(invoiceId);
+        else if (!isChecked)
+            _selectedIds.Remove(invoiceId);
+    }
+
+    private async Task BtnMergeOnClick()
+    {
+        if (_mergeInProgress || _invoices is null || !CanMergeSelected)
+            return;
+
+        // List order (not checkbox click order): deterministic, matches what the user sees.
+        List<Guid> selectedIds = SelectedInvoices().Select(i => i.Id).ToList();
+
+        _mergeInProgress = true;
+        try
+        {
+            MergeInvoicesPreviewDto preview = await InvoiceService.GetMergePreviewAsync(selectedIds);
+
+            if (preview.AllDocumentAdjustmentsEqual)
+            {
+                bool confirmed = await MessageBox.ConfirmAsync(
+                    L["MergeConfirmTitle"],
+                    L["MergeConfirmBody", selectedIds.Count]);
+                if (!confirmed)
+                    return;
+
+                InvoiceDto merged = await InvoiceService.MergeDraftsAsync(selectedIds);
+                NavigateToMergedInvoice(merged);
+            }
+            else
+            {
+                // Conflict: all document-level adjustments of all sources pre-checked; unchecking is explicit.
+                _mergePreview = preview;
+                _keptAdjustmentIds = [.. preview.Sources.SelectMany(s => s.DocumentAdjustments.Select(a => a.Id))];
+                await _mergeModal!.ShowAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            await MessageBox.ShowAsync(L["MergeConfirmTitle"], ex.Message);
+        }
+        finally
+        {
+            _mergeInProgress = false;
+        }
+    }
+
+    private void ToggleKeptAdjustment(Guid adjustmentId, bool isChecked)
+    {
+        if (isChecked && !_keptAdjustmentIds.Contains(adjustmentId))
+            _keptAdjustmentIds.Add(adjustmentId);
+        else if (!isChecked)
+            _keptAdjustmentIds.Remove(adjustmentId);
+    }
+
+    private async Task BtnMergeConfirmOnClick()
+    {
+        if (_mergeInProgress || _invoices is null)
+            return;
+
+        List<Guid> selectedIds = SelectedInvoices().Select(i => i.Id).ToList();
+        _mergeInProgress = true;
+        try
+        {
+            InvoiceDto merged = await InvoiceService.MergeDraftsAsync(selectedIds, _keptAdjustmentIds);
+            await _mergeModal!.HideAsync();
+            NavigateToMergedInvoice(merged);
+        }
+        catch (Exception ex)
+        {
+            await MessageBox.ShowAsync(L["MergeConfirmTitle"], ex.Message);
+        }
+        finally
+        {
+            _mergeInProgress = false;
+        }
+    }
+
+    private void OpenInvoiceOnClick(InvoiceListEntryDto invoice) =>
+        NavigationManager.NavigateTo(RouteTo<InvoicePage>("Id", invoice.Id));
+
+    private void NavigateToMergedInvoice(InvoiceDto merged)
+    {
+        _selectedIds.Clear();
+        // The list reloads when this page is revisited, so navigate straight to the new draft for review.
+        NavigationManager.NavigateTo(RouteTo<InvoicePage>("Id", merged.Id));
+    }
+}
+
+<div class="invoices-index-page">
+    <div class="d-flex align-items-center flex-wrap gap-3 mb-4">
+        <h3 class="mb-0">@L["InvoicesPageTitle"]</h3>
+        @if (_invoices is not null)
+        {
+            <span class="badge text-bg-secondary" title="@L["InvoiceCountTooltip"]">@_invoices.Count</span>
+        }
+        <div class="ms-auto d-flex align-items-center gap-2 flex-wrap">
+            <HxButton Color="ThemeColor.Secondary" OnClick="@(() => NavigationManager.NavigateToRoute<SettingsPage>())">
+                <span class="material-symbols-rounded" style="font-size: 18px;">settings</span>@L["SettingsButton"]
+            </HxButton>
+            <HxButton Color="ThemeColor.Primary" Outline="true" Disabled="@(_mergeInProgress || _invoices is null || !CanMergeSelected)" Tooltip="@MergeButtonTooltip" OnClick="BtnMergeOnClick">
+                <span class="material-symbols-rounded" style="font-size: 18px;">merge</span>@L["MergeButton"]
+            </HxButton>
+            <HxButton Color="ThemeColor.Primary" Outline="true" OnClick="@(() => GoToCreatePage(InvoiceKind.CreditNote))">
+                <span class="material-symbols-rounded" style="font-size: 18px;">receipt_long</span>@L["NewCreditNoteButton"]
+            </HxButton>
+            <HxButton Color="ThemeColor.Primary" OnClick="@(() => GoToCreatePage(InvoiceKind.Invoice))">
+                <span class="material-symbols-rounded" style="font-size: 18px;">add</span>@L["NewInvoiceButton"]
+            </HxButton>
+        </div>
+    </div>
+
+    @if (_invoices is null)
+    {
+        <HxSpinner />
+    }
+    else if (_invoices.Count == 0)
+    {
+        <div class="card">
+            <div class="card-body text-center">
+                <span class="material-symbols-rounded d-block mb-2" style="font-size: 40px; color: #adb5bd;">receipt_long</span>
+                <h5>@L["NoInvoicesEmptyState"]</h5>
+                <p class="text-muted mb-3">@L["NoInvoicesEmptyStateHint"]</p>
+                <HxButton Color="ThemeColor.Primary" OnClick="@(() => GoToCreatePage(InvoiceKind.Invoice))">
+                    <span class="material-symbols-rounded" style="font-size: 18px;">add</span>@L["NewInvoiceButton"]
+                </HxButton>
+            </div>
+        </div>
+    }
+    else
+    {
+        List<InvoiceListEntryDto> filteredInvoices = FilteredInvoices;
+
+        <div class="inv-toolbar d-flex align-items-center flex-wrap gap-2">
+            <span class="d-inline-flex align-items-center flex-wrap gap-1">
+                <span class="inv-toolbar-label">@L["CustomerLabel"]</span>
+                @foreach (CustomerDto customer in _customers ?? [])
+                {
+                    <span class="badge rounded-pill filter-toggle @(_customerFilters.Contains(customer.Id) ? "checked" : "")"
+                          @onclick="() => ToggleCustomerFilter(customer.Id)">
+                        @customer.ShortName
+                    </span>
+                }
+            </span>
+
+            <span class="d-inline-flex align-items-center flex-wrap gap-1">
+                <span class="inv-toolbar-label">@L["StatusColumnHeader"]</span>
+                @foreach (InvoiceStatus status in Enum.GetValues<InvoiceStatus>())
+                {
+                    <span class="badge rounded-pill filter-toggle @(_statusFilters.Contains(status) ? "checked" : "")"
+                          @onclick="() => ToggleStatusFilter(status)">
+                        @InvoiceUiHelpers.StatusLabel(L, status)
+                    </span>
+                }
+            </span>
+
+            <span class="d-inline-flex align-items-center flex-wrap gap-1">
+                <span class="inv-toolbar-label">@L["KindColumnHeader"]</span>
+                @foreach (InvoiceKind kind in Enum.GetValues<InvoiceKind>())
+                {
+                    <span class="badge rounded-pill filter-toggle @(_kindFilters.Contains(kind) ? "checked" : "")"
+                          @onclick="() => ToggleKindFilter(kind)">
+                        @InvoiceUiHelpers.KindLabel(L, kind)
+                    </span>
+                }
+            </span>
+
+            @if (AnyFilterActive)
+            {
+                <span class="filter-badge" title="@L["ClearFiltersTooltip"]" @onclick="ClearFilters">
+                    <span>@L["ClearFiltersButton"]</span>
+                    <span class="btn-filter btn-filter-remove material-symbols-rounded">close</span>
+                </span>
+            }
+        </div>
+
+        <div class="card">
+            @if (filteredInvoices.Count == 0)
+            {
+                <div class="card-body text-center">
+                    <span class="material-symbols-rounded d-block mb-2" style="font-size: 40px; color: #adb5bd;">receipt_long</span>
+                    <h5>@L["NoMatchingInvoicesEmptyState"]</h5>
+                    <p class="text-muted mb-0">@L["NoMatchingInvoicesHint"]</p>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th></th>
+                                <th>@L["TitleColumnHeader"]</th>
+                                <th>@L["NumberColumnHeader"]</th>
+                                <th>@L["BuyerLabel"]</th>
+                                <th>@L["KindColumnHeader"]</th>
+                                <th>@L["StatusColumnHeader"]</th>
+                                <th class="text-end">@L["GrandTotalLabel"]</th>
+                                <th>@L["CreatedColumnHeader"]</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (InvoiceListEntryDto invoice in filteredInvoices)
+                            {
+                                <tr class="@(_selectedIds.Contains(invoice.Id) ? "selected" : "")" @onclick="@(() => OpenInvoiceOnClick(invoice))">
+                                    <td>
+                                        <input type="checkbox"
+                                               disabled="@(invoice.Status != InvoiceStatus.Draft)"
+                                               checked="@_selectedIds.Contains(invoice.Id)"
+                                               @onclick:stopPropagation="true"
+                                               @onchange="args => ToggleSelection(invoice.Id, (bool)(args.Value ?? false))" />
+                                    </td>
+                                    <td>@(invoice.Title.Length > 0 ? invoice.Title : "—")</td>
+                                    <td>
+                                        <a href="@(RouteTo<InvoicePage>("Id", invoice.Id))" class="font-monospace" @onclick:stopPropagation="true">
+                                            @(invoice.Number ?? "—")
+                                        </a>
+                                    </td>
+                                    <td>@invoice.BuyerName</td>
+                                    <td>@InvoiceUiHelpers.KindLabel(L, invoice.Kind)</td>
+                                    <td>
+                                        @if (invoice.Corrections.Count > 0)
+                                        {
+                                            <span class="d-inline-flex align-items-center flex-wrap gap-1" title="@L["CorrectedByTooltip"]">
+                                                <span class="badge text-bg-warning">@L["CorrectedBadge"]</span>
+                                                @foreach (InvoiceCorrectionRefDto correction in invoice.Corrections)
+                                                {
+                                                    <a href="@(RouteTo<InvoicePage>("Id", correction.Id))"
+                                                       class="badge rounded-pill text-bg-warning font-monospace text-decoration-none"
+                                                       @onclick:stopPropagation="true">@correction.Number</a>
+                                                }
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge @InvoiceUiHelpers.StatusBadgeClass(invoice.Status)">@InvoiceUiHelpers.StatusLabel(L, invoice.Status)</span>
+                                        }
+                                    </td>
+                                    <td class="text-end">@(invoice.GrandTotalAmount is { } total
+                                        ? InvoiceUiHelpers.FormatAmount(total, invoice.Currency, CultureState.CurrentUICulture)
+                                        : "—")</td>
+                                    <td>@CreatedDate(invoice.CreatedAtUtc)</td>
+                                    <td @onclick:stopPropagation="true">
+                                        <span class="d-inline-flex align-items-center gap-1">
+                                            <HxButton Icon="BootstrapIcon.Copy" Outline="true" Color="ThemeColor.Secondary" Size="ButtonSize.Small"
+                                                      Disabled="@(_duplicateInProgress || _mergeInProgress)"
+                                                      Tooltip="@L["DuplicateInvoiceRowTooltip"]"
+                                                      OnClick="@(() => BtnDuplicateInvoiceOnClick(invoice))" />
+                                            @if (invoice.Status == InvoiceStatus.Draft)
+                                            {
+                                                <HxButton Icon="BootstrapIcon.Trash" Outline="true" Color="ThemeColor.Danger" Size="ButtonSize.Small"
+                                                          Tooltip="@L["DeleteDraftRowTooltip"]"
+                                                          OnClick="@(() => BtnDeleteInvoiceOnClick(invoice))" />
+                                            }
+                                        </span>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    }
+
+    <HxModal @ref="_mergeModal" Title="@L["MergeConflictModalTitle"]">
+        <BodyTemplate>
+            <p class="small text-muted mb-2">
+                @L["MergeConflictModalBody"]
+            </p>
+            @if (_mergePreview is { } preview)
+            {
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th></th>
+                            <th>@L["SourceColumnHeader"]</th>
+                            <th>@L["TypeLabel"]</th>
+                            <th>@L["ReasonLabel"]</th>
+                            <th>@L["ValueLabel"]</th>
+                            <th>@L["VatRateLabel"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (MergeSourcePreviewDto source in preview.Sources)
+                        {
+                            @foreach (InvoiceAdjustmentDto adjustment in source.DocumentAdjustments)
+                            {
+                                bool isCharge = adjustment.IsCharge;
+                                <tr>
+                                    <td>
+                                        <input type="checkbox"
+                                               checked="@_keptAdjustmentIds.Contains(adjustment.Id)"
+                                               @onchange="args => ToggleKeptAdjustment(adjustment.Id, (bool)(args.Value ?? false))" />
+                                    </td>
+                                    <td class="small">@source.Label</td>
+                                    <td>
+                                        <span class="badge @(isCharge ? "text-bg-info" : "text-bg-secondary")">
+                                            @InvoiceUiHelpers.AdjustmentTypeLabel(L, isCharge)
+                                        </span>
+                                    </td>
+                                    <td class="small">@adjustment.Reason</td>
+                                    <td class="font-monospace small">
+                                        @(adjustment.Amount is { } amount
+                                            ? L["AmountAbsFormat", InvoiceUiHelpers.FormatNumber(amount, "0.##", CultureState.CurrentUICulture)]
+                                            : L["PercentFormat", InvoiceUiHelpers.FormatNumber(adjustment.Percent!.Value, "0.##", CultureState.CurrentUICulture)])
+                                    </td>
+                                    <td class="small text-muted">
+                                        @(adjustment.VatRate is { } rate && adjustment.Amount is not null
+                                            ? L["PercentFormat", InvoiceUiHelpers.FormatNumber(rate, "0.##", CultureState.CurrentUICulture)]
+                                            : "—")
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            }
+        </BodyTemplate>
+        <FooterTemplate>
+            <HxButton Text="@L["MergeButton"]" Color="ThemeColor.Primary" Disabled="@_mergeInProgress" OnClick="BtnMergeConfirmOnClick" />
+            <HxButton Text="@L["CancelButton"]" Color="ThemeColor.Secondary" OnClick="@(() => _mergeModal.HideAsync())" />
+        </FooterTemplate>
+    </HxModal>
+</div>

@@ -1,0 +1,125 @@
+@using LogiEdge.Service.Invoicing.Dto
+@using LogiEdge.Service.Invoicing.Services
+
+@inject InvoicePreviewService InvoicePreviewService
+@inject IStringLocalizer<InvoicingUi> L
+
+<!-- Generate & issue confirmation: full-screen modal with the embedded draft PDF preview.
+     Preview pipeline per .notes/erechnung/invoice-preview-design.md. -->
+<HxModal @ref="_modal" Title="@L["GenerateIssueConfirmTitle"]" Fullscreen="ModalFullscreen.Always">
+    <BodyTemplate>
+        <div class="d-flex flex-column" style="height: 100%; gap: 0.75rem;">
+            <HxAlert Color="ThemeColor.Warning" CssClass="mb-0">@L["GenerateIssueConfirmBody"]</HxAlert>
+            <div class="flex-grow-1" style="min-height: 0;">
+                @if (_previewLoading)
+                {
+                    <div class="card h-100">
+                        <div class="card-body d-flex align-items-center gap-2">
+                            <HxSpinner />
+                            <span class="text-muted">@L["PreviewGenerating"]</span>
+                        </div>
+                    </div>
+                }
+                else if (_previewError is not null)
+                {
+                    <HxAlert Color="ThemeColor.Danger">
+                        <strong>@L["PreviewFailedPrefix"]</strong> @_previewError
+                    </HxAlert>
+                }
+                else if (_preview is not null)
+                {
+                    <embed src="@($"/tmp/{_preview.CacheId}")" type="application/pdf" style="width: 100%; height: 100%;" />
+                }
+            </div>
+        </div>
+    </BodyTemplate>
+    <FooterTemplate>
+        <span class="d-flex align-items-center gap-2 me-auto">
+            @if (_preview is not null)
+            {
+                <a class="btn btn-outline-primary btn-sm" href="@($"/tmp/{_preview.CacheId}/download")">@L["DownloadPdfLink"]</a>
+            }
+            <HxButton Color="ThemeColor.Secondary" Size="ButtonSize.Small" Disabled="@_previewLoading" OnClick="GeneratePreviewAsync">@L["PreviewRefreshButton"]</HxButton>
+        </span>
+        <HxButton Text="@L["GenerateIssueButton"]" Color="ThemeColor.Primary"
+                  Disabled="@(_previewLoading || _previewError is not null || _preview is null || _confirming)"
+                  OnClick="ConfirmAsync" />
+        <HxButton Text="@L["CancelButton"]" Color="ThemeColor.Secondary" Outline="true" OnClick="HideAsync" />
+    </FooterTemplate>
+</HxModal>
+
+@code {
+    private HxModal _modal = null!;
+    private InvoicePreviewResult? _preview;
+    private bool _previewLoading;
+    private string? _previewError;
+    private bool _confirming;
+
+    /// <summary>Invoice being issued.</summary>
+    [Parameter] public Guid InvoiceId { get; set; }
+
+    /// <summary>Invoked before every preview generation. The caller needs to make sure to
+    /// flush pending saves etc., so the persisted state matches the current editor state.</summary>
+    [Parameter] public EventCallback OnBeforePreview { get; set; }
+
+    /// <summary>Raised when the user confirmed issuing (the modal is already hidden by then); the caller runs
+    /// the issue pipeline.</summary>
+    [Parameter] public EventCallback OnConfirm { get; set; }
+
+    /// <summary>Shows the modal and renders a fresh draft PDF preview inside it.</summary>
+    public async Task ShowAsync()
+    {
+        _preview = null;
+        _previewError = null;
+        await _modal.ShowAsync();
+        await GeneratePreviewAsync();
+    }
+
+    /// <summary>Hides the modal without issuing.</summary>
+    public async Task HideAsync() => await _modal.HideAsync();
+
+    /// <summary>Renders the draft PDF shown in the modal. Calculation errors ("An invoice must contain at least
+    /// one line.", …) land here too — the same messages the editor's totals panel shows.</summary>
+    private async Task GeneratePreviewAsync()
+    {
+        if (_previewLoading)
+            return;
+
+        _previewLoading = true;
+        _previewError = null;
+        StateHasChanged();
+
+        try
+        {
+            await OnBeforePreview.InvokeAsync();
+            _preview = await InvoicePreviewService.GeneratePreviewAsync(InvoiceId);
+        }
+        catch (Exception ex)
+        {
+            _preview = null;
+            _previewError = ex.Message;
+        }
+        finally
+        {
+            _previewLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task ConfirmAsync()
+    {
+        if (_confirming)
+            return;
+
+        _confirming = true;
+        await _modal.HideAsync();
+        try
+        {
+            await OnConfirm.InvokeAsync();
+        }
+        finally
+        {
+            _confirming = false;
+        }
+    }
+}

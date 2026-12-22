@@ -1,0 +1,895 @@
+@using LogiEdge.Service.Invoicing.Calculation
+@using LogiEdge.Service.Invoicing.Data
+@using LogiEdge.Service.Invoicing.Dto
+@using LogiEdge.Service.Invoicing.Services
+@using LogiEdge.WebUI.Shared.Components
+@using LogiEdge.Shared.Utility
+@using System.Text.RegularExpressions
+@using System.Globalization
+
+@inject InvoiceService InvoiceService
+@inject InvoiceIssuingService InvoiceIssuingService
+@inject IStringLocalizer<InvoicingUi> L
+@inject ICultureStateProvider CultureState
+
+<div class="invoice-editor">
+@if (_feedbackSuccess is not null)
+{
+    <HxAlert Color="ThemeColor.Success">@_feedbackSuccess</HxAlert>
+}
+
+<!-- Buyer -->
+<div class="card mb-4">
+    <div class="card-header">@L["BuyerLabel"]</div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label">@L["BuyerNameFieldLabel"]</label>
+                <input type="text" class="form-control" placeholder="@L["BuyerNamePlaceholderEditor"]" value="@_header.BuyerName" @oninput="e => { _header.BuyerName = e.Value?.ToString() ?? string.Empty; DebounceSave(); }"/>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">@L["StreetLabel"]</label>
+                <input type="text" class="form-control" placeholder="@L["StreetPlaceholderEditor"]" value="@_header.BuyerStreet" @oninput="e => { _header.BuyerStreet = e.Value?.ToString() ?? string.Empty; DebounceSave(); }"/>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">@L["HouseNumberLabel"]</label>
+                <input type="text" class="form-control" placeholder="@L["HouseNumberPlaceholder"]" value="@_header.BuyerHouseNumber" @oninput="e => { _header.BuyerHouseNumber = e.Value?.ToString(); DebounceSave(); }"/>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">@L["ZipCodeLabel"]</label>
+                <input type="text" class="form-control" placeholder="@L["ZipPlaceholderEditor"]" value="@_header.BuyerZipCode" @oninput="e => { _header.BuyerZipCode = e.Value?.ToString() ?? string.Empty; DebounceSave(); }"/>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">@L["CityLabel"]</label>
+                <input type="text" class="form-control" placeholder="@L["CityPlaceholderEditor"]" value="@_header.BuyerCity" @oninput="e => { _header.BuyerCity = e.Value?.ToString() ?? string.Empty; DebounceSave(); }"/>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">@L["CountryIsoLabel"]</label>
+                <select class="form-select" value="@_header.BuyerCountryCode" @onchange='e => { _header.BuyerCountryCode = e.Value?.ToString() ?? "DE"; DebounceSave(); }'>
+                    @foreach ((string isoCode, string name) in InvoiceUiHelpers.CountryOptionsForCulture(_header.BuyerCountryCode, CultureState.CurrentUICulture, L))
+                    {
+                        <option value="@isoCode">@L["NameCodeOptionFormat", name, isoCode]</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">@L["VatIdLabel"]</label>
+                <input type="text" class="form-control" placeholder="@L["VatIdPlaceholder"]" value="@_header.BuyerVatId" @oninput="e => { _header.BuyerVatId = e.Value?.ToString(); DebounceSave(); }"/>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Terms & notes -->
+<div class="card mb-4">
+    <div class="card-header">@L["TermsNotesCardHeader"]</div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">@L["OrderReferenceLabel"]</label>
+                <input type="text" class="form-control" placeholder="@L["OrderReferencePlaceholder"]" value="@_header.OrderReference" @oninput="e => { _header.OrderReference = e.Value?.ToString(); DebounceSave(); }"/>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">@L["PerformanceDateLabel"]</label>
+                <BetterInputDate Value="_header.PerformanceDate"
+                                 BindEvent="BindEvent.OnInput" class="form-control"
+                                 ValueChanged="e => { _header.PerformanceDate = e; DebounceSave(); }" />
+                </div>
+                @if (Invoice.Kind != InvoiceKind.Invoice)
+                {
+                    <div class="col-md-4">
+                        <label class="form-label">@L["OriginalInvoiceNumberLabel"]</label>
+                        <input type="text" class="form-control" placeholder="@L["OriginalInvoiceNumberPlaceholder"]" value="@_header.OriginalInvoiceNumber" @oninput="e => { _header.OriginalInvoiceNumber = e.Value?.ToString(); DebounceSave(); }" />
+                    </div>
+                }
+            </div>
+            @if (Invoice.Kind == InvoiceKind.Correction)
+            {
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">@L["PrecedingInvoiceIssueDateLabel"]</label>
+                        <BetterInputDate Value="_header.PrecedingInvoiceIssueDate" 
+                                         BindEvent="BindEvent.OnInput" 
+                                         ValueChanged="e => { _header.PrecedingInvoiceIssueDate = e; DebounceSave(); }" 
+                                         class="form-control" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">@L["CorrectionReasonLabel"]</label>
+                        <textarea rows="2" class="form-control" maxlength="500" placeholder="@L["CorrectionReasonPlaceholder"]" value="@_header.CorrectionReason" @oninput="e => { _header.CorrectionReason = e.Value?.ToString(); DebounceSave(); }"></textarea>
+                    </div>
+                </div>
+            }
+            @* VAT exemption reasons (BT-120): one input per used line category E/AE/G/K *@
+            @if (_lines.Any(line => line.VatCategory.RequiresExemptionReason()))
+            {
+                <div class="row g-3">
+                    @foreach (VatCategory category in _lines.Select(line => line.VatCategory)
+                                 .Where(c => c.RequiresExemptionReason()).Distinct().Order())
+                    {
+                        <div class="col-12">
+                            <label class="form-label">@L["ExemptionReasonLabel"] — @category.ExemptionCategoryLabel(L)</label>
+                            <input type="text" class="form-control" maxlength="100" placeholder="@L["ExemptionReasonPlaceholder"]"
+                                   value="@_header.ExemptionReasons.GetValueOrDefault(category)" @oninput="e => { _header.ExemptionReasons[category] = e.Value?.ToString(); DebounceSave(); }"
+                                   title="@L["ExemptionReasonTooltip"]" />
+                        </div>
+                    }
+                </div>
+            }
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">@L["PaymentMeansLabel"]</label>
+                    <PaymentMeansSelect @bind-Value="_header.PaymentMeansCode" @onchange="@(() => DebounceSave())" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">@L["PrepaidLabel", Invoice.Currency]</label>
+                    <BetterInputNumber BindEvent="BindEvent.OnInput" Value="_header.PrepaidAmount" class="form-control" step="0.01" ValueChanged="e => { _header.PrepaidAmount = e; RecomputeTotals(); DebounceSave(); }" />
+                </div>
+            </div>
+            <div class="row g-3">
+                <div class="col-12">
+                    <label class="form-label">@L["PaymentTermsLabel"]</label>
+                    <input type="text" class="form-control" placeholder="@L["PaymentTermsPlaceholder"]" value="@_header.PaymentTermsText" @oninput="e => { _header.PaymentTermsText = e.Value?.ToString(); DebounceSave(); }" />
+                </div>
+                <div class="col-12">
+                    <label class="form-label">@L["NotesLabel"]</label>
+                    <textarea rows="2" class="form-control" placeholder="@L["NotesPlaceholder"]" value="@_header.Notes" @oninput="e => { _header.Notes = e.Value?.ToString(); DebounceSave(); }"></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lines -->
+    <InvoiceLinesBand Lines="_lines"
+                      Currency="@Invoice.Currency"
+                      CalculationResult="@_calculationResult"
+                      ErrorLinePosition="@_errorLinePosition"
+                      CalculationError="@_calculationError"
+                      OnEditDescription="OpenDetailModalAsync"
+                      OnEditAdjustments="OpenLineAdjustmentsAsync"
+                      OnRemoveLine="RemoveLine"
+                      OnDuplicateLine="DuplicateLine"
+                      OnRemoveLineAdjustment="@((args) => RemoveLineAdjustment(args.Line, args.Adjustment))"
+                      OnLinesReordered="@(() => { RecomputeTotals(); StateHasChanged(); })"
+                      OnDragEnd="DebounceSave"
+                      OnAddLine="AddLine"
+                      OnAddFromBlocks="@(() => _positionBlocksModal.ShowAsync())" />
+
+    <!-- Document-level adjustments -->
+    <div class="card mb-4 invoice-doc-adjustments-card">
+        <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <span>@L["DocLevelAdjustmentsCardHeader"]</span>
+            <div class="d-flex gap-2">
+                <HxButton Color="ThemeColor.Secondary" Text="@L["AddAdjustmentButton"]" OnClick="AddDocumentAdjustment" />
+                <HxButton Color="ThemeColor.Primary" Text="@L["AddFromBlocksButton"]" OnClick="@(() => OpenAdjustmentBlocksAsync(null))" />
+            </div>
+        </div>
+        <div class="card-body">
+            <AdjustmentEditorSection Adjustments="_documentAdjustments"
+                                     ShowVatRateField="true"
+                                     OnChanged="@(_ => { RecomputeTotals(); DebounceSave(); })" />
+        </div>
+    </div>
+
+    <InvoiceTotalsPanel Result="@_calculationResult" Error="@_calculationError" Currency="@Invoice.Currency" />
+
+    <BuildingBlockPositionModal @ref="_positionBlocksModal" CustomerId="Invoice.CustomerId" OnInsert="InsertPositionFromBlockAsync" />
+    
+    <BuildingBlockAdjustmentsModal @ref="_adjustmentBlocksModal" Title="@AdjustmentBlocksModalTitle" CustomerId="Invoice.CustomerId" OnInsert="InsertAdjustmentFromBlockAsync" />
+
+    <!-- Line detail modal (pencil next to the description in the summary band) -->
+    <HxModal @ref="_detailModal" Title="@DetailModalTitle" Size="ModalSize.Small">
+        <BodyTemplate>
+            <label class="form-label small mb-0">@L["DetailFieldLabel"]</label>
+            <InputTextArea @bind-Value="_detailDraft" rows="5" class="form-control" Placeholder="@L["DetailFieldPlaceholder"]" />
+            <div class="form-text">@L["DetailFieldHelp"]</div>
+        </BodyTemplate>
+        <FooterTemplate>
+            <HxButton Text="@L["SaveButton"]" Color="ThemeColor.Primary" OnClick="SaveDetailAsync" />
+            <HxButton Text="@L["CancelButton"]" Color="ThemeColor.Secondary" OnClick="@(() => _detailModal.HideAsync())" />
+        </FooterTemplate>
+    </HxModal>
+
+    <LineAdjustmentsModal @ref="_lineAdjustmentsModal" Title="@LineAdjustmentsModalTitle" Line="_adjustmentsLine"
+                          OnChanged="@(_ => { RecomputeTotals(); DebounceSave(); })"
+                          OnInsertFromBlock="OpenAdjustmentBlocksAsync" />
+
+    <!-- Performance date suggestion: issuing requires the document performance date; when the draft has
+         none but lines already carry dates, offer the earliest line date instead of letting the issue
+         fail on validation. -->
+    <HxModal @ref="_performanceDateSuggestionModal" Title="@L["PerformanceDateSuggestionModalTitle"]">
+        <BodyTemplate>
+            <p class="mb-0">@string.Format(L["PerformanceDateSuggestionModalBody"], _suggestedPerformanceDate?.ToString("d", CultureState.CurrentUICulture))</p>
+        </BodyTemplate>
+        <FooterTemplate>
+            <HxButton Text="@L["PerformanceDateSuggestionUseButton"]" Color="ThemeColor.Primary" OnClick="AcceptPerformanceDateSuggestionAsync" />
+            <HxButton Text="@L["CancelButton"]" Color="ThemeColor.Secondary" Outline="true" OnClick="@(() => _performanceDateSuggestionModal.HideAsync())" />
+        </FooterTemplate>
+    </HxModal>
+
+    <!-- Buyer-change warning (pre-issue): the customer data changed since the draft was created; old
+         (invoice snapshot) vs new (customer) side by side, changed rows highlighted. -->
+    <HxModal @ref="_buyerChangeModal" Title="@L["BuyerChangedModalTitle"]">
+        <BodyTemplate>
+            <p class="small text-muted">@L["BuyerChangedModalBody"]</p>
+            <table class="table table-sm mb-0">
+                <thead>
+                    <tr>
+                        <th></th>
+                        <th>@L["BuyerSnapshotColumnHeader"]</th>
+                        <th>@L["BuyerCurrentColumnHeader"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ((string label, string old, string current) in BuyerChangeRows())
+                    {
+                        <tr class="@(!string.Equals(old, current, StringComparison.Ordinal) ? "table-warning" : "")">
+                            <th scope="row" class="fw-normal">@label</th>
+                            <td>@(string.IsNullOrWhiteSpace(old) ? "—" : old)</td>
+                            <td class="fw-bold">@(string.IsNullOrWhiteSpace(current) ? "—" : current)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </BodyTemplate>
+        <FooterTemplate>
+            <HxButton Text="@L["BuyerUpdateAndContinueButton"]" Color="ThemeColor.Primary" OnClick="UpdateBuyerAndContinueAsync" />
+            <HxButton Text="@L["BuyerIssueWithoutUpdateButton"]" Color="ThemeColor.Secondary" OnClick="IssueWithoutBuyerUpdateAsync" />
+            <HxButton Text="@L["CancelButton"]" Color="ThemeColor.Secondary" Outline="true" OnClick="@(() => _buyerChangeModal.HideAsync())" />
+        </FooterTemplate>
+    </HxModal>
+
+    <!-- Generate & issue confirmation (IssueConfirmModal owns the full-screen layout and the embedded draft PDF preview). -->
+    <IssueConfirmModal @ref="_issueConfirmModal" InvoiceId="Invoice.Id"
+                       OnBeforePreview="FlushPendingAutoSavesAsync" OnConfirm="ConfirmIssueAsync" />
+
+    <!-- Issue error modal (validation/issuing failures from "Generate & issue") -->
+    <HxModal @ref="_issueErrorModal" Title="@L["IssuingFailedModalTitle"]" Size="ModalSize.Small">
+        <BodyTemplate>
+            <div class="text-danger">@_issueError</div>
+        </BodyTemplate>
+        <FooterTemplate>
+            <HxButton Text="@L["CloseButton"]" Color="ThemeColor.Danger" OnClick="@(() => _issueErrorModal.HideAsync())" />
+        </FooterTemplate>
+    </HxModal>
+
+    <!-- Feedback error modal (save/validation/insert failures; used to be an in-page alert at the top) -->
+    <HxModal @ref="_feedbackErrorModal" Title="@L["ErrorModalTitle"]" Size="ModalSize.Large">
+        <BodyTemplate>
+            <div class="text-danger">@_feedbackError</div>
+        </BodyTemplate>
+        <FooterTemplate>
+            <HxButton Text="@L["CloseButton"]" Color="ThemeColor.Danger" OnClick="@(() => _feedbackErrorModal.HideAsync())" />
+        </FooterTemplate>
+    </HxModal>
+</div>
+
+@code {
+    [Parameter] public InvoiceDto Invoice { get; set; } = null!;
+
+    /// <summary>Raised after the editor persisted a new invoice state (page keeps its copy in sync).</summary>
+    [Parameter] public EventCallback<InvoiceDto> OnEdited { get; set; }
+
+    /// <summary>Raised after a successful issue (the page switches to the read-only view with artifacts).</summary>
+    [Parameter] public EventCallback<InvoiceIssueResult> OnIssued { get; set; }
+
+    /// <summary>Shared debouncer owned by the page: auto-saves are enqueued here; explicit saves, block inserts and issue flush it first.</summary>
+    [Parameter] public required DebouncerComponent Debouncer { get; set; }
+
+    private InvoiceDto? _initializedFrom;
+    private HashSet<Guid> _savedLineKeys = [];
+
+    // Auto-save bookkeeping: the state version is bumped on every edit; a queued persist only writes when the
+    // version has advanced past the last successful persist, so duplicate queued actions become no-ops.
+    private int _stateVersion;
+    private int _lastPersistedVersion = -1;
+
+    // Invoice header data (buyer, terms & notes, payment): DTO mapping and persistence mapping live in
+    // the model; the editor binds to it and enqueues auto-saves from its event handlers.
+    private InvoiceHeaderEditModel _header = new();
+
+    // Lines & adjustments (local edit state).
+    private List<InvoiceLineEditModel> _lines = [];
+    private List<InvoiceAdjustmentEditModel> _documentAdjustments = [];
+
+    // Live totals.
+    private InvoiceCalculationResult? _calculationResult;
+    private string? _calculationError;
+
+    // Feedback & issue state.
+    private string? _feedbackError;
+    private string? _feedbackSuccess;
+    private string? _issueError;
+    private HxModal _feedbackErrorModal = null!;
+
+    // Building block modals.
+    private BuildingBlockPositionModal _positionBlocksModal = null!;
+    private BuildingBlockAdjustmentsModal _adjustmentBlocksModal = null!;
+    private InvoiceLineEditModel? _adjustmentInsertLine;
+
+    // Line-row UI state: the position of the line named by the current engine error (for inline highlighting),
+    // plus the two per-line modals opened from the summary band (pencil inline after the description = detail text,
+    // "Add allowance/charge" pill under the adjustment stack = adjustments incl. building block picker).
+    private int? _errorLinePosition;
+
+    private HxModal _detailModal = null!;
+    private InvoiceLineEditModel? _detailLine;
+    private string _detailDraft = string.Empty;
+
+    private LineAdjustmentsModal _lineAdjustmentsModal = null!;
+    private HxModal _issueErrorModal = null!;
+    private InvoiceLineEditModel? _adjustmentsLine;
+    
+    private IssueConfirmModal _issueConfirmModal = null!;
+
+    // Buyer-change warning modal (pre-issue): the known customer's data changed since the draft was
+    // created — _buyerChanges holds the current snapshot, shown side-by-side with the draft's fields.
+    private HxModal _buyerChangeModal = null!;
+    private CustomerBuyerSnapshotDto? _buyerChanges;
+    /// <summary>Skip one buyer-change check — set right before re-entering the issue confirmation after the
+    /// user decided (update or issue-as-is); reset as soon as the confirmation actually opens.</summary>
+    private bool _skipBuyerChangeCheck;
+
+    // Performance date suggestion modal: earliest line-level performance date offered when the
+    // document performance date is unset but lines already carry dates (issue would fail validation).
+    private HxModal _performanceDateSuggestionModal = null!;
+    private DateOnly? _suggestedPerformanceDate;
+
+    private static readonly Regex LinePositionPattern = new("Line at position (\\d+)", RegexOptions.Compiled);
+
+    protected override void OnParametersSet()
+    {
+        if (!ReferenceEquals(_initializedFrom, Invoice))
+            InitializeFrom(Invoice);
+    }
+
+    private void InitializeFrom(InvoiceDto dto)
+    {
+        _header = InvoiceHeaderEditModel.FromDto(dto);
+
+        _lines = dto.Lines
+            .Select(line =>
+            {
+                InvoiceLineEditModel model = new()
+                {
+                    Key = line.Id,
+                    Description = line.Description,
+                    Detail = line.Detail,
+                    PerformanceDate = line.PerformanceDate,
+                    Quantity = line.Quantity,
+                    UnitCode = line.UnitCode,
+                    NetUnitPrice = line.NetUnitPrice,
+                    VatRate = line.VatRate,
+                    VatCategory = line.VatCategory,
+                    BuildingBlockPositionId = line.BuildingBlockPositionId,
+                    Adjustments = dto.Adjustments
+                        .Where(adjustment => adjustment.LineId == line.Id)
+                        .Select(ToAdjustmentEditModel)
+                        .ToList(),
+                };
+                model.Changed = OnLineModelChanged;
+                return model;
+            })
+            .ToList();
+
+        _documentAdjustments = dto.Adjustments
+            .Where(adjustment => adjustment.LineId is null)
+            .Select(ToAdjustmentEditModel)
+            .ToList();
+
+        _savedLineKeys = [.. dto.Lines.Select(line => line.Id)];
+        _initializedFrom = dto;
+        _lastPersistedVersion = _stateVersion; // state was just rebuilt from server truth — nothing pending
+        RecomputeTotals();
+    }
+
+    private InvoiceAdjustmentEditModel ToAdjustmentEditModel(InvoiceAdjustmentDto adjustment)
+    {
+        InvoiceAdjustmentEditModel model = new()
+        {
+            Key = adjustment.Id,
+            Amount = adjustment.Amount,
+            Percent = adjustment.Percent,
+            Reason = adjustment.Reason,
+            VatRate = adjustment.VatRate,
+        };
+        model.Changed = OnAdjustmentModelChanged;
+        return model;
+    }
+
+    private void OnAdjustmentModelChanged()
+    {
+        RecomputeTotals();
+        DebounceSave();
+    }
+
+    /// <summary>Adds a new empty document-level adjustment that the user fills out inline (same pattern as invoice lines).</summary>
+    private void AddDocumentAdjustment()
+    {
+        InvoiceAdjustmentEditModel adjustment = new()
+        {
+            VatRate = 19m,
+        };
+        adjustment.Changed = OnAdjustmentModelChanged;
+        _documentAdjustments.Add(adjustment);
+        RecomputeTotals();
+        DebounceSave(); // structural change: no property of the new model fired yet
+    }
+
+    // --- Live totals -----------------------------------------------------------
+
+    /// <summary>
+    /// Runs the pure calculation engine over the current edit state (via the shared entity
+    /// mapper). Errors are surfaced inline in the totals panel instead of crashing.
+    /// </summary>
+    private void RecomputeTotals()
+    {
+        if (_lines.Count == 0)
+        {
+            // The engine requires at least one line; show the panel's empty state instead of an error.
+            _calculationResult = null;
+            _calculationError = null;
+            _errorLinePosition = null;
+            return;
+        }
+
+        try
+        {
+            _calculationResult = InvoiceCalculator.Calculate(
+                InvoiceCalculationMapper.ToCalculationInput(_header.ToInvoiceDto(_lines, _documentAdjustments, Invoice.Kind, Invoice.Currency)));
+            _calculationError = null;
+            _errorLinePosition = null;
+        }
+        catch (InvoiceCalculationException ex)
+        {
+            _calculationResult = null;
+            _calculationError = ex.Message;
+            // The engine names the offending line ("Line at position N") — highlight it inline in the row.
+            _errorLinePosition = LinePositionPattern.Match(ex.Message) is { Success: true } match
+                ? int.Parse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)
+                : null;
+        }
+    }
+
+    // --- Lines -----------------------------------------------------------------
+
+    private void AddLine()
+    {
+        InvoiceLineEditModel line = new() { Changed = OnLineModelChanged };
+        _lines.Add(line);
+        RecomputeTotals();
+        DebounceSave(); // structural change: no property of the new model fired yet
+    }
+
+    private void RemoveLine(InvoiceLineEditModel line)
+    {
+        _lines.Remove(line);
+        RecomputeTotals();
+        DebounceSave();
+        StateHasChanged(); // invoked from the band: re-render the editor so the band sees the new list
+    }
+
+    /// <summary>Duplicates a line as a deep copy directly below the original (fresh keys for the line and each of its
+    /// adjustments), so editing the clone never affects the original. Same convention as RemoveLine: editor-local edit
+    /// state that is persisted via auto-save.</summary>
+    private void DuplicateLine(InvoiceLineEditModel line)
+    {
+        int index = _lines.IndexOf(line);
+        if (index < 0)
+            return;
+
+        InvoiceLineEditModel copy = new()
+        {
+            Description = line.Description,
+            Detail = line.Detail,
+            PerformanceDate = line.PerformanceDate,
+            Quantity = line.Quantity,
+            UnitCode = line.UnitCode,
+            NetUnitPrice = line.NetUnitPrice,
+            VatRate = line.VatRate,
+            VatCategory = line.VatCategory,
+            BuildingBlockPositionId = line.BuildingBlockPositionId,
+            Adjustments = line.Adjustments
+                .Select(adjustment => new InvoiceAdjustmentEditModel
+                {
+                    Amount = adjustment.Amount,
+                    Percent = adjustment.Percent,
+                    Reason = adjustment.Reason,
+                    VatRate = adjustment.VatRate,
+                })
+                .ToList(),
+        };
+        copy.Changed = OnLineModelChanged;
+        foreach (InvoiceAdjustmentEditModel adjustment in copy.Adjustments)
+            adjustment.Changed = OnAdjustmentModelChanged;
+
+        _lines.Insert(index + 1, copy);
+        RecomputeTotals();
+        DebounceSave(); // structural change: no property of the new model fired yet
+        StateHasChanged(); // invoked from the band: re-render the editor so the band sees the new list
+    }
+
+    // --- Line detail modal (pencil) ----------------------------------------------
+
+    private string DetailModalTitle =>
+        _detailLine is { } line ? L["EditDetailPositionModalTitle", _lines.IndexOf(line) + 1] : L["EditDetailModalTitle"];
+
+    private async Task OpenDetailModalAsync(InvoiceLineEditModel line)
+    {
+        _detailLine = line;
+        _detailDraft = line.Detail ?? string.Empty;
+        // The pencil lives in the band: re-render first so the modal's position-specific title is fresh.
+        StateHasChanged();
+        await _detailModal.ShowAsync();
+    }
+
+    private async Task SaveDetailAsync()
+    {
+        if (_detailLine is not { } line)
+            return;
+        line.Detail = _detailDraft.NullIfEmpty();
+        // The assignment fires the model's Changed callback (recompute + auto-save) — "Ok" acts like a keystroke.
+        await _detailModal.HideAsync();
+    }
+
+    // --- Line adjustments modal ("Add allowance/charge" pill) ---------------------
+
+    private string LineAdjustmentsModalTitle =>
+        _adjustmentsLine is { } line ? L["LineAdjustmentsPositionModalTitle", _lines.IndexOf(line) + 1] : L["LineAdjustmentsModalTitle"];
+
+    private async Task OpenLineAdjustmentsAsync(InvoiceLineEditModel line)
+    {
+        _adjustmentsLine = line;
+        _adjustmentInsertLine = line; // insertion target while this modal is open
+        // The pill lives in the band: re-render first so the modal title and Line parameter are fresh.
+        StateHasChanged();
+        await _lineAdjustmentsModal.ShowAsync();
+    }
+
+    /// <summary>Removes one specific adjustment from the band's stack (no modal round-trip). Immediate, without
+    /// confirmation — same convention as RemoveLine and AdjustmentEditorSection.RemoveAsync: editor-local edit
+    /// state that is persisted via auto-save.</summary>
+    private void RemoveLineAdjustment(InvoiceLineEditModel line, InvoiceAdjustmentEditModel adjustment)
+    {
+        line.Adjustments.Remove(adjustment);
+        RecomputeTotals();
+        DebounceSave();
+        StateHasChanged(); // invoked from the band: re-render the editor so the band sees the new stack
+    }
+
+    // --- Save / persist ----------------------------------------------------------
+
+    // --- Auto-save ----------------------------------------------------------------
+
+    /// <summary>Called by every line model on any property change: recompute live totals and enqueue an auto-save.</summary>
+    private void OnLineModelChanged()
+    {
+        RecomputeTotals();
+        DebounceSave();
+        // Typed edits reach this callback from events raised inside InvoiceLinesBand: Blazor re-renders only
+        // the component that raised the event, so request the editor re-render explicitly to push the fresh
+        // calculation state (amounts, error highlight) down to the band.
+        StateHasChanged();
+    }
+
+    /// <summary>Enqueues a debounced auto-save of the whole edit state. Duplicate enqueues are cheap: the queued
+    /// action only writes when the state version has advanced past the last successful persist.</summary>
+    private void DebounceSave()
+    {
+        _stateVersion++;
+        // The debouncer may drain on a threadpool thread; marshal the persist back to the renderer.
+        Debouncer.Debounce(() => InvokeAsync(PersistStateAsync));
+    }
+
+    /// <summary>Debounced auto-save action: persists the current edit state unless it is already persisted.</summary>
+    private async Task PersistStateAsync()
+    {
+        int versionAtRun = _stateVersion;
+        if (versionAtRun == _lastPersistedVersion)
+            return;
+
+        if (!await PersistCurrentStateAsync())
+            return; // failure: feedback shown, retried on the next change
+
+        _lastPersistedVersion = versionAtRun;
+    }
+
+    /// <summary>Shows a feedback error (save/validation/insert failures) in the dedicated error
+    /// modal — these used to render as an in-page alert box at the top of the editor.</summary>
+    private async Task ShowFeedbackErrorAsync(string message)
+    {
+        _feedbackError = message;
+        StateHasChanged();
+        await _feedbackErrorModal.ShowAsync();
+    }
+
+    /// <summary>Persists the current edit state and adopts the response without rebuilding the edit models
+    /// (local state stays authoritative; line keys are stable thanks to UpdateAsync syncing by id).
+    /// Returns false on failure (error shown).</summary>
+    private async Task<bool> PersistCurrentStateAsync()
+    {
+        _feedbackError = null;
+
+        try
+        {
+            InvoiceDto updated = await InvoiceService.UpdateAsync(Invoice.Id, BuildUpdateRequest());
+            AdoptDto(updated);
+            await OnEdited.InvokeAsync(updated);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            await ShowFeedbackErrorAsync(ex.Message);
+            return false;
+        }
+    }
+
+    /// <summary>Adopts a freshly persisted DTO without rebuilding the edit models: only the "initialized from"
+    /// reference and the saved-line key set are refreshed, so the OnParametersSet re-init guard and saved-line
+    /// checks stay correct while local state (and its line keys) remains authoritative.</summary>
+    private void AdoptDto(InvoiceDto dto)
+    {
+        _initializedFrom = dto;
+        _savedLineKeys = [.. dto.Lines.Select(line => line.Id)];
+    }
+
+    private UpdateInvoiceRequest BuildUpdateRequest()
+    {
+        UpdateInvoiceRequest request = new()
+        {
+            // Required buyer fields: placeholders — _header.ApplyTo below applies the real values.
+            BuyerName = string.Empty,
+            BuyerStreet = string.Empty,
+            BuyerZipCode = string.Empty,
+            BuyerCity = string.Empty,
+            BuyerCountryCode = string.Empty,
+            Lines = _lines
+                .Select(line => new InvoiceLineUpdateDto
+                {
+                    Id = line.Key,
+                    Description = line.Description.Trim(),
+                    Detail = line.Detail.NullIfEmpty(),
+                    PerformanceDate = line.PerformanceDate,
+                    Quantity = line.Quantity,
+                    UnitCode = string.IsNullOrWhiteSpace(line.UnitCode) ? "H87" : line.UnitCode.Trim(),
+                    NetUnitPrice = line.NetUnitPrice,
+                    VatRate = line.VatRate,
+                    VatCategory = line.VatCategory,
+                    BuildingBlockPositionId = line.BuildingBlockPositionId,
+                    // Empty rows (no value yet) are skipped — they are not persistable (the service
+                    // requires exactly one of Amount/Percent) and must not block the whole save;
+                    // see InvoiceAdjustmentEditModel.IsEmpty.
+                    Adjustments = line.Adjustments
+                        .Where(adjustment => !adjustment.IsEmpty)
+                        .Select(ToAdjustmentValueDto).ToList(),
+                })
+                .ToList(),
+            DocumentAdjustments = _documentAdjustments
+                .Where(adjustment => !adjustment.IsEmpty)
+                .Select(ToAdjustmentValueDto).ToList(),
+        };
+        _header.ApplyTo(request, Invoice.Kind);
+        return request;
+    }
+
+    private static AdjustmentValueDto ToAdjustmentValueDto(InvoiceAdjustmentEditModel adjustment) => new()
+    {
+        Amount = adjustment.Amount,
+        Percent = adjustment.Percent,
+        Reason = adjustment.Reason,
+        VatRate = adjustment.VatRate,
+    };
+
+    // --- Building block insertion -------------------------------------------------
+
+    private async Task InsertPositionFromBlockAsync(Guid blockId)
+    {
+        await Debouncer.FlushAsync(); // queued auto-saves must land before the server-side insert
+        if (!await PersistCurrentStateAsync())
+            return;
+        try
+        {
+            InvoiceDto updated = await InvoiceService.InsertPositionFromBlockAsync(Invoice.Id, blockId);
+            InitializeFrom(updated);
+            await OnEdited.InvokeAsync(updated);
+            await _positionBlocksModal.HideAsync();
+            _feedbackSuccess = L["PositionInsertedFeedback"];
+        }
+        catch (Exception ex)
+        {
+            await ShowFeedbackErrorAsync(ex.Message);
+        }
+    }
+
+    private string AdjustmentBlocksModalTitle =>
+        _adjustmentInsertLine is null
+            ? L["AddDocAdjustmentFromBlocksModalTitle"]
+            : L["AddLineAdjustmentFromBlocksModalTitle", _lines.IndexOf(_adjustmentInsertLine) + 1];
+
+    private async Task OpenAdjustmentBlocksAsync(InvoiceLineEditModel? line)
+    {
+        if (line is not null && !_savedLineKeys.Contains(line.Key))
+        {
+            await ShowFeedbackErrorAsync(L["SaveFirstForBlockAdjustmentsValidation"]);
+            return;
+        }
+
+        _adjustmentInsertLine = line;
+        await _adjustmentBlocksModal.ShowAsync();
+    }
+
+    private async Task InsertAdjustmentFromBlockAsync(Guid blockId)
+    {
+        // A full-replace save re-keys every line (UpdateAsync replaces all lines wholesale), so the insertion
+        // target and any open-modal line reference are remembered by position and re-resolved afterwards.
+        int? targetPosition = _adjustmentInsertLine is { } target ? _lines.IndexOf(target) + 1 : null;
+        int? adjustmentsPosition = _adjustmentsLine is { } open ? _lines.IndexOf(open) + 1 : null;
+
+        await Debouncer.FlushAsync(); // queued auto-saves must land before the server-side insert
+        if (!await PersistCurrentStateAsync())
+            return;
+        try
+        {
+            InvoiceDto updated = await InvoiceService.InsertAdjustmentFromBlockAsync(Invoice.Id, blockId, ResolveLineKeyByPosition(targetPosition));
+            InitializeFrom(updated);
+            await OnEdited.InvokeAsync(updated);
+            _adjustmentsLine = ResolveLineByPosition(adjustmentsPosition);
+            await _adjustmentBlocksModal.HideAsync();
+            _feedbackSuccess = L["AdjustmentInsertedFeedback"];
+        }
+        catch (Exception ex)
+        {
+            // A failed insert after a successful persist leaves the pre-save references stale — re-anchor them.
+            _adjustmentInsertLine = ResolveLineByPosition(targetPosition);
+            await ShowFeedbackErrorAsync(ex.Message);
+        }
+    }
+
+    /// <summary>Server line key for a position remembered before a full-replace save; null = document-level.</summary>
+    private Guid? ResolveLineKeyByPosition(int? position)
+    {
+        if (position is not { } value)
+            return null;
+        if (value < 1 || value > _lines.Count)
+            throw new InvalidOperationException(L["SelectedLineNoLongerExists"]);
+        return _lines[value - 1].Key;
+    }
+
+    /// <summary>Re-anchors a remembered line reference after InitializeFrom replaced all models (order survives the round-trip).</summary>
+    private InvoiceLineEditModel? ResolveLineByPosition(int? position) =>
+        position is { } p && p >= 1 && p <= _lines.Count ? _lines[p - 1] : null;
+
+    // --- Issue --------------------------------------------------------------------
+
+    /// <summary>Starts the issue flow (page header button): first the performance date suggestion when the
+    /// document date is unset but lines carry dates, then the full-screen issue confirmation
+    /// modal with the embedded draft PDF preview.</summary>
+    public async Task IssueAsync()
+    {
+        // The issue pipeline requires the document performance date; a draft whose lines already carry
+        // dates gets the earliest line date offered as a one-click fill instead of a validation failure.
+        DateOnly? earliestLineDate = _lines.Select(line => line.PerformanceDate).Min();
+        if (_header.PerformanceDate is null && earliestLineDate is { } suggested)
+        {
+            _suggestedPerformanceDate = suggested;
+            await _performanceDateSuggestionModal.ShowAsync();
+            return;
+        }
+
+        await ShowIssueConfirmationAsync();
+    }
+
+    /// <summary>Applies the suggested performance date, persists it, and continues into the issue
+    /// confirmation modal. Cancel closes the suggestion.</summary>
+    private async Task AcceptPerformanceDateSuggestionAsync()
+    {
+        if (_suggestedPerformanceDate is not { } suggested)
+            return;
+
+        _header.PerformanceDate = suggested;
+        await _performanceDateSuggestionModal.HideAsync();
+
+        await Debouncer.FlushAsync();
+        if (!await PersistCurrentStateAsync())
+            return; // failure: feedback shown, the user retries from the header
+
+        await ShowIssueConfirmationAsync();
+    }
+
+    /// <summary>Opens the full-screen generate &amp; issue confirmation modal and renders the draft PDF preview
+    /// inside it.</summary>
+    private async Task ShowIssueConfirmationAsync()
+    {
+        // Pre-issue buyer check (known customers only): if the customer data changed since the draft
+        // was created, warn first — the user decides whether to update the snapshot or issue as-is.
+        if (!_skipBuyerChangeCheck)
+        {
+            await Debouncer.FlushAsync(); // the check must see the latest buyer edits
+            _buyerChanges = Invoice.CustomerId is null
+                ? null
+                : await InvoiceService.GetBuyerChangesAsync(Invoice.Id);
+            if (_buyerChanges is not null)
+            {
+                await _buyerChangeModal.ShowAsync();
+                return;
+            }
+        }
+
+        _skipBuyerChangeCheck = false;
+        _buyerChanges = null;
+        await _issueConfirmModal.ShowAsync();
+    }
+
+    /// <summary>Old (draft snapshot = current editor state) vs new (customer) rows for the buyer-change modal.</summary>
+    private List<(string Label, string Old, string Current)> BuyerChangeRows()
+    {
+        if (_buyerChanges is not { } changes)
+            return [];
+
+        return
+        [
+            (L["BuyerNameFieldLabel"], _header.BuyerName, changes.Name),
+            (L["StreetLabel"], _header.BuyerStreet, changes.Street),
+            (L["HouseNumberLabel"], _header.BuyerHouseNumber ?? string.Empty, changes.HouseNumber ?? string.Empty),
+            (L["ZipCodeLabel"], _header.BuyerZipCode, changes.ZipCode),
+            (L["CityLabel"], _header.BuyerCity, changes.City),
+            (L["CountryIsoLabel"], _header.BuyerCountryCode, changes.CountryCode),
+            (L["VatIdLabel"], _header.BuyerVatId ?? string.Empty, changes.VatId ?? string.Empty),
+        ];
+    }
+
+    /// <summary>"Update &amp; continue": applies the current customer data to the buyer fields, persists, and
+    /// re-enters the issue confirmation (check skipped for this pass).</summary>
+    private async Task UpdateBuyerAndContinueAsync()
+    {
+        if (_buyerChanges is not { } changes)
+            return;
+
+        _header.UpdateBuyerFrom(changes);
+
+        _skipBuyerChangeCheck = true;
+        await _buyerChangeModal.HideAsync();
+        await Debouncer.FlushAsync();
+        if (!await PersistCurrentStateAsync())
+            return; // failure: feedback shown, the user retries from the header
+
+        await ShowIssueConfirmationAsync();
+    }
+
+    /// <summary>"Issue without update": proceeds to the issue confirmation with the old snapshot.</summary>
+    private async Task IssueWithoutBuyerUpdateAsync()
+    {
+        _skipBuyerChangeCheck = true;
+        await _buyerChangeModal.HideAsync();
+        await ShowIssueConfirmationAsync();
+    }
+
+    /// <summary>Flushes pending auto-saves before the issue confirmation modal renders the draft PDF so the PDF
+    /// matches the editor state; nothing is persisted beyond the in-memory cache entry the viewer points at.</summary>
+    private Task FlushPendingAutoSavesAsync() => Debouncer.FlushAsync();
+
+    /// <summary>Runs the issue pipeline (flush + persist, issue) after the user confirmed in the modal
+    /// (the modal is already hidden by then).</summary>
+    private async Task ConfirmIssueAsync()
+    {
+        _issueError = null;
+        StateHasChanged();
+        try
+        {
+            // Let queued auto-saves land, then persist unsaved edits so the issue pipeline works on the latest state.
+            await Debouncer.FlushAsync();
+            if (!await PersistCurrentStateAsync())
+            {
+                return;
+            }
+
+            InvoiceIssueResult result = await InvoiceIssuingService.IssueAsync(Invoice.Id);
+            await OnIssued.InvokeAsync(result);
+        }
+        catch (Exception ex)
+        {
+            _issueError = ex.Message;
+            StateHasChanged();
+            await _issueErrorModal.ShowAsync();
+        }
+    }
+}

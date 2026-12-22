@@ -8,11 +8,13 @@ using LogiEdge.CustomerService;
 using LogiEdge.Data;
 using LogiEdge.Identity;
 using LogiEdge.ExcelImporterService;
+using LogiEdge.Service.Invoicing;
 using LogiEdge.Service.DocumentGenerator;
 using LogiEdge.Service.PlanningBoard;
 using LogiEdge.Shared;
 using LogiEdge.Shared.ApiAuth;
 using LogiEdge.WebUI.DocumentGenerator;
+using LogiEdge.WebUI.Invoicing;
 using LogiEdge.WebUI.PlanningBoard;
 using LogiEdge.WebUI.Shared;
 using LogiEdge.WebUI.Warehouse;
@@ -21,8 +23,10 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using System.Globalization;
 
 namespace LogiEdge
 {
@@ -72,11 +76,31 @@ namespace LogiEdge
             // The composite provider reports HttpContext.User for HTTP requests (cookie or API token) and
             // delegates to the revalidating Identity provider for Blazor circuits.
             builder.Services.AddScoped<RevalidatingIdentityAuthenticationStateProvider<IdentityUser>>();
-            builder.Services.AddScoped<AuthenticationStateProvider, BlazorOrHttpAuthenticationStateProvider>();
+
+            builder.Services.AddScoped<BlazorOrHttpAuthenticationStateProvider>();
+
+            builder.Services.AddScoped<AuthenticationStateProvider>(sp =>
+                sp.GetRequiredService<BlazorOrHttpAuthenticationStateProvider>());
+
+            builder.Services.AddScoped<IHostEnvironmentAuthenticationStateProvider>(sp =>
+                sp.GetRequiredService<BlazorOrHttpAuthenticationStateProvider>());
+
             builder.Services.AddSingleton<ISystemUserProvider, SystemUserProvider>();
             builder.Services.AddSingleton<IUserDirectory, UserDirectory>();
             builder.Services.AddScoped<IAuthTokenService, AuthTokenService>();
             builder.Services.Configure<ApiTokensOptions>(builder.Configuration.GetSection(ApiTokensOptions.SectionName));
+
+            // Request localization: "en" is the default culture; users can switch to "de-DE" via the language
+            // switcher in the nav bar. See .notes/erechnung/i18n-design.md.
+            builder.Services.AddLocalization();
+            var supportedCultures = new[] { CultureInfo.GetCultureInfo("en"), CultureInfo.GetCultureInfo("de-DE") };
+            builder.Services.AddRequestLocalization(options =>
+            {
+                options.DefaultRequestCulture = new RequestCulture("en");
+                options.SupportedCultures = supportedCultures;
+                options.SupportedUICultures = supportedCultures;
+            });
+            builder.Services.AddScoped<LogiEdge.WebUI.Shared.Culture.ICultureStateProvider, LogiEdge.WebUI.Shared.Culture.CultureStateProvider>();
 
             builder.Services.AddSingleton<ServiceModuleConfigurationCollection>();
             builder.Services.AddSingleton<WebUIModuleConfigurationCollection>();
@@ -90,6 +114,7 @@ namespace LogiEdge
                 new ExcelImporterServiceModuleConfiguration(),
                 new PlanningBoardServiceModuleConfiguration(),
                 new DocumentGeneratorServiceModuleConfiguration(),
+                new InvoicingServiceModuleConfiguration(),
             ];
 
             // webui modules: Blazor route discovery + nav menu
@@ -99,6 +124,7 @@ namespace LogiEdge
                 new WarehouseModuleConfiguration(),
                 new PlanningBoardWebUiModuleConfiguration(),
                 new DocumentGeneratorWebUiModuleConfiguration(),
+                new InvoicingWebUiModuleConfiguration(),
             ];
 
             // add services of modules
@@ -106,13 +132,6 @@ namespace LogiEdge
             {
                 module.RegisterServices(builder);
             }
-
-            // auto mapper profiles - service modules only; no WebUI project contains an AutoMapper
-            // Profile class today, so this is behavior-equivalent to the previous all-modules scan.
-            builder.Services.AddAutoMapper(cfg =>
-            {
-                cfg.AddMaps(serviceModules.Select(x => x.Assembly).Distinct());
-            }, [typeof(Program).Assembly, ..serviceModules.Select(x => x.Assembly).Distinct()]);
             
             // build app
             var app = builder.Build();
@@ -148,6 +167,8 @@ namespace LogiEdge
             app.UseHttpsRedirection();
 
             app.UseStaticFiles();
+
+            app.UseRequestLocalization();
 
             app.UseRouting();
 

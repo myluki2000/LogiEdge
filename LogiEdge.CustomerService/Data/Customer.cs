@@ -17,6 +17,9 @@ namespace LogiEdge.CustomerService.Data
         [MaxLength(256)] public required string CanonicalName { get; set; }
         [MaxLength(256)] public required string ShortName { get; set; }
 
+        /// <summary>VAT identification number (e.g. DE123456789)</summary>
+        [MaxLength(32)] public string? VatId { get; set; }
+
         public Address? BillingAddress { get; set; }
         public List<Address> DeliveryAddresses { get; set; } = [];
 

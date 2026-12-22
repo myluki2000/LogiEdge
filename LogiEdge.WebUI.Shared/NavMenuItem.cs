@@ -12,6 +12,9 @@ namespace LogiEdge.WebUI.Shared
         /// <summary>Display text in the menu.</summary>
         public required string Label { get; init; }
 
+        /// <summary>Optional resource key into the AppUi resources; when set, it overrides Label at render time (localization).</summary>
+        public string? LabelKey { get; init; }
+
         /// <summary>Route path for this item, e.g. "/warehouse/schemas".</summary>
         public required string Href { get; init; }
 

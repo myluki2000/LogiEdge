@@ -12,6 +12,7 @@
     private Timer saveTimer = new(500);
 
     private readonly ConcurrentQueue<Func<Task>> actionsQueue = [];
+    private readonly SemaphoreSlim _drainLock = new(1, 1);
 
     public bool HasEnqueuedActions => !actionsQueue.IsEmpty;
 
@@ -41,6 +42,17 @@
         }
     }
 
+    /// <summary>Stops the pending timer and runs all enqueued actions now; completes when the queue has been drained.</summary>
+    public Task FlushAsync()
+    {
+        lock (saveTimer)
+        {
+            saveTimer.Stop();
+        }
+
+        return InvokeActionsAsync();
+    }
+
     // ReSharper disable once AsyncVoidMethod
     private async void OnSaveTimerElapsed(object? sender, ElapsedEventArgs e)
     {
@@ -54,12 +66,20 @@
 
     private async Task InvokeActionsAsync()
     {
-        while (actionsQueue.TryDequeue(out Func<Task>? action))
+        await _drainLock.WaitAsync();
+        try
         {
-            await action.Invoke();
-        }
+            while (actionsQueue.TryDequeue(out Func<Task>? action))
+            {
+                await action.Invoke();
+            }
 
-        await InvokeAsync(StateHasChanged);
+            await InvokeAsync(StateHasChanged);
+        }
+        finally
+        {
+            _drainLock.Release();
+        }
     }
 
     public async ValueTask DisposeAsync()
@@ -71,6 +91,8 @@
 
         // Any outstanding tasks may not be properly executed, but this is the best we can do in Dispose.
         await InvokeActionsAsync();
+
+        _drainLock.Dispose();
     }
 
 }

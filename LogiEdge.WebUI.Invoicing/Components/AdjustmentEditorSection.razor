@@ -1,0 +1,87 @@
+@using System.Globalization
+@inject IStringLocalizer<InvoicingUi> L
+
+<div class="invoice-adjustment-section">
+    @if (Adjustments.Count == 0)
+    {
+        <p class="text-muted small mb-2">@L["NoAdjustmentsEmptyText"]</p>
+    }
+    else
+    {
+        <div class="d-flex flex-column gap-2 mb-3">
+            @foreach (InvoiceAdjustmentEditModel adjustment in Adjustments)
+            {
+                bool isCharge = adjustment.IsCharge;
+                <div class="d-flex flex-wrap align-items-end gap-2 invoice-adjustment-row">
+                    <div>
+                        <label class="form-label small mb-0">@L["BasisLabel"]</label>
+                        <InputSelect @bind-Value="adjustment.IsPercent" class="form-select form-select-sm">
+                            <option value="false">@L["AmountOption"]</option>
+                            <option value="true">@L["PercentOption"]</option>
+                        </InputSelect>
+                    </div>
+                    <div>
+                        <label class="form-label small mb-0">@(adjustment.IsPercent ? L["PercentOption"] : L["AmountOption"])</label>
+                        <div class="d-flex align-items-center gap-2">
+                            <input type="number" step="0.01" class="form-control form-control-sm invoice-adjustment-value-input"
+                                   value="@adjustment.Value.ToString(CultureInfo.InvariantCulture)"
+                                   @oninput="e => OnNumericInput(e, value => adjustment.Value = value)" />
+                            <span class="badge @(isCharge ? "text-bg-info" : "text-bg-secondary")">@InvoiceUiHelpers.AdjustmentTypeLabel(L, isCharge)</span>
+                        </div>
+                    </div>
+                    <div class="flex-fill" style="min-width: 160px;">
+                        <label class="form-label small mb-0">@L["ReasonLabel"]</label>
+                        <InputText @bind-Value="adjustment.Reason" class="form-control form-control-sm" Placeholder="@L["ReasonPlaceholder"]" />
+                    </div>
+                    @if (ShowVatRateField && !adjustment.IsPercent)
+                    {
+                        <div>
+                            <label class="form-label small mb-0">@L["VatRatePercentLabel"]</label>
+                            <input type="number" step="1" class="form-control form-control-sm invoice-adjustment-value-input"
+                                   value="@adjustment.VatRateInput.ToString(CultureInfo.InvariantCulture)"
+                                   @oninput="e => OnNumericInput(e, value => adjustment.VatRateInput = value)" />
+                        </div>
+                    }
+                    <button type="button" class="btn btn-sm btn-outline-danger invoice-adjustment-remove-btn" title="@L["RemoveAdjustmentButtonTooltip"]"
+                            @onclick="@(() => RemoveAsync(adjustment))">
+                        <span class="material-symbols-rounded invoice-adjustment-remove-icon" aria-hidden="true">delete</span>
+                    </button>
+                </div>
+            }
+        </div>
+    }
+
+    @if (ShowVatRateField)
+    {
+        <div class="form-text mt-2">
+            @L["VatRateFieldHelp"]
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>The adjustable list; mutated in place by this section.</summary>
+    [Parameter] public List<InvoiceAdjustmentEditModel> Adjustments { get; set; } = [];
+
+    /// <summary>true for document-level adjustments: shows the VAT rate field for absolute amounts.</summary>
+    [Parameter] public bool ShowVatRateField { get; set; }
+
+    /// <summary>Raised after a removal so the parent can recompute live totals.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private async Task RemoveAsync(InvoiceAdjustmentEditModel adjustment)
+    {
+        Adjustments.Remove(adjustment);
+        StateHasChanged();
+        await OnChanged.InvokeAsync();
+    }
+
+    /// <summary>Per-keystroke commit for the numeric inputs (same mechanism as the invoice
+    /// editor's numeric fields): unparseable intermediate text simply does not commit; the model
+    /// setters clamp to the emission precision (audit M7).</summary>
+    private void OnNumericInput(ChangeEventArgs e, Action<decimal> assign)
+    {
+        if (InvoiceUiHelpers.TryParseNumericInput(e.Value, out decimal value))
+            assign(value);
+    }
+}

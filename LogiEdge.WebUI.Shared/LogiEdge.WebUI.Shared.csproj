@@ -13,7 +13,10 @@
 
   <ItemGroup>
     <PackageReference Include="Havit.Blazor.Components.Web.Bootstrap" Version="4.20.1" />
-    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
   <ItemGroup>
@@ -23,6 +26,11 @@
 
   <ItemGroup>
     <Folder Include="wwwroot\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Update="Resources/AppUi.resx" />
+    <EmbeddedResource Update="Resources/AppUi.de-DE.resx" DependentUpon="AppUi.resx" />
   </ItemGroup>
 
 </Project>

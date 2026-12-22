@@ -1,0 +1,753 @@
+@page "/invoice-building-blocks"
+
+@using System.Globalization
+@using LogiEdge.CustomerService.Dto
+@using LogiEdge.CustomerService.Services
+@using LogiEdge.Service.Invoicing.Data
+@using LogiEdge.Service.Invoicing.Dto
+@using LogiEdge.Service.Invoicing.Services
+@using LogiEdge.Shared.Utility
+@using LogiEdge.WebUI.Invoicing.Components
+
+@inject BuildingBlockService BuildingBlockService
+@inject CustomerManagementService CustomerService
+@inject IHxMessageBoxService MessageBox
+@inject IStringLocalizer<InvoicingUi> L
+@inject ICultureStateProvider CultureState
+
+@code {
+    private const string GlobalTabId = "global";
+
+    [CascadingParameter] public required MainLayout Layout { get; set; }
+
+    private List<CustomerDto>? _customers;
+    private List<BuildingBlockPositionDto>? _positions;
+    private List<BuildingBlockAdjustmentDto>? _adjustments;
+    private string _activeTabId = GlobalTabId;
+    private string? _feedbackError;
+    private string? _feedbackSuccess;
+
+    // Position modal state.
+    private HxModal _positionModal = null!;
+    private bool _editingPosition;
+    private Guid? _editingPositionId;
+    private string _posName = string.Empty;
+    private string? _posDescription;
+    private string? _posDetail;
+    private decimal _posQuantity = 1m;
+    private string _posUnitCode = "H87";
+    private decimal _posNetPrice;
+    private decimal _posVatRate = 19m;
+    private VatCategory _posCategory = VatCategory.Standard;
+    private Guid? _posCustomerId;
+    private List<PositionAdjustmentEdit> _posAdjustments = [];
+    private string? _positionFormError;
+
+    // Adjustment modal state.
+    private HxModal _adjustmentModal = null!;
+    private bool _editingAdjustment;
+    private Guid? _editingAdjustmentId;
+    private string _adjName = string.Empty;
+    private bool _adjIsPercent;
+    private decimal _adjValue;
+    private string _adjReason = string.Empty;
+    private string _adjVatRateText = string.Empty;
+    private Guid? _adjCustomerId;
+    private string? _adjustmentFormError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+
+        Task<List<CustomerDto>> customersTask = CustomerService.GetCustomersAsync();
+        Task<List<BuildingBlockPositionDto>> positionsTask = BuildingBlockService.ListAllPositionsAsync();
+        Task<List<BuildingBlockAdjustmentDto>> adjustmentsTask = BuildingBlockService.ListAllAdjustmentsAsync();
+        await Task.WhenAll(customersTask, positionsTask, adjustmentsTask);
+
+        _customers = await customersTask;
+        _positions = await positionsTask;
+        _adjustments = await adjustmentsTask;
+    }
+
+    private async Task LoadPositionsAsync()
+    {
+        _positions = await BuildingBlockService.ListAllPositionsAsync();
+        EnsureActiveTabExists();
+    }
+
+    private async Task LoadAdjustmentsAsync()
+    {
+        _adjustments = await BuildingBlockService.ListAllAdjustmentsAsync();
+        EnsureActiveTabExists();
+    }
+
+    // --- Tabs ----------------------------------------------------------------------
+
+    private sealed record TabInfo(Guid? CustomerId, string Id, string Title);
+
+    /// <summary>Global first, then one tab per customer that has at least one saved block (line or adjustment).</summary>
+    private List<TabInfo> GetTabs()
+    {
+        HashSet<Guid> blockCustomerIds = [];
+        foreach (BuildingBlockPositionDto position in _positions ?? [])
+            if (position.CustomerId is { } positionCustomerId)
+                blockCustomerIds.Add(positionCustomerId);
+        foreach (BuildingBlockAdjustmentDto adjustment in _adjustments ?? [])
+            if (adjustment.CustomerId is { } adjustmentCustomerId)
+                blockCustomerIds.Add(adjustmentCustomerId);
+
+        List<TabInfo> customerTabs = [];
+        foreach (Guid customerId in blockCustomerIds)
+        {
+            CustomerDto? customer = _customers?.FirstOrDefault(c => c.Id == customerId);
+            string title = customer is null
+                ? L["DeletedCustomerTabLabel"]
+                : string.IsNullOrWhiteSpace(customer.ShortName) ? customer.CanonicalName : customer.ShortName;
+            customerTabs.Add(new TabInfo(customerId, customerId.ToString(), title));
+        }
+
+        List<TabInfo> tabs = [new(null, GlobalTabId, L["ScopeGlobalBadge"])];
+        tabs.AddRange(customerTabs.OrderBy(tab => tab.Title, StringComparer.OrdinalIgnoreCase));
+        return tabs;
+    }
+
+    private void EnsureActiveTabExists()
+    {
+        if (_activeTabId == GlobalTabId)
+            return;
+        if (GetTabs().All(tab => tab.Id != _activeTabId))
+            _activeTabId = GlobalTabId;
+    }
+
+    private void SelectTab(string tabId) => _activeTabId = tabId;
+
+    private string ScopeBadgeClass(Guid? customerId) => customerId is null ? "text-bg-light" : "text-bg-primary";
+
+    private string ScopeLabel(Guid? customerId)
+    {
+        if (customerId is null)
+            return L["ScopeGlobalBadge"];
+        CustomerDto? customer = _customers?.FirstOrDefault(c => c.Id == customerId);
+        return customer?.ShortName ?? L["UnknownCustomerScopeLabel"];
+    }
+
+    // --- Position CRUD -----------------------------------------------------------
+
+    private async Task OpenPositionModalForCreate(Guid? scopeCustomerId)
+    {
+        ResetPositionForm();
+        _posCustomerId = scopeCustomerId;
+        _editingPosition = false;
+        await _positionModal.ShowAsync();
+    }
+
+    private async Task OpenPositionModalForEdit(BuildingBlockPositionDto block)
+    {
+        ResetPositionForm();
+        _editingPosition = true;
+        _editingPositionId = block.Id;
+        _posName = block.Name;
+        _posDescription = block.Description;
+        _posDetail = block.Detail;
+        _posQuantity = block.Quantity;
+        _posUnitCode = block.UnitCode;
+        _posNetPrice = block.NetUnitPrice;
+        _posVatRate = block.VatRate;
+        _posCategory = block.VatCategory;
+        _posCustomerId = block.CustomerId;
+        _posAdjustments = block.Adjustments
+            .Select(a => new PositionAdjustmentEdit
+            {
+                IsPercent = a.Percent is not null,
+                Value = a.Percent ?? a.Amount ?? 0m,
+                Reason = a.Reason,
+            })
+            .ToList();
+        await _positionModal.ShowAsync();
+    }
+
+    private void ResetPositionForm()
+    {
+        _editingPositionId = null;
+        _posName = string.Empty;
+        _posDescription = null;
+        _posDetail = null;
+        _posQuantity = 1m;
+        _posUnitCode = "H87";
+        _posNetPrice = 0m;
+        _posVatRate = 19m;
+        _posCategory = VatCategory.Standard;
+        _posCustomerId = null;
+        _posAdjustments = [];
+        _positionFormError = null;
+    }
+
+    private async Task SavePositionAsync()
+    {
+        _positionFormError = null;
+        if (string.IsNullOrWhiteSpace(_posName))
+        {
+            _positionFormError = L["NameRequiredValidation"];
+            StateHasChanged();
+            return;
+        }
+        foreach (PositionAdjustmentEdit adjustment in _posAdjustments)
+        {
+            if (string.IsNullOrWhiteSpace(adjustment.Reason))
+            {
+                _positionFormError = L["EmbeddedAdjustmentReasonValidation"];
+                StateHasChanged();
+                return;
+            }
+            if (adjustment.Value == 0m)
+            {
+                _positionFormError = L["EmbeddedAdjustmentValueValidation"];
+                StateHasChanged();
+                return;
+            }
+        }
+
+        BuildingBlockPositionRequest request = new()
+        {
+            Name = _posName.Trim(),
+            Description = _posDescription.NullIfEmpty(),
+            Detail = _posDetail.NullIfEmpty(),
+            Quantity = _posQuantity,
+            UnitCode = string.IsNullOrWhiteSpace(_posUnitCode) ? "H87" : _posUnitCode.Trim(),
+            NetUnitPrice = _posNetPrice,
+            VatRate = _posVatRate,
+            VatCategory = _posCategory,
+            CustomerId = _posCustomerId,
+            Adjustments = _posAdjustments
+                .Select(a => new BuildingBlockPositionAdjustmentRequest
+                {
+                    Amount = a.IsPercent ? null : a.Value,
+                    Percent = a.IsPercent ? a.Value : null,
+                    Reason = a.Reason.Trim(),
+                })
+                .ToList(),
+        };
+
+        try
+        {
+            if (_editingPosition && _editingPositionId is not null)
+                await BuildingBlockService.UpdatePositionAsync(_editingPositionId.Value, request);
+            else
+                await BuildingBlockService.CreatePositionAsync(request);
+
+            await _positionModal.HideAsync();
+            await LoadPositionsAsync();
+            // A created block belongs to the scope it was opened for — land on that tab (the
+            // customer tab only exists after the reload made the new block its first entry).
+            if (!_editingPosition)
+                SelectTab(_posCustomerId?.ToString() ?? GlobalTabId);
+            _feedbackSuccess = _editingPosition ? L["BlockPositionUpdatedFeedback"] : L["BlockPositionCreatedFeedback"];
+        }
+        catch (Exception ex)
+        {
+            _positionFormError = ex.Message;
+            StateHasChanged();
+        }
+    }
+
+    private async Task DeletePositionAsync(BuildingBlockPositionDto block)
+    {
+        bool confirmed = await MessageBox.ConfirmAsync(
+            L["DeleteBlockPositionConfirmTitle"],
+            L["DeleteBlockConfirmBody", block.Name]);
+        if (!confirmed)
+            return;
+
+        try
+        {
+            await BuildingBlockService.DeletePositionAsync(block.Id);
+            await LoadPositionsAsync();
+            _feedbackSuccess = L["BlockPositionDeletedFeedback"];
+        }
+        catch (Exception ex)
+        {
+            _feedbackError = ex.Message;
+            StateHasChanged();
+        }
+    }
+
+    // --- Adjustment CRUD -----------------------------------------------------------
+
+    private async Task OpenAdjustmentModalForCreate(Guid? scopeCustomerId)
+    {
+        ResetAdjustmentForm();
+        _adjCustomerId = scopeCustomerId;
+        _editingAdjustment = false;
+        await _adjustmentModal.ShowAsync();
+    }
+
+    private async Task OpenAdjustmentModalForEdit(BuildingBlockAdjustmentDto block)
+    {
+        ResetAdjustmentForm();
+        _editingAdjustment = true;
+        _editingAdjustmentId = block.Id;
+        _adjName = block.Name;
+        _adjIsPercent = block.Percent is not null;
+        _adjValue = block.Percent ?? block.Amount ?? 0m;
+        _adjReason = block.Reason;
+        _adjVatRateText = block.VatRate?.ToString("0.##", CultureInfo.InvariantCulture) ?? string.Empty;
+        _adjCustomerId = block.CustomerId;
+        await _adjustmentModal.ShowAsync();
+    }
+
+    private void ResetAdjustmentForm()
+    {
+        _editingAdjustmentId = null;
+        _adjName = string.Empty;
+        _adjIsPercent = false;
+        _adjValue = 0m;
+        _adjReason = string.Empty;
+        _adjVatRateText = string.Empty;
+        _adjCustomerId = null;
+        _adjustmentFormError = null;
+    }
+
+    private async Task SaveAdjustmentAsync()
+    {
+        _adjustmentFormError = null;
+        if (string.IsNullOrWhiteSpace(_adjName))
+        {
+            _adjustmentFormError = L["NameRequiredValidation"];
+            StateHasChanged();
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(_adjReason))
+        {
+            _adjustmentFormError = L["ReasonRequiredValidation"];
+            StateHasChanged();
+            return;
+        }
+        if (_adjValue == 0m)
+        {
+            _adjustmentFormError = L["ValuePositiveValidation"];
+            StateHasChanged();
+            return;
+        }
+
+        decimal? vatRate = null;
+        if (!string.IsNullOrWhiteSpace(_adjVatRateText))
+        {
+            if (!decimal.TryParse(_adjVatRateText.Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out decimal parsedVatRate) || parsedVatRate < 0m)
+            {
+                _adjustmentFormError = L["VatRatePositiveValidation"];
+                StateHasChanged();
+                return;
+            }
+            vatRate = parsedVatRate;
+        }
+
+        BuildingBlockAdjustmentRequest request = new()
+        {
+            Name = _adjName.Trim(),
+            Amount = _adjIsPercent ? null : _adjValue,
+            Percent = _adjIsPercent ? _adjValue : null,
+            Reason = _adjReason.Trim(),
+            VatRate = vatRate,
+            CustomerId = _adjCustomerId,
+        };
+
+        try
+        {
+            if (_editingAdjustment && _editingAdjustmentId is not null)
+                await BuildingBlockService.UpdateAdjustmentAsync(_editingAdjustmentId.Value, request);
+            else
+                await BuildingBlockService.CreateAdjustmentAsync(request);
+
+            await _adjustmentModal.HideAsync();
+            await LoadAdjustmentsAsync();
+            if (!_editingAdjustment)
+                SelectTab(_adjCustomerId?.ToString() ?? GlobalTabId);
+            _feedbackSuccess = _editingAdjustment ? L["BlockAdjustmentUpdatedFeedback"] : L["BlockAdjustmentCreatedFeedback"];
+        }
+        catch (Exception ex)
+        {
+            _adjustmentFormError = ex.Message;
+            StateHasChanged();
+        }
+    }
+
+    private async Task DeleteAdjustmentAsync(BuildingBlockAdjustmentDto block)
+    {
+        bool confirmed = await MessageBox.ConfirmAsync(
+            L["DeleteBlockAdjustmentConfirmTitle"],
+            L["DeleteBlockConfirmBody", block.Name]);
+        if (!confirmed)
+            return;
+
+        try
+        {
+            await BuildingBlockService.DeleteAdjustmentAsync(block.Id);
+            await LoadAdjustmentsAsync();
+            _feedbackSuccess = L["BlockAdjustmentDeletedFeedback"];
+        }
+        catch (Exception ex)
+        {
+            _feedbackError = ex.Message;
+            StateHasChanged();
+        }
+    }
+
+    // --- Embedded position adjustments (form rows) ---------------------------------
+
+    private void AddPositionAdjustment()
+    {
+        if (_posNewAdjReason.Length == 0 || _posNewAdjValue == 0m)
+            return;
+        _posAdjustments.Add(new PositionAdjustmentEdit
+        {
+            IsPercent = _posNewAdjIsPercent,
+            Value = _posNewAdjValue,
+            Reason = _posNewAdjReason.Trim(),
+        });
+        _posNewAdjIsPercent = false;
+        _posNewAdjValue = 0m;
+        _posNewAdjReason = string.Empty;
+    }
+
+    private void RemovePositionAdjustment(PositionAdjustmentEdit adjustment) => _posAdjustments.Remove(adjustment);
+
+    private bool _posNewAdjIsPercent;
+    private decimal _posNewAdjValue;
+    private string _posNewAdjReason = string.Empty;
+
+    private sealed class PositionAdjustmentEdit
+    {
+        public bool IsPercent { get; set; }
+        public decimal Value { get; set; }
+        public string Reason { get; set; } = string.Empty;
+    }
+}
+
+@{
+    Layout?.SetPadding(false);
+}
+
+<div class="bb-page">
+    <div class="bb-header">
+        <div class="d-flex align-items-center flex-wrap gap-2 bb-title-row">
+            <h3 class="mb-0">@L["BuildingBlocksPageTitle"]</h3>
+            <div class="bb-actions d-flex align-items-center gap-2 flex-wrap">
+                <HxButton Color="ThemeColor.Primary" Text="@L["NewPositionButton"]" Size="ButtonSize.Small" OnClick="@(() => OpenPositionModalForCreate(null))" />
+                <HxButton Color="ThemeColor.Primary" Text="@L["NewAdjustmentButton"]" Size="ButtonSize.Small" OnClick="@(() => OpenAdjustmentModalForCreate(null))" />
+            </div>
+        </div>
+
+        @if (_positions is not null && _adjustments is not null)
+        {
+            <ul class="nav nav-tabs bb-tabs" role="tablist">
+                @foreach (TabInfo tab in GetTabs())
+                {
+                    <li class="nav-item" role="presentation">
+                        <button type="button"
+                                class="nav-link @(_activeTabId == tab.Id ? "active" : "")"
+                                role="tab"
+                                aria-selected="@(_activeTabId == tab.Id ? "true" : "false")"
+                                @onclick="@(() => SelectTab(tab.Id))">@tab.Title</button>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+
+    <div class="bb-content">
+        @if (_feedbackError is not null)
+        {
+            <HxAlert Color="ThemeColor.Danger">@_feedbackError</HxAlert>
+        }
+        @if (_feedbackSuccess is not null)
+        {
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                @_feedbackSuccess
+                <button type="button" class="btn-close" aria-label="@L["CloseButton"]" @onclick="@(() => _feedbackSuccess = null)"></button>
+            </div>
+        }
+
+        @if (_positions is null || _adjustments is null)
+        {
+            <HxSpinner />
+        }
+        else
+        {
+            @if (_positions.Count == 0 && _adjustments.Count == 0)
+            {
+                <HxAlert Color="ThemeColor.Info">@L["NoBlocksEmptyState"]</HxAlert>
+            }
+
+            @foreach (TabInfo tab in GetTabs())
+            {
+                List<BuildingBlockPositionDto> positions = (_positions ?? []).Where(p => p.CustomerId == tab.CustomerId).ToList();
+                List<BuildingBlockAdjustmentDto> adjustments = (_adjustments ?? []).Where(a => a.CustomerId == tab.CustomerId).ToList();
+
+                @if (_activeTabId == tab.Id)
+                {
+                    <div role="tabpanel">
+                        <!-- Positions -->
+                        <div class="card mb-4">
+                            <div class="card-header">@L["PositionsCardHeader"]</div>
+                            <div class="card-body">
+                                @if (positions.Count == 0)
+                                {
+                                    <p class="text-muted mb-0">@L["NoLineBlocksEmptyState"]</p>
+                                }
+                                else
+                                {
+                                    <div class="table-responsive">
+                                        <table class="table table-hover align-middle mb-0">
+                                            <thead>
+                                                <tr>
+                                                    <th>@L["NameColumnHeader"]</th>
+                                                    <th class="text-end">@L["QtyColumnHeader"]</th>
+                                                    <th class="text-end">@L["NetPriceColumnHeader"]</th>
+                                                    <th>@L["VatColumnHeader"]</th>
+                                                    <th>@L["AdjustmentsColumnHeader"]</th>
+                                                    <th>@L["ScopeLabel"]</th>
+                                                    <th></th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach (BuildingBlockPositionDto block in positions)
+                                                {
+                                                    <tr>
+                                                        <td>
+                                                            @block.Name
+                                                            @if (!string.IsNullOrWhiteSpace(block.Description))
+                                                            {
+                                                                <div class="text-muted small">@block.Description</div>
+                                                            }
+                                                        </td>
+                                                        <td class="text-end">@InvoiceUiHelpers.FormatNumber(block.Quantity, "0.##", CultureState.CurrentUICulture)</td>
+                                                        <td class="text-end">@InvoiceUiHelpers.FormatNumber(block.NetUnitPrice, "0.00", CultureState.CurrentUICulture)</td>
+                                                        <td>@L["VatRateCategoryFormat", InvoiceUiHelpers.FormatNumber(block.VatRate, "0.##", CultureState.CurrentUICulture), block.VatCategory.ToCode()]</td>
+                                                        <td class="small text-muted">@(block.Adjustments.Count == 0 ? "—" : L["EmbeddedCountSuffix", block.Adjustments.Count])</td>
+                                                        <td><span class="badge @ScopeBadgeClass(block.CustomerId)">@ScopeLabel(block.CustomerId)</span></td>
+                                                        <td class="text-end text-nowrap">
+                                                            <HxButton Color="ThemeColor.Secondary" Text="@L["EditButton"]" Size="ButtonSize.Small" OnClick="@(() => OpenPositionModalForEdit(block))" />
+                                                            <HxButton Color="ThemeColor.Danger" Text="@L["DeleteButton"]" Size="ButtonSize.Small" OnClick="@(() => DeletePositionAsync(block))" />
+                                                        </td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+
+                        <!-- Standalone adjustments -->
+                        <div class="card mb-4">
+                            <div class="card-header">@L["StandaloneAdjustmentsCardHeader"]</div>
+                            <div class="card-body">
+                                @if (adjustments.Count == 0)
+                                {
+                                    <p class="text-muted mb-0">@L["NoStandaloneAdjustmentBlocksEmptyState"]</p>
+                                }
+                                else
+                                {
+                                    <div class="table-responsive">
+                                        <table class="table table-hover align-middle mb-0">
+                                            <thead>
+                                                <tr>
+                                                    <th>@L["NameColumnHeader"]</th>
+                                                    <th>@L["TypeLabel"]</th>
+                                                    <th>@L["ValueLabel"]</th>
+                                                    <th>@L["ReasonLabel"]</th>
+                                                    <th>@L["VatRateLabel"]</th>
+                                                    <th>@L["ScopeLabel"]</th>
+                                                    <th></th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach (BuildingBlockAdjustmentDto block in adjustments)
+                                                {
+                                                    bool isCharge = block.IsCharge;
+                                                    <tr>
+                                                        <td>@block.Name</td>
+                                                        <td><span class="badge @(isCharge ? "text-bg-info" : "text-bg-secondary")">@InvoiceUiHelpers.AdjustmentTypeLabel(L, isCharge)</span></td>
+                                                        <td class="font-monospace small">@(block.Amount is { } amount ? L["AmountAbsFormat", InvoiceUiHelpers.FormatNumber(amount, "0.##", CultureState.CurrentUICulture)] : L["PercentFormat", InvoiceUiHelpers.FormatNumber(block.Percent!.Value, "0.##", CultureState.CurrentUICulture)])</td>
+                                                        <td class="small">@block.Reason</td>
+                                                        <td class="small text-muted">@(block.VatRate is { } rate ? L["PercentFormat", InvoiceUiHelpers.FormatNumber(rate, "0.##", CultureState.CurrentUICulture)] : "—")</td>
+                                                        <td><span class="badge @ScopeBadgeClass(block.CustomerId)">@ScopeLabel(block.CustomerId)</span></td>
+                                                        <td class="text-end text-nowrap">
+                                                            <HxButton Color="ThemeColor.Secondary" Text="@L["EditButton"]" Size="ButtonSize.Small" OnClick="@(() => OpenAdjustmentModalForEdit(block))" />
+                                                            <HxButton Color="ThemeColor.Danger" Text="@L["DeleteButton"]" Size="ButtonSize.Small" OnClick="@(() => DeleteAdjustmentAsync(block))" />
+                                                        </td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+        }
+    </div>
+
+    <!-- Position modal -->
+    <HxModal @ref="_positionModal" Title="@(_editingPosition ? L["EditBlockPositionModalTitle"] : L["NewBlockPositionModalTitle"])" Size="ModalSize.ExtraLarge">
+        <BodyTemplate>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">@L["NameRequiredFieldLabel"]</label>
+                    <InputText @bind-Value="_posName" class="form-control" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">@L["ScopeLabel"]</label>
+                    <InputSelect @bind-Value="_posCustomerId" class="form-select">
+                        <option value="">@L["GlobalAllCustomersOption"]</option>
+                        @foreach (CustomerDto customer in _customers ?? [])
+                        {
+                            <option value="@customer.Id">@customer.ShortName</option>
+                        }
+                    </InputSelect>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">@L["BlockDescriptionLabel"]</label>
+                    <InputText @bind-Value="_posDescription" class="form-control" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">@L["DetailFieldLabel"]</label>
+                    <InputText @bind-Value="_posDetail" class="form-control" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">@L["QuantityLabel"]</label>
+                    <InputNumber @bind-Value="_posQuantity" Step="0.001" class="form-control" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">@L["UnitLabel"]</label>
+                    <UnitSelect @bind-Value="_posUnitCode" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">@L["NetUnitPriceLabel"]</label>
+                    <InputNumber @bind-Value="_posNetPrice" Step="0.01" class="form-control" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">@L["VatRatePercentLabel"]</label>
+                    <div class="d-flex align-items-center gap-1">
+                        <button type="button" class="btn btn-sm @(_posVatRate == 19m ? "btn-primary" : "btn-outline-primary")" @onclick="@(() => _posVatRate = 19m)">19</button>
+                        <button type="button" class="btn btn-sm @(_posVatRate == 7m ? "btn-primary" : "btn-outline-primary")" @onclick="@(() => _posVatRate = 7m)">7</button>
+                        <button type="button" class="btn btn-sm @(_posVatRate == 0m ? "btn-primary" : "btn-outline-primary")" @onclick="@(() => _posVatRate = 0m)">0</button>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">@L["CategoryLabel"]</label>
+                    <InputSelect @bind-Value="_posCategory" class="form-select">
+                        <option value="@VatCategory.Standard">@L["VatCategoryStandardLabel"]</option>
+                        <option value="@VatCategory.Zero">@L["VatCategoryZeroRatedLabel"]</option>
+                        <option value="@VatCategory.Exempt">@L["VatCategoryExemptLabel"]</option>
+                        <option value="@VatCategory.ReverseCharge">@L["VatCategoryReverseChargeLabel"]</option>
+                        <option value="@VatCategory.Export">@L["VatCategoryExportLabel"]</option>
+                        <option value="@VatCategory.IntraCommunity">@L["VatCategoryIntraCommunityLabel"]</option>
+                        <option value="@VatCategory.Other">@L["VatCategoryOtherLabel"]</option>
+                    </InputSelect>
+                </div>
+            </div>
+
+            <hr />
+            <h6>@L["EmbeddedLineAdjustmentsHeading"]</h6>
+            @if (_posAdjustments.Count > 0)
+            {
+                <div class="d-flex flex-column gap-1 mb-2">
+                    @foreach (PositionAdjustmentEdit adjustment in _posAdjustments)
+                    {
+                        bool isCharge = adjustment.Value > 0m; // signed value: positive = charge, negative = allowance
+                        <div class="d-flex align-items-center gap-2 small">
+                            <span class="badge @(isCharge ? "text-bg-info" : "text-bg-secondary")">@InvoiceUiHelpers.AdjustmentTypeLabel(L, isCharge)</span>
+                            <span>@adjustment.Reason</span>
+                            <span class="font-monospace ms-auto">@(adjustment.IsPercent ? L["PercentFormat", InvoiceUiHelpers.FormatNumber(adjustment.Value, "0.##", CultureState.CurrentUICulture)] : InvoiceUiHelpers.FormatNumber(adjustment.Value, "0.00", CultureState.CurrentUICulture))</span>
+                            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-1" @onclick="@(() => RemovePositionAdjustment(adjustment))">
+                                <span class="material-symbols-rounded" style="font-size: 14px;">close</span>
+                            </button>
+                        </div>
+                    }
+                </div>
+            }
+            <div class="d-flex flex-wrap gap-2 align-items-end">
+                <div>
+                    <label class="form-label small mb-0">@L["BasisLabel"]</label>
+                    <InputSelect @bind-Value="_posNewAdjIsPercent" class="form-select form-select-sm">
+                        <option value="false">@L["AmountOption"]</option>
+                        <option value="true">@L["PercentOption"]</option>
+                    </InputSelect>
+                </div>
+                <div>
+                    <label class="form-label small mb-0">@L["ValueLabel"]</label>
+                    <InputNumber @bind-Value="_posNewAdjValue" Step="0.01" class="form-control form-control-sm" style="width: 110px;" />
+                </div>
+                <div class="flex-fill" style="min-width: 160px;">
+                    <label class="form-label small mb-0">@L["ReasonLabel"]</label>
+                    <InputText @bind-Value="_posNewAdjReason" class="form-control form-control-sm" />
+                </div>
+                <HxButton Color="ThemeColor.Secondary" Text="@L["AddAdjustmentInlineButton"]" Size="ButtonSize.Small" OnClick="AddPositionAdjustment" />
+            </div>
+
+            @if (_positionFormError is not null)
+            {
+                <div class="text-danger small mt-2">@_positionFormError</div>
+            }
+        </BodyTemplate>
+        <FooterTemplate>
+            <HxButton Text="@L["SaveButton"]" Color="ThemeColor.Primary" OnClick="SavePositionAsync" />
+            <HxButton Text="@L["CancelButton"]" Color="ThemeColor.Secondary" OnClick="@(() => _positionModal.HideAsync())" />
+        </FooterTemplate>
+    </HxModal>
+
+    <!-- Adjustment modal -->
+    <HxModal @ref="_adjustmentModal" Title="@(_editingAdjustment ? L["EditBlockAdjustmentModalTitle"] : L["NewBlockAdjustmentModalTitle"])" Size="ModalSize.ExtraLarge">
+        <BodyTemplate>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">@L["NameRequiredFieldLabel"]</label>
+                    <InputText @bind-Value="_adjName" class="form-control" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">@L["ScopeLabel"]</label>
+                    <InputSelect @bind-Value="_adjCustomerId" class="form-select">
+                        <option value="">@L["GlobalAllCustomersOption"]</option>
+                        @foreach (CustomerDto customer in _customers ?? [])
+                        {
+                            <option value="@customer.Id">@customer.ShortName</option>
+                        }
+                    </InputSelect>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">@L["BasisLabel"]</label>
+                    <InputSelect @bind-Value="_adjIsPercent" class="form-select">
+                        <option value="false">@L["AmountAbsoluteOption"]</option>
+                        <option value="true">@L["PercentOption"]</option>
+                    </InputSelect>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">@(_adjIsPercent ? L["PercentOption"] : L["AmountOption"])</label>
+                    <InputNumber @bind-Value="_adjValue" Step="0.01" class="form-control" />
+                </div>
+                <div class="col-md-8">
+                    <label class="form-label">@L["ReasonRequiredFieldLabel"]</label>
+                    <InputText @bind-Value="_adjReason" class="form-control" Placeholder="@L["ReasonPlaceholder"]" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">@L["VatRatePercentLabel"]</label>
+                    <InputText @bind-Value="_adjVatRateText" class="form-control" Placeholder="@L["VatRateOptionalPlaceholder"]" />
+                </div>
+            </div>
+            <div class="form-text mt-2">
+                @L["StandaloneBlockScopeHelp"]
+            </div>
+            @if (_adjustmentFormError is not null)
+            {
+                <div class="text-danger small mt-2">@_adjustmentFormError</div>
+            }
+        </BodyTemplate>
+        <FooterTemplate>
+            <HxButton Text="@L["SaveButton"]" Color="ThemeColor.Primary" OnClick="SaveAdjustmentAsync" />
+            <HxButton Text="@L["CancelButton"]" Color="ThemeColor.Secondary" OnClick="@(() => _adjustmentModal.HideAsync())" />
+        </FooterTemplate>
+    </HxModal>
+</div>

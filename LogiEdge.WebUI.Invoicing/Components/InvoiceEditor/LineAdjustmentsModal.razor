@@ -1,0 +1,62 @@
+@inject IStringLocalizer<InvoicingUi> L
+
+<HxModal @ref="_modal" Title="@Title" Size="ModalSize.Large">
+    <BodyTemplate>
+        @if (Line is { } line)
+        {
+            <AdjustmentEditorSection Adjustments="line.Adjustments"
+                                     OnChanged="OnChanged" />
+            <div class="d-flex flex-wrap gap-2">
+                <HxButton Color="ThemeColor.Secondary" Text="@L["AddAdjustmentButton"]" Size="ButtonSize.Small" OnClick="AddAdjustmentAsync" />
+                @if (OnInsertFromBlock.HasDelegate)
+                {
+                    <HxButton Color="ThemeColor.Primary" Text="@L["AddFromBlocksButton"]" Size="ButtonSize.Small" OnClick="@(() => OnInsertFromBlock.InvokeAsync(line))" />
+                }
+            </div>
+        }
+    </BodyTemplate>
+    <FooterTemplate>
+        <HxButton Text="@L["CloseButton"]" Color="ThemeColor.Secondary" OnClick="HideAsync" />
+    </FooterTemplate>
+</HxModal>
+
+@code {
+    private HxModal _modal = null!;
+
+    /// <summary>Line whose adjustments are edited; the section mutates its list in place, so the caller's
+    /// model stays the single source of truth.</summary>
+    [Parameter] public InvoiceLineEditModel? Line { get; set; }
+
+    /// <summary>Modal title; computed by the caller because it names the line's position.</summary>
+    [Parameter] public string Title { get; set; } = string.Empty;
+
+    /// <summary>Raised after an adjustment was added or removed so the caller can recompute totals and auto-save.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    /// <summary>Raised with the line when the user asks for a building block adjustment (caller validates and opens the picker).</summary>
+    [Parameter] public EventCallback<InvoiceLineEditModel> OnInsertFromBlock { get; set; }
+
+    /// <summary>Adds a new empty adjustment to the line that the user fills out inline (same pattern as
+    /// the section's inline rows); previously lived in AdjustmentEditorSection's button block.</summary>
+    private async Task AddAdjustmentAsync()
+    {
+        if (Line is not { } line)
+            return;
+
+        InvoiceAdjustmentEditModel adjustment = new();
+        adjustment.Changed = () =>
+        {
+            StateHasChanged();
+            _ = OnChanged.InvokeAsync();
+        };
+        line.Adjustments.Add(adjustment);
+        StateHasChanged();
+        await OnChanged.InvokeAsync();
+    }
+
+    /// <summary>Shows the modal for the line passed via <see cref="Line"/>.</summary>
+    public async Task ShowAsync() => await _modal.ShowAsync();
+
+    /// <summary>Hides the modal; edits made while it was open stay applied (the caller persists them).</summary>
+    public async Task HideAsync() => await _modal.HideAsync();
+}

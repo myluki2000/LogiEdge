@@ -1,0 +1,15 @@
+    /* Slimmer section header for the editor's document-level adjustments box: reduced vertical
+       padding, label and buttons one size down so the box starts with a smaller footprint.
+       (.btn is rendered by HxButton inside a child component, hence ::deep.) */
+    .invoice-doc-adjustments-card > .card-header {
+        padding-top: 0.25rem;
+        padding-bottom: 0.25rem;
+        font-size: 0.875rem;
+    }
+
+    .invoice-doc-adjustments-card ::deep .card-header .btn {
+        --bs-btn-padding-y: 0.125rem;
+        --bs-btn-font-size: 0.8125rem;
+    }
+
+    .invoice-vat-rate-input { width: 3.5rem; flex: none; }

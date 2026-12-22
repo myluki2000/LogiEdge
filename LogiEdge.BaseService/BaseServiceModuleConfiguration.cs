@@ -40,12 +40,28 @@ namespace LogiEdge.BaseService
                 app.Services.GetService<IDbContextFactory<ApplicationDbContext>>()!.CreateDbContext();
             dbContext.Database.Migrate();
 
+            // Inline view (e.g. a PDF <embed>). Separate from the download route below on purpose: a
+            // "?download" query flag on one endpoint turns out to be fragile — a simple-type minimal-API
+            // parameter without a default is REQUIRED (plain /tmp/{id} would throw), and "1" does not
+            // even bind to bool (only "true" does).
             app.MapGet("/tmp/{id:guid}", (Guid id, IMemoryCache cache) =>
             {
                 if (!cache.TryGetValue<CachedFile>(id, out CachedFile? file) || file == null)
                     return Results.NotFound();
 
                 return Results.File(file.Data, file.MimeType);
+            });
+
+            // Attachment variant: the file name always comes from what the server cached, never from
+            // the request. Files cached without a name fall back to the inline response.
+            app.MapGet("/tmp/{id:guid}/download", (Guid id, IMemoryCache cache) =>
+            {
+                if (!cache.TryGetValue<CachedFile>(id, out CachedFile? file) || file == null)
+                    return Results.NotFound();
+
+                return string.IsNullOrWhiteSpace(file.FileName)
+                    ? Results.File(file.Data, file.MimeType)
+                    : Results.File(file.Data, file.MimeType, file.FileName);
             });
         }
 

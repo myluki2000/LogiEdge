@@ -3,6 +3,7 @@ using LogiEdge.Service.DocumentGenerator.Data;
 using LogiEdge.Service.DocumentGenerator.DocumentGeneration;
 using LogiEdge.Service.DocumentGenerator.Persistence;
 using LogiEdge.Shared;
+using LogiEdge.Shared.Utility;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using System.Reflection;
@@ -131,9 +132,28 @@ namespace LogiEdge.Service.DocumentGenerator.Services
             return DocumentGenerationTemplateToDto(template);
         }
 
-        /// <summary>
-        /// Exports an HTML document template as a zip file (see TemplateZip) and returns the zip data.
-        /// </summary>
+    /// <summary>
+    /// Deletes a document template by its ID.
+    /// </summary>
+    public async Task DeleteTemplate(Guid templateId)
+    {
+        await using DocumentGeneratorDbContext ctx = await _dbContextFactory.CreateDbContextAsync();
+
+        DocumentGenerationTemplate? template = await ctx.DocumentTemplates
+            .AsTracking()
+            .FirstOrDefaultAsync(t => t.Id == templateId);
+        if (template is null)
+        {
+            throw new InvalidOperationException($"Template with ID {templateId} does not exist.");
+        }
+
+        ctx.DocumentTemplates.Remove(template);
+        await ctx.SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// Exports an HTML document template as a zip file (see TemplateZip) and returns the zip data.
+    /// </summary>
         public async Task<byte[]> ExportTemplateAsync(Guid templateId)
         {
             await using DocumentGeneratorDbContext ctx = await _dbContextFactory.CreateDbContextAsync();
@@ -168,7 +188,7 @@ namespace LogiEdge.Service.DocumentGenerator.Services
                 Html = html,
                 HeaderHtml = headerHtml,
                 FooterHtml = footerHtml,
-                InputFormHtml = string.IsNullOrWhiteSpace(inputFormHtml) ? null : inputFormHtml,
+                InputFormHtml = inputFormHtml.NullIfEmpty(),
             };
 
             ctx.DocumentTemplates.Add(template);
