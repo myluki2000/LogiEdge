@@ -1,4 +1,5 @@
 @page "/invoices/{Id:guid}"
+@layout LogiEdge.WebUI.Shared.Layouts.ZeroPaddingLayout
 
 @implements IAsyncDisposable
 @using LogiEdge.Service.Invoicing.Data
@@ -7,6 +8,8 @@
 @using LogiEdge.WebUI.Invoicing.Components
 @using LogiEdge.WebUI.Invoicing.Components.InvoiceEditor
 @using LogiEdge.WebUI.Shared.Components
+@using Microsoft.AspNetCore.Components.Sections
+@using static LogiEdge.WebUI.Shared.Layouts.ZeroPaddingLayout
 
 @inject InvoiceService InvoiceService
 @inject InvoicePreviewService InvoicePreviewService
@@ -14,12 +17,9 @@
 @inject IHxMessageBoxService MessageBox
 @inject IStringLocalizer<InvoicingUi> L
 @inject ICultureStateProvider CultureState
-@inject IJSRuntime JS
 
 @code {
     [Parameter] public Guid Id { get; set; }
-
-    [CascadingParameter] public required MainLayout Layout { get; set; }
 
     private InvoiceDto? _invoice;
     private bool _loaded;
@@ -34,13 +34,8 @@
     private string? _previewError;
     private bool _previewStale;
 
-    private DebouncerComponent _debouncer = null!;
+    private readonly Debouncer _debouncer = new(500);
     private InvoiceEditorComponent _editor = null!;
-
-    // Sticky gray header band; its height is mirrored into --sticky-header-h (see
-    // wwwroot/js/stickyHeaderOffset.js) so the editor lines-card toolbar can stick right below it.
-    private ElementReference _headerElement;
-    private bool _offsetTrackingActive;
 
     /// <summary>Active tab; initialized per status in LoadAsync (drafts: "editor", else "invoice").</summary>
     private string _selectedTab = string.Empty;
@@ -51,50 +46,12 @@
         if (_invoice?.Id == Id)
             return;
         // Navigating to another invoice: persist pending debounced edits of the previous draft first.
-        // Skipped on first render — the @ref members are still null until the first render completed.
-        if (_invoice is not null && _debouncer is not null)
+        if (_invoice is not null)
             await _debouncer.FlushAsync();
         await LoadAsync();
     }
 
-    // Mirrors the band height into --sticky-header-h, retried until observation actually starts:
-    // an unpopulated ElementReference (possible around prerender timing) arrives as null in JS and
-    // observe() reports that with false - StateHasChanged then schedules the next attempt. Once the
-    // header is rendered the reference is always valid, so this settles after a single call in
-    // practice. Purely cosmetic offset tracking - failures never break the page.
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (!_offsetTrackingActive && _invoice is not null && _loadError is null)
-        {
-            try
-            {
-                _offsetTrackingActive = await JS.InvokeAsync<bool>("stickyHeaderOffset.observe", _headerElement);
-                if (!_offsetTrackingActive)
-                {
-                    StateHasChanged();
-                }
-            }
-            catch (JSException)
-            {
-                // Never fail the page over the offset tracking.
-            }
-        }
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        if (_offsetTrackingActive)
-        {
-            try
-            {
-                await JS.InvokeVoidAsync("stickyHeaderOffset.clear", _headerElement);
-            }
-            catch (JSException)
-            {
-                // Best-effort cleanup; a stale --sticky-header-h is overwritten by the next visit.
-            }
-        }
-    }
+    public async ValueTask DisposeAsync() => await _debouncer.DisposeAsync();
 
     private async Task LoadAsync()
     {
@@ -278,10 +235,6 @@
         utc is { } date ? $"{date.ToLocalTime().ToString(InvoiceUiHelpers.ShortDatePattern(CultureState.CurrentUICulture))} {date.ToLocalTime().ToString("HH:mm")}{L["LocalDateSuffix"]}" : "—";
 }
 
-@{
-    Layout?.SetPadding(false);
-}
-
 @if (!_loaded)
 {
     <HxSpinner />
@@ -301,70 +254,73 @@ else if (_invoice is null)
 }
 else
 {
-    <div class="invoice-page">
-        <div class="inv-header" @ref="_headerElement">
-            <div class="inv-meta d-flex align-items-center gap-2 flex-wrap">
-                <button type="button" class="inv-icon-btn" title="@L["BackToInvoicesTooltip"]" aria-label="@L["BackToInvoicesTooltip"]" @onclick="() => NavigationManager.NavigateToRoute<IndexPage>()">
+    <SectionContent SectionId="Sections.Header">
+        <BandedHeader Sticky="true">
+            <Leading>
+                <button type="button" class="banded-icon-btn" title="@L["BackToInvoicesTooltip"]" aria-label="@L["BackToInvoicesTooltip"]" @onclick="() => NavigationManager.NavigateToRoute<IndexPage>()">
                     <span class="material-symbols-rounded">arrow_back</span>
                 </button>
-                <span class="badge inv-state-badge @(InvoiceUiHelpers.StatusBadgeClass(_invoice.Status))">@InvoiceUiHelpers.StatusLabel(L, _invoice.Status)</span>
+                <span class="badge banded-state-badge @(InvoiceUiHelpers.StatusBadgeClass(_invoice.Status))">@InvoiceUiHelpers.StatusLabel(L, _invoice.Status)</span>
                 <span>@(InvoiceUiHelpers.KindLabel(L, _invoice.Kind)) @(_invoice.Number ?? L["DraftSuffix"])</span>
                 @if (_invoice.IssuedAtUtc is not null)
                 {
-                    <span class="inv-meta-sep" aria-hidden="true"></span>
+                    <span class="banded-meta-sep" aria-hidden="true"></span>
                     <span>@L["IssuedDatePrefix"]@IssuedDate(_invoice.IssuedAtUtc)</span>
                 }
-
-                <InputText class="form-control inv-title-input"
+            </Leading>
+            <TitleContent>
+                <InputText class="form-control banded-title-input"
                            placeholder="@L["UntitledInvoicePlaceholder"]"
                            Value="@_invoice.Title"
                            ValueExpression="() => _invoice.Title"
                            @oninput="e => { _invoice.Title = e.Value?.ToString() ?? string.Empty; _debouncer.Debounce(async () => { await SaveTitleAsync(); }); }" />
-
-                <div class="d-flex align-items-center gap-2 flex-wrap inv-actions">
-                    <DebouncerComponent @ref="_debouncer" DelayMilliseconds="500" class="inv-save-status" />
-                    @if (_invoice.Status == InvoiceStatus.Draft)
-                    {
-                        <HxButton Color="ThemeColor.Success" Text="@L["GenerateIssueButton"]" Enabled="@(!_issuing)" OnClick="IssueAsync" />
-                        <HxButton Color="ThemeColor.Danger" Text="@L["DeleteButton"]" OnClick="DeleteAsync" />
-                    }
-                    else if (_invoice.Status == InvoiceStatus.Issued)
-                    {
-                        <HxButton Color="ThemeColor.Danger" Text="@L["CorrectVoidButton"]" Enabled="@(!_creatingCorrection)" OnClick="CreateCorrectionAsync" />
-                    }
-                </div>
-            </div>
-
-            <ul class="nav nav-tabs inv-tabs" role="tablist">
+            </TitleContent>
+            <Actions>
+                <DebouncerStatusComponent Debouncer="_debouncer" class="banded-save-status" />
                 @if (_invoice.Status == InvoiceStatus.Draft)
                 {
-                    <li class="nav-item" role="presentation">
-                        <button type="button" class="nav-link @(_selectedTab == "editor" ? "active" : "")"
-                                role="tab" aria-selected="@(_selectedTab == "editor" ? "true" : "false")" @onclick='() => SelectTab("editor")'>@L["EditTab"]</button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button type="button" class="nav-link @(_selectedTab == "preview" ? "active" : "")"
-                                role="tab" aria-selected="@(_selectedTab == "preview" ? "true" : "false")" @onclick="ShowPreviewAsync">@L["PreviewTab"]</button>
-                    </li>
+                    <HxButton Color="ThemeColor.Success" Text="@L["GenerateIssueButton"]" Enabled="@(!_issuing)" OnClick="IssueAsync" />
+                    <HxButton Color="ThemeColor.Danger" Text="@L["DeleteButton"]" OnClick="DeleteAsync" />
                 }
-                else
+                else if (_invoice.Status == InvoiceStatus.Issued)
                 {
-                    <li class="nav-item" role="presentation">
-                        <button type="button" class="nav-link @(_selectedTab == "invoice" ? "active" : "")"
-                                role="tab" aria-selected="@(_selectedTab == "invoice" ? "true" : "false")" @onclick='() => SelectTab("invoice")'>@L["InvoiceTab"]</button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button type="button" class="nav-link @(_selectedTab == "pdf" ? "active" : "")"
-                                role="tab" aria-selected="@(_selectedTab == "pdf" ? "true" : "false")" @onclick='() => SelectTab("pdf")'>@L["PdfTab"]</button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button type="button" class="nav-link @(_selectedTab == "xml" ? "active" : "")"
-                                role="tab" aria-selected="@(_selectedTab == "xml" ? "true" : "false")" @onclick='() => SelectTab("xml")'>@L["ZugferdXmlTab"]</button>
-                    </li>
+                    <HxButton Color="ThemeColor.Danger" Text="@L["CorrectVoidButton"]" Enabled="@(!_creatingCorrection)" OnClick="CreateCorrectionAsync" />
                 }
-            </ul>
-        </div>
+            </Actions>
+            <Tabs>
+                <ul class="nav nav-tabs" role="tablist">
+                    @if (_invoice.Status == InvoiceStatus.Draft)
+                    {
+                        <li class="nav-item" role="presentation">
+                            <button type="button" class="nav-link @(_selectedTab == "editor" ? "active" : "")"
+                                    role="tab" aria-selected="@(_selectedTab == "editor" ? "true" : "false")" @onclick='() => SelectTab("editor")'>@L["EditTab"]</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button type="button" class="nav-link @(_selectedTab == "preview" ? "active" : "")"
+                                    role="tab" aria-selected="@(_selectedTab == "preview" ? "true" : "false")" @onclick="ShowPreviewAsync">@L["PreviewTab"]</button>
+                        </li>
+                    }
+                    else
+                    {
+                        <li class="nav-item" role="presentation">
+                            <button type="button" class="nav-link @(_selectedTab == "invoice" ? "active" : "")"
+                                    role="tab" aria-selected="@(_selectedTab == "invoice" ? "true" : "false")" @onclick='() => SelectTab("invoice")'>@L["InvoiceTab"]</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button type="button" class="nav-link @(_selectedTab == "pdf" ? "active" : "")"
+                                    role="tab" aria-selected="@(_selectedTab == "pdf" ? "true" : "false")" @onclick='() => SelectTab("pdf")'>@L["PdfTab"]</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button type="button" class="nav-link @(_selectedTab == "xml" ? "active" : "")"
+                                    role="tab" aria-selected="@(_selectedTab == "xml" ? "true" : "false")" @onclick='() => SelectTab("xml")'>@L["ZugferdXmlTab"]</button>
+                        </li>
+                    }
+                </ul>
+            </Tabs>
+        </BandedHeader>
+    </SectionContent>
 
+    <div class="invoice-page">
         <div class="inv-content">
             @if (_loadError is not null)
             {

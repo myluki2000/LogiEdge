@@ -1,4 +1,5 @@
 @page "/invoice-building-blocks"
+@layout LogiEdge.WebUI.Shared.Layouts.ZeroPaddingLayout
 
 @using System.Globalization
 @using LogiEdge.CustomerService.Dto
@@ -8,6 +9,9 @@
 @using LogiEdge.Service.Invoicing.Services
 @using LogiEdge.Shared.Utility
 @using LogiEdge.WebUI.Invoicing.Components
+@using LogiEdge.WebUI.Shared.Components
+@using Microsoft.AspNetCore.Components.Sections
+@using static LogiEdge.WebUI.Shared.Layouts.ZeroPaddingLayout
 
 @inject BuildingBlockService BuildingBlockService
 @inject CustomerManagementService CustomerService
@@ -17,8 +21,6 @@
 
 @code {
     private const string GlobalTabId = "global";
-
-    [CascadingParameter] public required MainLayout Layout { get; set; }
 
     private List<CustomerDto>? _customers;
     private List<BuildingBlockPositionDto>? _positions;
@@ -120,6 +122,29 @@
     }
 
     private void SelectTab(string tabId) => _activeTabId = tabId;
+
+    /// <summary>
+    /// Tab strip for the header band. Null until the data has loaded, so the band renders
+    /// without an (empty) tab strip during the initial load.
+    /// </summary>
+    private RenderFragment? BuildTabsFragment()
+    {
+        if (_positions is null || _adjustments is null)
+            return null;
+
+        return @<ul class="nav nav-tabs" role="tablist">
+            @foreach (TabInfo tab in GetTabs())
+            {
+                <li class="nav-item" role="presentation">
+                    <button type="button"
+                            class="nav-link @(_activeTabId == tab.Id ? "active" : "")"
+                            role="tab"
+                            aria-selected="@(_activeTabId == tab.Id ? "true" : "false")"
+                            @onclick="@(() => SelectTab(tab.Id))">@tab.Title</button>
+                </li>
+            }
+        </ul>;
+    }
 
     private string ScopeBadgeClass(Guid? customerId) => customerId is null ? "text-bg-light" : "text-bg-primary";
 
@@ -423,36 +448,15 @@
     }
 }
 
-@{
-    Layout?.SetPadding(false);
-}
-
 <div class="bb-page">
-    <div class="bb-header">
-        <div class="d-flex align-items-center flex-wrap gap-2 bb-title-row">
-            <h3 class="mb-0">@L["BuildingBlocksPageTitle"]</h3>
-            <div class="bb-actions d-flex align-items-center gap-2 flex-wrap">
+    <SectionContent SectionId="Sections.Header">
+        <BandedHeader Title="@L["BuildingBlocksPageTitle"]" Tabs="@BuildTabsFragment()">
+            <Actions>
                 <HxButton Color="ThemeColor.Primary" Text="@L["NewPositionButton"]" Size="ButtonSize.Small" OnClick="@(() => OpenPositionModalForCreate(null))" />
                 <HxButton Color="ThemeColor.Primary" Text="@L["NewAdjustmentButton"]" Size="ButtonSize.Small" OnClick="@(() => OpenAdjustmentModalForCreate(null))" />
-            </div>
-        </div>
-
-        @if (_positions is not null && _adjustments is not null)
-        {
-            <ul class="nav nav-tabs bb-tabs" role="tablist">
-                @foreach (TabInfo tab in GetTabs())
-                {
-                    <li class="nav-item" role="presentation">
-                        <button type="button"
-                                class="nav-link @(_activeTabId == tab.Id ? "active" : "")"
-                                role="tab"
-                                aria-selected="@(_activeTabId == tab.Id ? "true" : "false")"
-                                @onclick="@(() => SelectTab(tab.Id))">@tab.Title</button>
-                    </li>
-                }
-            </ul>
-        }
-    </div>
+            </Actions>
+        </BandedHeader>
+    </SectionContent>
 
     <div class="bb-content">
         @if (_feedbackError is not null)

@@ -20,7 +20,7 @@
     [Parameter]
     public required Guid TransactionId { get; set; }
     [Parameter]
-    public required DebouncerComponent Debouncer { get; set; }
+    public required Debouncer Debouncer { get; set; }
 
     private InboundTransactionPartDto _inboundPart = null!;
     private Guid? SelectedCustomerToAdd { get; set; }

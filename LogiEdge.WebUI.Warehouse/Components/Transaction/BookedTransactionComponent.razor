@@ -10,6 +10,10 @@
 @using LogiEdge.WebUI.Warehouse.Components.Transaction.Inbound
 @using LogiEdge.WebUI.Warehouse.Components.Transaction.Outbound
 @using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Sections
+
+@implements IAsyncDisposable
+@using static LogiEdge.WebUI.Shared.Layouts.ZeroPaddingLayout
 
 @inject TransactionManagementService TransactionService
 @inject IUserDirectory UserDirectory
@@ -23,7 +27,7 @@
     private string? _creatorName;
 
     private TransactionFileAttachmentManagerComponent _attachmentManager = null!;
-    private DebouncerComponent _debouncer = null!;
+    private readonly Debouncer _debouncer = new(1000);
     private HxModal _editHistoryModal = null!;
 
     private List<TransactionEditLogEntryDto>? _editHistory;
@@ -47,6 +51,8 @@
     {
         await TransactionService.SetTransactionTitle(_transaction.Id, _transaction.Title);
     }
+
+    public async ValueTask DisposeAsync() => await _debouncer.DisposeAsync();
 
     private void SelectTab(string tab)
     {
@@ -110,12 +116,13 @@
     <p>Unexpected transaction state: @_transaction.State</p>
 }
 
-<div class="tx-header">
-        <div class="tx-meta d-flex align-items-center gap-2 flex-wrap">
-            <button type="button" class="tx-icon-btn tx-back-btn" title="Back to transactions" aria-label="Back to transactions" @onclick="GoToTransactionsIndex">
+<SectionContent SectionId="Sections.Header">
+    <BandedHeader>
+        <Leading>
+            <button type="button" class="banded-icon-btn tx-back-btn" title="Back to transactions" aria-label="Back to transactions" @onclick="GoToTransactionsIndex">
                 <span class="material-symbols-rounded">arrow_back</span>
             </button>
-            <span class="badge tx-state-badge booked">Booked</span>
+            <span class="badge banded-state-badge booked">Booked</span>
             @if (_transaction.HasEditHistory)
             {
                 <span class="badge rounded-pill text-bg-warning edit-history-badge"
@@ -123,54 +130,56 @@
                       @onclick="ShowEditHistoryModalAsync">edited<HxIcon Icon="BootstrapIcon.Question" CssClass="ms-1"/></span>
             }
             <span>Created @_transaction.CreatedDate.ToLocalTime().ToString("G") by @(_creatorName ?? "unknown")</span>
-            <span class="tx-meta-sep" aria-hidden="true"></span>
+            <span class="banded-meta-sep" aria-hidden="true"></span>
             <span>Event @_transaction.EventDate.ToLocalTime().ToString("G")</span>
-            <span class="tx-meta-sep" aria-hidden="true"></span>
+            <span class="banded-meta-sep" aria-hidden="true"></span>
             <span>Booked @(_transaction.BookedDate?.ToLocalTime().ToString("G") ?? "—")</span>
-
+        </Leading>
+        <TitleContent>
+            <InputText class="form-control banded-title-input"
+                       placeholder="Untitled transaction"
+                       @bind-Value="_transaction.Title"
+                       @oninput="e => _debouncer.Debounce(async Task () => { _transaction.Title = e.Value?.ToString() ?? string.Empty; await SaveTitleToDatabaseAsync(); })" />
+        </TitleContent>
+        <Actions>
             <div class="d-flex align-items-center gap-2 flex-wrap tx-actions">
-                <DebouncerComponent @ref="_debouncer" DelayMilliseconds="1000" class="tx-save-status" />
+                <DebouncerStatusComponent Debouncer="_debouncer" class="banded-save-status" />
                 <DocumentGeneratorComponent InputDataFunc="async () => await TransactionService.GetTransactionFullInfo(TransactionId)"
                                             PreFilledUserInputFunc="GetPreFilledUserInputAsync"
                                             OnFileAttachmentSaveRequested="DocumentGeneratorComponentOnSaveRequested" />
             </div>
-        </div>
-
-        <div class="tx-title-row">
-            <InputText class="form-control tx-title-input"
-                       placeholder="Untitled transaction"
-                       @bind-Value="_transaction.Title"
-                       @oninput="e => _debouncer.Debounce(async Task () => { _transaction.Title = e.Value?.ToString() ?? string.Empty; await SaveTitleToDatabaseAsync(); })" />
-        </div>
-
-        <ul class="nav nav-tabs tx-tabs" role="tablist">
-            <li class="nav-item" role="presentation">
-                <button type="button" class="nav-link @(_selectedTab == "overview" ? "active" : "")"
-                        role="tab" aria-selected="@(_selectedTab == "overview" ? "true" : "false")" @onclick='() => SelectTab("overview")'>Overview</button>
-            </li>
-            @if (_transaction.HasInboundPart)
-            {
+        </Actions>
+        <Tabs>
+            <ul class="nav nav-tabs" role="tablist">
                 <li class="nav-item" role="presentation">
-                    <button type="button" class="nav-link @(_selectedTab == "inbound" ? "active" : "")"
-                            role="tab" aria-selected="@(_selectedTab == "inbound" ? "true" : "false")" @onclick='() => SelectTab("inbound")'>Inbound</button>
+                    <button type="button" class="nav-link @(_selectedTab == "overview" ? "active" : "")"
+                            role="tab" aria-selected="@(_selectedTab == "overview" ? "true" : "false")" @onclick='() => SelectTab("overview")'>Overview</button>
                 </li>
-            }
-            @if (_transaction.HasOutboundPart)
-            {
-                <li class="nav-item" role="presentation">
-                    <button type="button" class="nav-link @(_selectedTab == "outbound" ? "active" : "")"
-                            role="tab" aria-selected="@(_selectedTab == "outbound" ? "true" : "false")" @onclick='() => SelectTab("outbound")'>Outbound</button>
-                </li>
-            }
-            @if (_transaction.HasRelocationPart)
-            {
-                <li class="nav-item" role="presentation">
-                    <button type="button" class="nav-link @(_selectedTab == "relocation" ? "active" : "")"
-                            role="tab" aria-selected="@(_selectedTab == "relocation" ? "true" : "false")" @onclick='() => SelectTab("relocation")'>Relocation</button>
-                </li>
-            }
-        </ul>
-    </div>
+                @if (_transaction.HasInboundPart)
+                {
+                    <li class="nav-item" role="presentation">
+                        <button type="button" class="nav-link @(_selectedTab == "inbound" ? "active" : "")"
+                                role="tab" aria-selected="@(_selectedTab == "inbound" ? "true" : "false")" @onclick='() => SelectTab("inbound")'>Inbound</button>
+                    </li>
+                }
+                @if (_transaction.HasOutboundPart)
+                {
+                    <li class="nav-item" role="presentation">
+                        <button type="button" class="nav-link @(_selectedTab == "outbound" ? "active" : "")"
+                                role="tab" aria-selected="@(_selectedTab == "outbound" ? "true" : "false")" @onclick='() => SelectTab("outbound")'>Outbound</button>
+                    </li>
+                }
+                @if (_transaction.HasRelocationPart)
+                {
+                    <li class="nav-item" role="presentation">
+                        <button type="button" class="nav-link @(_selectedTab == "relocation" ? "active" : "")"
+                                role="tab" aria-selected="@(_selectedTab == "relocation" ? "true" : "false")" @onclick='() => SelectTab("relocation")'>Relocation</button>
+                    </li>
+                }
+            </ul>
+        </Tabs>
+    </BandedHeader>
+</SectionContent>
 
     <div class="tx-content">
         @if (_selectedTab == "overview")

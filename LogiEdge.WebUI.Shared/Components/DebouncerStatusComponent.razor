@@ -1,0 +1,44 @@
+@implements IDisposable
+
+@code {
+    /// <summary>The debouncer whose state is displayed ("Saving changes..." / "All changes saved.").
+    /// Pure view component: the debounce logic lives in <see cref="Debouncer"/>, owned by the caller.</summary>
+    [Parameter]
+    public required Debouncer Debouncer { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public Dictionary<string, object>? InputAttributes { get; set; }
+
+    private bool _subscribed;
+
+    protected override void OnInitialized()
+    {
+        Debouncer.StateChanged += OnDebouncerStateChanged;
+        _subscribed = true;
+    }
+
+    private void OnDebouncerStateChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        if (_subscribed)
+        {
+            Debouncer.StateChanged -= OnDebouncerStateChanged;
+            _subscribed = false;
+        }
+    }
+}
+
+<span @attributes="InputAttributes">
+    @if (Debouncer.HasEnqueuedActions)
+    {
+        <span>Saving changes...</span>
+        <div class="spinner-grow spinner-grow-sm align-middle ms-1" role="status" aria-hidden="true">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+    }
+    else
+    {
+        <span>All changes saved.</span>
+    }
+</span>

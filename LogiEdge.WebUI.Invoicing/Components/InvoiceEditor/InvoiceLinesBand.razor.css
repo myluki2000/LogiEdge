@@ -1,15 +1,10 @@
     /* Compact line rows (invoice editor). Desktop-first; narrow windows scroll horizontally. */
     .invoice-lines-card > .card-body { padding: 0.5rem; overflow-x: auto; }
 
-    /* Sticky "add position" toolbar: the lines-card header (with the Add Line / Add From Blocks
-       buttons) pins to the top of the viewport while the user scrolls through a long list of
-       lines, so adding more positions never requires scrolling back up. It sticks directly below
-       the gray .inv-header band of InvoicePage — --sticky-header-h mirrors that band's height
-       (including wrapping on narrow viewports) via wwwroot/js/stickyHeaderOffset.js; the rem
-       fallback (>= the band's typical height) only applies if the JS measurement is unavailable
-       and errs toward a small gap instead of tucking the toolbar under the band. z-index 9 keeps
-       the toolbar under the band (z-index 10) and above the line rows. Being sticky inside the
-       card, it releases naturally once the lines section scrolls past. */
+    /* Sticky "add position" toolbar directly below the sticky BandedHeader band of InvoicePage 
+       --sticky-header-h mirrors that band's height (including wrapping on narrow viewports) 
+       via wwwroot/js/stickyHeaderOffset.js; the rem fallback (>= the band's typical height) only 
+       applies if the JS measurement is unavailable and errs toward a small gap. */
     .invoice-lines-card > .card-header {
         position: sticky;
         top: var(--sticky-header-h, 6rem);

@@ -1,4 +1,5 @@
 ﻿@page "/warehouse/items"
+@layout LogiEdge.WebUI.Shared.Layouts.ZeroPaddingLayout
 @using LogiEdge.Shared.Utility
 @using LogiEdge.WarehouseService.Dto
 @using LogiEdge.WarehouseService.Services.ItemsTable
@@ -15,9 +16,6 @@
 @inject ItemsTableViewService ItemsTableViewService
 
 @code {
-    [CascadingParameter]
-    public required MainLayout Layout { get; set; }
-
     private ItemsTableSortParameters SortParameters { get; set; } = ItemsTableSortParameters.FromQueryParameters([]);
 
     private ItemsTableFilterParameters FilterParameters { get; set; } = ItemsTableFilterParameters.FromQueryParameters([]);
@@ -318,10 +316,6 @@
             _actionError = ex.Message;
         }
     }
-}
-
-@{
-    Layout?.SetPadding(false);
 }
 
 <div class="items-page-header d-flex align-items-center flex-wrap gap-3">
