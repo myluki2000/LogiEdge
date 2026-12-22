@@ -1,3 +1,16 @@
 .tx-edit-warning {
     margin-top: 0.4rem;
 }
+
+/* Booked state badge colors (the generic sizing lives in BandedHeader.razor.css) */
+.banded-state-badge.booked {
+    color: #198754;
+    background-color: #eaf5ef;
+    border-color: #c8e2d3;
+}
+
+/* Compact the "Generate Document" button rendered by DocumentGeneratorComponent */
+.tx-actions ::deep .btn-secondary {
+    font-size: 0.8rem;
+    padding: 0.25rem 0.6rem;
+}

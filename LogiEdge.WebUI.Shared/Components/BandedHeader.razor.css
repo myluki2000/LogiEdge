@@ -1,0 +1,123 @@
+﻿/* Gray page-header band, rendered by pages into the layout's Header section
+   (inside the layout's <header> element, which provides no styling of its own).
+   Visual design mirrors the .tx-header band of the transaction detail page. */
+
+.banded-header {
+    background-color: #f7f7f7;
+    border-bottom: 1px solid #d6d5d5;
+    padding: 0.75rem 1.25rem;
+}
+
+/* The tab strip sits on the band's bottom border, so the band drops its bottom
+   padding and the tabs overlap the border by 1px (margin-bottom: -1px). */
+.banded-header:has(.banded-tabs) {
+    padding-bottom: 0;
+}
+
+.banded-header-sticky {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+/* ---------- meta / title / actions row ---------- */
+
+.banded-meta {
+    font-size: 0.78rem;
+    color: var(--bs-secondary-color);
+}
+
+.banded-title {
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: var(--bs-body-color);
+}
+
+.banded-actions {
+    margin-left: auto;
+}
+
+/* ---------- tab strip (Bootstrap nav-tabs, sitting on the band's bottom border) ---------- */
+
+.banded-tabs {
+    margin-top: 0.6rem;
+    margin-bottom: -1px;
+}
+
+.banded-tabs ::deep .nav-link {
+    font-size: 0.875rem;
+    padding: 0.4rem 0.9rem;
+}
+
+/* ---------- shared styles for fragment content passed in by pages ----------
+   (Leading / TitleContent / ChildContent / Actions fragments keep the scope of the
+   component that declared them, so these generic band styles live here and reach the
+   fragment content via ::deep.) */
+
+/* State badge sizing - the colors come from the classes the page puts on the badge
+   (e.g. .draft/.booked or the Bootstrap text-bg-* classes). */
+.banded-meta ::deep .banded-state-badge {
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    border: 1px solid transparent;
+}
+
+/* Dot separator between meta entries */
+.banded-meta ::deep .banded-meta-sep {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background-color: var(--bs-border-color);
+}
+
+/* Inline editable title (an InputText rendered through the TitleContent fragment) */
+.banded-meta ::deep .banded-title-input {
+    border: 1px solid var(--bs-border-color);
+    background-color: #fff;
+    box-shadow: none;
+    font-size: 1.3rem;
+    font-weight: 600;
+    padding: 0.2rem 0.5rem;
+    border-radius: 6px;
+    flex: 1 1 16rem;
+    min-width: 10rem;
+}
+
+.banded-meta ::deep .banded-title-input:focus {
+    border-color: #1b6ec2;
+    background-color: #fff;
+    box-shadow: 0 0 0 3px rgba(27, 110, 194, 0.15);
+}
+
+/* Save-status indicator (e.g. a DebouncerStatusComponent carrying this class) */
+.banded-meta ::deep .banded-save-status {
+    font-size: 0.75rem;
+    color: var(--bs-secondary-color);
+    white-space: nowrap;
+}
+
+/* Ghost icon buttons (back/delete/...) */
+.banded-meta ::deep .banded-icon-btn {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: transparent;
+    border: none;
+    border-radius: 6px;
+    color: var(--bs-secondary-color);
+    cursor: pointer;
+}
+
+.banded-meta ::deep .banded-icon-btn:hover {
+    background-color: rgba(0, 0, 0, 0.07);
+}
+
+.banded-meta ::deep .banded-icon-btn .material-symbols-rounded {
+    font-size: 18px;
+    line-height: 1;
+}

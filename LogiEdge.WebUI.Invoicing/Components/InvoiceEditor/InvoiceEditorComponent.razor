@@ -273,7 +273,7 @@
     [Parameter] public EventCallback<InvoiceIssueResult> OnIssued { get; set; }
 
     /// <summary>Shared debouncer owned by the page: auto-saves are enqueued here; explicit saves, block inserts and issue flush it first.</summary>
-    [Parameter] public required DebouncerComponent Debouncer { get; set; }
+    [Parameter] public required Debouncer Debouncer { get; set; }
 
     private InvoiceDto? _initializedFrom;
     private HashSet<Guid> _savedLineKeys = [];

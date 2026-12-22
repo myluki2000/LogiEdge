@@ -1,0 +1,35 @@
+﻿@using LogiEdge.WebUI.Shared.Shared
+@using Microsoft.AspNetCore.Components.Sections
+
+@inherits LayoutComponentBase
+
+<PageTitle>LogiEdge</PageTitle>
+
+<HxMessageBoxHost />
+
+<CascadingValue Name="Sections" Value="Sections" IsFixed="true">
+    <CascadingValue Name="Layout" Value="this" IsFixed="true">
+        <div class="page">
+            <div class="sidebar">
+                <NavMenu />
+            </div>
+
+            <main>
+                <SectionOutlet SectionId="Sections.Header"></SectionOutlet>
+
+                <article class="content">
+                    @Body
+                </article>
+            </main>
+        </div>
+    </CascadingValue>
+</CascadingValue>
+
+@code {
+    public class LayoutSections
+    {
+        public readonly object Header = new();
+    }
+
+    public static readonly LayoutSections Sections = new();
+}

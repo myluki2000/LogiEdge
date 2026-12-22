@@ -26,3 +26,16 @@
 .tx-part-actions {
     margin-top: 0.4rem;
 }
+
+/* Draft state badge colors (the generic sizing lives in BandedHeader.razor.css) */
+.banded-state-badge.draft {
+    color: #1b6ec2;
+    background-color: #eaf2fa;
+    border-color: #c9def3;
+}
+
+/* Compact the "Generate Document" button rendered by DocumentGeneratorComponent */
+.tx-actions ::deep .btn-secondary {
+    font-size: 0.8rem;
+    padding: 0.25rem 0.6rem;
+}

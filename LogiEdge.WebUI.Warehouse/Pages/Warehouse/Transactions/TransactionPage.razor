@@ -1,4 +1,5 @@
 ﻿@page "/warehouse/transactions/{TransactionId:guid}"
+@layout LogiEdge.WebUI.Shared.Layouts.ZeroPaddingLayout
 @using LogiEdge.WarehouseService.Data.Transactions
 @using LogiEdge.WarehouseService.Dto
 @using LogiEdge.WarehouseService.Services.WarehouseManagement
@@ -20,9 +21,6 @@
     [Parameter]
     public Guid TransactionId { get; set; }
 
-    [CascadingParameter]
-    public required MainLayout Layout { get; set; }
-
     private InventoryTransactionBaseInfoDto? _transaction { get; set; }
     private bool _initialLoadComplete = false;
 
@@ -43,7 +41,6 @@
 }
 
 @{
-    Layout?.SetPadding(false);
 
     if (!_initialLoadComplete)
     {
