@@ -761,7 +761,7 @@
     // --- Issue --------------------------------------------------------------------
 
     /// <summary>Starts the issue flow (page header button): first the performance date suggestion when the
-    /// document date is unset but lines carry dates, then the full-screen generate &amp; issue confirmation
+    /// document date is unset but lines carry dates, then the full-screen issue confirmation
     /// modal with the embedded draft PDF preview.</summary>
     public async Task IssueAsync()
     {
@@ -779,7 +779,7 @@
     }
 
     /// <summary>Applies the suggested performance date, persists it, and continues into the issue
-    /// confirmation modal. Cancel just closes the suggestion — the user can fill the date manually.</summary>
+    /// confirmation modal. Cancel closes the suggestion.</summary>
     private async Task AcceptPerformanceDateSuggestionAsync()
     {
         if (_suggestedPerformanceDate is not { } suggested)
@@ -796,7 +796,7 @@
     }
 
     /// <summary>Opens the full-screen generate &amp; issue confirmation modal and renders the draft PDF preview
-    /// inside it — the user must inspect the PDF before the invoice becomes immutable.</summary>
+    /// inside it.</summary>
     private async Task ShowIssueConfirmationAsync()
     {
         // Pre-issue buyer check (known customers only): if the customer data changed since the draft
