@@ -20,6 +20,9 @@ namespace LogiEdge.CustomerService.Data
         /// <summary>VAT identification number (e.g. DE123456789)</summary>
         [MaxLength(32)] public string? VatId { get; set; }
 
+        /// <summary>Optional per-customer payment target in days; overrides the global invoice setting; 0..999.</summary>
+        public int? PaymentTermsDays { get; set; }
+
         public Address? BillingAddress { get; set; }
         public List<Address> DeliveryAddresses { get; set; } = [];
 

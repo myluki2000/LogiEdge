@@ -20,6 +20,8 @@ public class InvoiceSettingsDto
     public long CreditSequence { get; set; }
 
     public string? DefaultPaymentTermsText { get; set; }
+    /// <summary>General payment target in days (0..999 when set; null = no due date).</summary>
+    public int? PaymentTermsDays { get; set; }
     public string? DefaultPaymentMeansCode { get; set; } = "58";
     public Guid? DefaultTemplateId { get; set; }
 }

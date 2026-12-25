@@ -3,6 +3,7 @@
 @using LogiEdge.Service.Invoicing.Calculation
 @using LogiEdge.Service.Invoicing.Data
 @using LogiEdge.Service.Invoicing.Dto
+@using LogiEdge.Service.Invoicing.Services
 
 @inject IStringLocalizer<InvoicingUi> L
 @inject ICultureStateProvider CultureState
@@ -68,7 +69,11 @@
             }
             @if (!string.IsNullOrWhiteSpace(Invoice.PaymentTermsText))
             {
-                <div><span class="text-muted">@L["PaymentTermsDisplayLabel"]</span> @Invoice.PaymentTermsText</div>
+                <div><span class="text-muted">@L["PaymentTermsDisplayLabel"]</span> @PaymentTerms.ResolveDaysPlaceholder(Invoice.PaymentTermsText, Invoice.PaymentTermsDays)</div>
+            }
+            @if (Invoice.DueDate is not null)
+            {
+                <div><span class="text-muted">@L["DueDateDisplayLabel"]</span> @Invoice.DueDate.Value.ToString(InvoiceUiHelpers.ShortDatePattern(CultureState.CurrentUICulture))</div>
             }
             @if (!string.IsNullOrWhiteSpace(Invoice.PaymentMeansCode))
             {
@@ -85,7 +90,7 @@
             @if (string.IsNullOrWhiteSpace(Invoice.OrderReference) && string.IsNullOrWhiteSpace(Invoice.OriginalInvoiceNumber)
                 && Invoice.PerformanceDate is null
                 && Invoice.PrecedingInvoiceIssueDate is null && string.IsNullOrWhiteSpace(Invoice.CorrectionReason)
-                && string.IsNullOrWhiteSpace(Invoice.PaymentTermsText) && string.IsNullOrWhiteSpace(Invoice.PaymentMeansCode)
+                && string.IsNullOrWhiteSpace(Invoice.PaymentTermsText) && Invoice.DueDate is null && string.IsNullOrWhiteSpace(Invoice.PaymentMeansCode)
                 && Invoice.PrepaidAmount == 0m && string.IsNullOrWhiteSpace(Invoice.Notes))
             {
                 <div class="text-muted">—</div>

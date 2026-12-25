@@ -95,6 +95,20 @@ public class Invoice
     /// <summary>Payment terms free text (BT-20), e.g. "Zahlbar innerhalb 30 Tagen netto".</summary>
     public string? PaymentTermsText { get; set; }
 
+    /// <summary>
+    /// Payment target ("Zahlungsziel") in days (0..999 when set); snapshotted from the customer
+    /// override or the general setting at creation and editable per invoice while a draft.
+    /// Drives <see cref="DueDate"/> at issuing.
+    /// </summary>
+    public int? PaymentTermsDays { get; set; }
+
+    /// <summary>
+    /// Computed payment due date (BT-9): local issue date + <see cref="PaymentTermsDays"/>.
+    /// Set at issuing for regular invoices only (credit notes and corrections never carry one);
+    /// null while a draft or when no payment target is set.
+    /// </summary>
+    public DateOnly? DueDate { get; set; }
+
     /// <summary>UN/ECE Recommendation No. 20, code list for payment means (list 53); e.g. "58" = credit transfer.</summary>
     [MaxLength(3)] public string? PaymentMeansCode { get; set; }
 

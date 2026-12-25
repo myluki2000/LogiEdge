@@ -65,7 +65,7 @@ namespace LogiEdge.Test.CustomerService
         {
             CustomerDto customer = await _service.CreateCustomer("Old Canonical Name", "Old Short Name", "UPD");
 
-            CustomerDto? updated = await _service.UpdateCustomerAsync(customer.Id, "New Canonical Name", "New Short Name", vatId: null);
+            CustomerDto? updated = await _service.UpdateCustomerAsync(customer.Id, "New Canonical Name", "New Short Name", vatId: null, paymentTermsDays: null);
 
             Assert.NotNull(updated);
             Assert.Equal("New Canonical Name", updated!.CanonicalName);
@@ -85,15 +85,63 @@ namespace LogiEdge.Test.CustomerService
 
             Assert.Equal("DE123456789", customer.VatId);
 
-            CustomerDto? updated = await _service.UpdateCustomerAsync(customer.Id, "Vat Co. 2", "VAT 2", vatId: "DE987654321");
+            CustomerDto? updated = await _service.UpdateCustomerAsync(customer.Id, "Vat Co. 2", "VAT 2", vatId: "DE987654321", paymentTermsDays: null);
             Assert.Equal("DE987654321", updated!.VatId);
 
-            CustomerDto? cleared = await _service.UpdateCustomerAsync(customer.Id, "Vat Co. 3", "VAT 3", vatId: null);
+            CustomerDto? cleared = await _service.UpdateCustomerAsync(customer.Id, "Vat Co. 3", "VAT 3", vatId: null, paymentTermsDays: null);
             Assert.Null(cleared!.VatId);
 
             // persisted to the database, not just returned
             CustomerDto? reloaded = await _service.GetCustomerByIdAsync(customer.Id);
             Assert.Null(reloaded!.VatId);
+        }
+
+        [Fact]
+        public async Task PaymentTermsDays_RoundTripsThroughCreateAndUpdate()
+        {
+            CustomerDto customer = await _service.CreateCustomer("Terms Co.", "Terms", "TERMS", paymentTermsDays: 14);
+
+            Assert.Equal(14, customer.PaymentTermsDays);
+
+            CustomerDto? updated = await _service.UpdateCustomerAsync(customer.Id, "Terms Co. 2", "Terms 2", vatId: null, paymentTermsDays: 30);
+            Assert.Equal(30, updated!.PaymentTermsDays);
+
+            // persisted to the database, not just returned
+            CustomerDto? reloaded = await _service.GetCustomerByIdAsync(customer.Id);
+            Assert.Equal(30, reloaded!.PaymentTermsDays);
+
+            CustomerDto? cleared = await _service.UpdateCustomerAsync(customer.Id, "Terms Co. 3", "Terms 3", vatId: null, paymentTermsDays: null);
+            Assert.Null(cleared!.PaymentTermsDays);
+
+            CustomerDto? reloadedAfterClear = await _service.GetCustomerByIdAsync(customer.Id);
+            Assert.Null(reloadedAfterClear!.PaymentTermsDays);
+        }
+
+        [Fact]
+        public async Task PaymentTermsDays_BoundaryValues_AreAccepted()
+        {
+            CustomerDto zero = await _service.CreateCustomer("Terms Zero Co.", "Terms Zero", "TRMZ", paymentTermsDays: 0);
+            Assert.Equal(0, zero.PaymentTermsDays);
+
+            CustomerDto max = await _service.CreateCustomer("Terms Max Co.", "Terms Max", "TRMX", paymentTermsDays: 999);
+            Assert.Equal(999, max.PaymentTermsDays);
+        }
+
+        [Theory]
+        [InlineData(-1)]
+        [InlineData(1000)]
+        public async Task PaymentTermsDays_OutOfRange_IsRejected(int invalidDays)
+        {
+            await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
+                () => _service.CreateCustomer("Terms Invalid Co.", "Terms Invalid", $"TRMI{Math.Abs(invalidDays)}", paymentTermsDays: invalidDays));
+
+            CustomerDto customer = await _service.CreateCustomer("Terms Valid Co.", "Terms Valid", $"TRMV{Math.Abs(invalidDays)}");
+            await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
+                () => _service.UpdateCustomerAsync(customer.Id, "Terms Valid 2", "Terms Valid 2", vatId: null, paymentTermsDays: invalidDays));
+
+            // the rejected update must not have touched the stored customer
+            CustomerDto? unchanged = await _service.GetCustomerByIdAsync(customer.Id);
+            Assert.Null(unchanged!.PaymentTermsDays);
         }
 
         [Fact]

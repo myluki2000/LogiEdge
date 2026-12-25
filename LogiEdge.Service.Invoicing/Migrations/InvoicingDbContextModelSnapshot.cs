@@ -201,6 +201,9 @@ namespace LogiEdge.Service.Invoicing.Migrations
                     b.Property<Guid?>("CustomerId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateOnly?>("DueDate")
+                        .HasColumnType("date");
+
                     b.Property<decimal?>("DuePayableAmount")
                         .HasColumnType("numeric");
 
@@ -232,6 +235,9 @@ namespace LogiEdge.Service.Invoicing.Migrations
                     b.Property<string>("PaymentMeansCode")
                         .HasMaxLength(3)
                         .HasColumnType("character varying(3)");
+
+                    b.Property<int?>("PaymentTermsDays")
+                        .HasColumnType("integer");
 
                     b.Property<string>("PaymentTermsText")
                         .HasColumnType("text");
@@ -475,6 +481,9 @@ namespace LogiEdge.Service.Invoicing.Migrations
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
+
+                    b.Property<int?>("PaymentTermsDays")
+                        .HasColumnType("integer");
 
                     b.Property<string>("SellerBic")
                         .HasMaxLength(11)

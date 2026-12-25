@@ -70,6 +70,10 @@ public class InvoiceSettings
     // --- Defaults ------------------------------------------------------------
 
     public string? DefaultPaymentTermsText { get; set; }
+    /// <summary>
+    /// General payment target ("Zahlungsziel") in days, e.g. 14 (0..999 when set; null = no due date).
+    /// </summary>
+    public int? PaymentTermsDays { get; set; }
     /// <summary>UN/ECE Recommendation No. 20, code list for payment means (list 53), default "58" = credit transfer.</summary>
     [MaxLength(3)] public string? DefaultPaymentMeansCode { get; set; } = "58";
     /// <summary>

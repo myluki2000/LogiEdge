@@ -45,6 +45,10 @@ public class InvoiceDto
 
     public string? Notes { get; set; }
     public string? PaymentTermsText { get; set; }
+    /// <summary>Payment target in days (0..999 when set); drives the computed due date at issuing.</summary>
+    public int? PaymentTermsDays { get; set; }
+    /// <summary>Computed payment due date (BT-9); set at issuing for regular invoices when PaymentTermsDays is set.</summary>
+    public DateOnly? DueDate { get; set; }
     public string? PaymentMeansCode { get; set; }
     public decimal PrepaidAmount { get; set; }
 

@@ -4,6 +4,7 @@ using System.Xml;
 using System.Xml.Linq;
 using LogiEdge.Service.Invoicing.Calculation;
 using LogiEdge.Service.Invoicing.Data;
+using LogiEdge.Service.Invoicing.Services;
 
 namespace LogiEdge.Service.Invoicing.Zugferd;
 
@@ -73,7 +74,7 @@ public static class ZugferdXmlWriter
             new XElement(RamNs + "ID", invoice.Number!),
             new XElement(RamNs + "Name", Name),
             new XElement(RamNs + "TypeCode", TypeCode),
-            DateElement(invoice.IssuedAtUtc!.Value));
+            DateElement(InvoiceDates.LocalIssueDate(invoice)));
 
         // Correction reason as a dedicated IncludedNote (BT-22 usage note, SubjectCode AAI),
         // emitted before the plain notes note. The profile XSD's NoteType sequence is
@@ -90,12 +91,20 @@ public static class ZugferdXmlWriter
         return document;
     }
 
-    private static XElement DateElement(DateTime utcDate) =>
-        new(RamNs + "IssueDateTime", DateTimeStringElement(utcDate));
+    private static XElement DateElement(DateOnly date) =>
+        new(RamNs + "IssueDateTime", DateTimeStringElement(date));
 
     private static XElement DateTimeStringElement(DateTime utcDate)
     {
         var dateTime = new XElement(UdtNs + "DateTimeString", utcDate.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
+        dateTime.Add(new XAttribute("format", "102"));
+
+        return dateTime;
+    }
+
+    private static XElement DateTimeStringElement(DateOnly date)
+    {
+        var dateTime = new XElement(UdtNs + "DateTimeString", date.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
         dateTime.Add(new XAttribute("format", "102"));
 
         return dateTime;
@@ -273,9 +282,20 @@ public static class ZugferdXmlWriter
         foreach (XElement documentAdjustment in BuildDocumentAdjustments(invoice, calculation))
             settlement.Add(documentAdjustment);
 
-        if (!string.IsNullOrWhiteSpace(invoice.PaymentTermsText))
-            settlement.Add(new XElement(RamNs + "SpecifiedTradePaymentTerms",
-                new XElement(RamNs + "Description", invoice.PaymentTermsText)));
+        // BG-21 payment terms: BT-20 description (with {days} resolved against PaymentTermsDays)
+        // and/or BT-9 absolute due date. The block is omitted entirely when neither is set (no
+        // empty elements — PEPPOL-EN16931-R008); within it the XSD fixes the order Description
+        // first, DueDateDateTime second.
+        string? paymentTermsDescription = PaymentTerms.ResolveDaysPlaceholder(invoice.PaymentTermsText, invoice.PaymentTermsDays);
+        if (!string.IsNullOrWhiteSpace(paymentTermsDescription) || invoice.DueDate is not null)
+        {
+            var paymentTerms = new XElement(RamNs + "SpecifiedTradePaymentTerms");
+            if (!string.IsNullOrWhiteSpace(paymentTermsDescription))
+                paymentTerms.Add(new XElement(RamNs + "Description", paymentTermsDescription));
+            if (invoice.DueDate is { } dueDate)
+                paymentTerms.Add(new XElement(RamNs + "DueDateDateTime", DateTimeStringElement(dueDate)));
+            settlement.Add(paymentTerms);
+        }
 
         settlement.Add(BuildHeaderSummation(invoice, calculation));
 

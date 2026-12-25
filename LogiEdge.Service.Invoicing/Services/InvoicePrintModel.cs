@@ -38,6 +38,9 @@ public class InvoicePrintModel : IDocumentGeneratorInput
 
     public string? Notes { get; set; }
     public string? PaymentTermsText { get; set; }
+    /// <summary>Computed payment due date (BT-9): local issue date + <c>PaymentTermsDays</c>; set at
+    /// issuing. Null when no payment target is set, the templates then omit the "Fällig am:" line.</summary>
+    public DateOnly? DueDate { get; set; }
     public string? PaymentMeansCode { get; set; }
     public string? Iban { get; set; }
     public string? Bic { get; set; }

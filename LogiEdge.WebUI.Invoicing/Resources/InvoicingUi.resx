@@ -96,6 +96,7 @@
   <data name="DocLevelAdjustmentsCardHeader" xml:space="preserve"><value>Document-level adjustments</value><comment>shared: editor card header + readonly card header</comment></data>
   <data name="DocumentKindCardHeader" xml:space="preserve"><value>Document kind</value><comment>CreatePage kind picker card header</comment></data>
   <data name="DocumentTemplateCardHeader" xml:space="preserve"><value>Document template</value><comment>SettingsPage card header</comment></data>
+  <data name="DueDateDisplayLabel" xml:space="preserve"><value>Due date:</value><comment>readonly terms display label (computed payment due date, issued invoices)</comment></data>
   <data name="DownloadPdfLink" xml:space="preserve"><value>Download PDF</value><comment>InvoicePage PDF download link</comment></data>
   <data name="DownloadXmlLink" xml:space="preserve"><value>Download XML (ZUGFeRD)</value><comment>InvoicePage XML download link</comment></data>
   <data name="DraftSuffix" xml:space="preserve"><value>(draft)</value><comment>InvoicePage header: shown instead of number for drafts</comment></data>
@@ -216,6 +217,8 @@
   <data name="PaymentMeansDisplayLabel" xml:space="preserve"><value>Payment means:</value><comment>readonly terms display label</comment></data>
   <data name="PaymentMeansLabel" xml:space="preserve"><value>Payment means</value><comment>shared: payment means label (SettingsPage, editor)</comment></data>
   <data name="PaymentMeansSelectTitle" xml:space="preserve"><value>Payment means (UN/CEFACT code list 4461)</value><comment>payment means select title attribute</comment></data>
+  <data name="PaymentTermsDaysLabel" xml:space="preserve"><value>Payment target (days)</value><comment>shared: payment terms days label (SettingsPage, editor terms &amp; notes card)</comment></data>
+  <data name="PaymentTermsDaysPlaceholderHelp" xml:space="preserve"><value>Use {0} in the payment terms text to insert the number of days.</value><comment>SettingsPage help text; {0} is the days placeholder ({days})</comment></data>
   <data name="PaymentTermsDisplayLabel" xml:space="preserve"><value>Payment terms:</value><comment>readonly terms display label</comment></data>
   <data name="PaymentTermsLabel" xml:space="preserve"><value>Payment terms</value><comment>editor terms &amp; notes card label</comment></data>
   <data name="PaymentTermsPlaceholder" xml:space="preserve"><value>e.g. "Payable within 30 days net"</value><comment>shared: payment terms placeholder (SettingsPage, editor)</comment></data>

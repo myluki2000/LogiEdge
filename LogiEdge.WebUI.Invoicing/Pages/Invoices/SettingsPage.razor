@@ -36,6 +36,7 @@
     private long _creditSequence;
     private string? _defaultPaymentTermsText;
     private string? _defaultPaymentMeansCode;
+    private int? _paymentTermsDays;
 
     private List<HtmlDocumentGenerationTemplateDto> _invoiceTemplates = [];
     private string? _defaultTemplateId;
@@ -64,6 +65,7 @@
             _creditSequence = settings.CreditSequence;
             _defaultPaymentTermsText = settings.DefaultPaymentTermsText;
             _defaultPaymentMeansCode = settings.DefaultPaymentMeansCode;
+            _paymentTermsDays = settings.PaymentTermsDays;
             _defaultTemplateId = settings.DefaultTemplateId?.ToString();
 
             List<DocumentGenerationTemplateDto> templates = (await TemplateService.GetTemplates()).ToList();
@@ -120,6 +122,7 @@
             CreditSequence = _creditSequence,
             DefaultPaymentTermsText = _defaultPaymentTermsText.NullIfEmpty(),
             DefaultPaymentMeansCode = _defaultPaymentMeansCode.NullIfEmpty(),
+            PaymentTermsDays = _paymentTermsDays,
             DefaultTemplateId = string.IsNullOrWhiteSpace(_defaultTemplateId) ? null : Guid.Parse(_defaultTemplateId),
         };
 
@@ -259,9 +262,14 @@
             <div class="card-header">@L["DefaultTermsCardHeader"]</div>
             <div class="card-body">
                 <div class="row g-3">
-                    <div class="col-md-8">
+                    <div class="col-md-6">
                         <label class="form-label">@L["PaymentTermsTextLabel"]</label>
                         <InputText @bind-Value="_defaultPaymentTermsText" class="form-control" Placeholder="@L["PaymentTermsPlaceholder"]" />
+                        <div class="form-text">@L["PaymentTermsDaysPlaceholderHelp", PaymentTerms.DaysPlaceholder]</div>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">@L["PaymentTermsDaysLabel"]</label>
+                        <InputNumber @bind-Value="_paymentTermsDays" Step="1" min="0" max="999" class="form-control" />
                     </div>
                     <div class="col-md-4">
                         <label class="form-label">@L["PaymentMeansLabel"]</label>

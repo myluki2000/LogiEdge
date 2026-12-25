@@ -31,6 +31,7 @@ public class InvoiceSettingsService(IDbContextFactory<InvoicingDbContext> dbCont
         // Pattern validation (audit M1): rejected writes must not touch the stored settings.
         InvoiceNumberFormatter.Validate(dto.NumberingPattern, nameof(dto.NumberingPattern));
         InvoiceNumberFormatter.Validate(dto.CreditNumberingPattern, nameof(dto.CreditNumberingPattern));
+        PaymentTerms.ValidateDays(dto.PaymentTermsDays, nameof(dto.PaymentTermsDays));
         if (string.Equals(dto.NumberingPattern, dto.CreditNumberingPattern, StringComparison.Ordinal))
             throw new ArgumentException(
                 "Invoice and credit numbering patterns must not be identical: both ranges share the " +
@@ -82,6 +83,7 @@ public class InvoiceSettingsService(IDbContextFactory<InvoicingDbContext> dbCont
         settings.CreditSequence = dto.CreditSequence;
 
         settings.DefaultPaymentTermsText = dto.DefaultPaymentTermsText;
+        settings.PaymentTermsDays = dto.PaymentTermsDays;
         settings.DefaultPaymentMeansCode = dto.DefaultPaymentMeansCode;
         settings.DefaultTemplateId = dto.DefaultTemplateId;
     }
@@ -106,6 +108,7 @@ public class InvoiceSettingsService(IDbContextFactory<InvoicingDbContext> dbCont
         CreditSequence = settings.CreditSequence,
 
         DefaultPaymentTermsText = settings.DefaultPaymentTermsText,
+        PaymentTermsDays = settings.PaymentTermsDays,
         DefaultPaymentMeansCode = settings.DefaultPaymentMeansCode,
         DefaultTemplateId = settings.DefaultTemplateId,
     };

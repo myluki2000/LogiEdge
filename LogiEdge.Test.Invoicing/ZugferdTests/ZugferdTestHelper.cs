@@ -174,6 +174,25 @@ internal static class ZugferdTestHelper
         return invoice;
     }
 
+    /// <summary>
+    /// (g) Regular invoice (380) with a payment target: BT-20 text carrying the {days}
+    /// placeholder (resolved to "14" at emission) plus the computed absolute due date (BT-9).
+    /// </summary>
+    public static Invoice InvoiceWithDueDate()
+    {
+        var invoice = NewDocument("RE-2026-0015", new DateTime(2026, 12, 1, 10, 0, 0, DateTimeKind.Utc));
+        invoice.PerformanceDate = new DateOnly(2026, 11, 28);
+        invoice.PaymentMeansCode = "58";
+        invoice.PaymentTermsText = "Zahlbar innerhalb {days} Tagen netto.";
+        invoice.PaymentTermsDays = 14;
+        invoice.DueDate = new DateOnly(2026, 12, 15);
+
+        invoice.Lines.Add(NewLine(1, "Bürostuhl ergonomisch", "Schwarz, mit Armlehnen", 2m, 149.90m));
+        invoice.Lines.Add(NewLine(2, "Tischlampe LED", null, 1m, 39.50m));
+
+        return invoice;
+    }
+
     // ------------------------------------------------------------------ entity builders
 
     private static Invoice NewDocument(string number, DateTime issuedAtUtc) => new()

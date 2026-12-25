@@ -352,6 +352,8 @@ namespace LogiEdge.WebUI.Invoicing.Components
         public DateOnly? PerformanceDate { get; set; }
         public string? Notes { get; set; }
         public string? PaymentTermsText { get; set; }
+        /// <summary>Payment target in days (0..999 when set); snapshotted at creation, editable on drafts, drives the {days} placeholder and the computed due date.</summary>
+        public int? PaymentTermsDays { get; set; }
         public string? PaymentMeansCode { get; set; }
         public decimal PrepaidAmount { get; set; }
 
@@ -374,6 +376,7 @@ namespace LogiEdge.WebUI.Invoicing.Components
             PerformanceDate = dto.PerformanceDate,
             Notes = dto.Notes,
             PaymentTermsText = dto.PaymentTermsText,
+            PaymentTermsDays = dto.PaymentTermsDays,
             PaymentMeansCode = dto.PaymentMeansCode,
             PrepaidAmount = dto.PrepaidAmount,
         };
@@ -413,6 +416,7 @@ namespace LogiEdge.WebUI.Invoicing.Components
             request.PerformanceDate = PerformanceDate;
             request.Notes = Notes.NullIfEmpty();
             request.PaymentTermsText = PaymentTermsText.NullIfEmpty();
+            request.PaymentTermsDays = PaymentTermsDays;
             request.PaymentMeansCode = PaymentMeansCode.NullIfEmpty();
             request.PrepaidAmount = PrepaidAmount;
         }

@@ -18,6 +18,7 @@ public static class ZugferdFixtures
         new Fixture("credit note (381)", "golden_credit_note.xml", ZugferdTestHelper.CreditNoteFixture),
         new Fixture("correction storno (384)", "golden_correction_storno.xml", ZugferdTestHelper.CorrectionStorno),
         new Fixture("correction addition (384)", "golden_correction_addition.xml", ZugferdTestHelper.CorrectionAddition),
+        new Fixture("invoice with payment target and due date (380)", "golden_invoice_due_date.xml", ZugferdTestHelper.InvoiceWithDueDate),
     }.Select(fixture => new object[] { fixture });
 
     /// <summary>Builds the entity, runs the engine and renders the XML in one step.</summary>

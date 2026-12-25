@@ -90,6 +90,22 @@ public class InvoicePrintTemplateTests
     }
 
     [Fact]
+    public void DefaultInvoiceTemplate_RendersDueDateLineInPaymentBlock_GatedOnDueDate()
+    {
+        // BT-9: the payment block shows an extra "Fällig am:" line when dueDate is set; the truthiness
+        // guard keeps invoices without a payment target (and old injected data without the field) free
+        // of the line. DateOnly serializes as "yyyy-MM-dd", formatted via the same fmtDateOnly helper
+        // as performanceDate (manual dd.MM.yyyy — new Date() would shift the day in negative offsets).
+        string script = ExtractScriptBlock(DefaultInvoiceTemplate.Html);
+
+        Assert.Contains("if (d.dueDate) paymentParts.push(\"<b>F\\u00e4llig am:</b> \" + fmtDateOnly(d.dueDate));", script);
+        int guardIndex = script.IndexOf("if (d.dueDate)", StringComparison.Ordinal);
+        int paymentBlockIndex = script.IndexOf("if (paymentParts.length > 0)", StringComparison.Ordinal);
+        Assert.True(guardIndex >= 0 && guardIndex < paymentBlockIndex,
+            "the dueDate push must happen before the payment block is emitted");
+    }
+
+    [Fact]
     public void DefaultInvoiceTemplate_RendersPerCategoryExemptionReason_WhenPresent()
     {
         // BT-120: each vatCategories entry may carry an exemptionReason (E/AE/G/K); the VAT table

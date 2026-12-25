@@ -96,6 +96,7 @@
   <data name="DocLevelAdjustmentsCardHeader" xml:space="preserve"><value>Dokumentweite Nachlässe/Zuschläge</value><comment>shared: editor card header + readonly card header</comment></data>
   <data name="DocumentKindCardHeader" xml:space="preserve"><value>Dokumenttyp</value><comment>CreatePage kind picker card header</comment></data>
   <data name="DocumentTemplateCardHeader" xml:space="preserve"><value>Dokumentvorlage</value><comment>SettingsPage card header</comment></data>
+  <data name="DueDateDisplayLabel" xml:space="preserve"><value>Fällig am:</value><comment>readonly terms display label (computed payment due date, issued invoices)</comment></data>
   <data name="DownloadPdfLink" xml:space="preserve"><value>PDF herunterladen</value><comment>InvoicePage PDF download link</comment></data>
   <data name="DownloadXmlLink" xml:space="preserve"><value>XML herunterladen (ZUGFeRD)</value><comment>InvoicePage XML download link</comment></data>
   <data name="DraftSuffix" xml:space="preserve"><value>(Entwurf)</value><comment>InvoicePage header: shown instead of number for drafts</comment></data>
@@ -216,6 +217,8 @@
   <data name="PaymentMeansDisplayLabel" xml:space="preserve"><value>Zahlungsart:</value><comment>readonly terms display label</comment></data>
   <data name="PaymentMeansLabel" xml:space="preserve"><value>Zahlungsart</value><comment>shared: payment means label (SettingsPage, editor)</comment></data>
   <data name="PaymentMeansSelectTitle" xml:space="preserve"><value>Zahlungsart (UN/CEFACT-Codeliste 4461)</value><comment>payment means select title attribute</comment></data>
+  <data name="PaymentTermsDaysLabel" xml:space="preserve"><value>Zahlungsziel (Tage)</value><comment>shared: payment terms days label (SettingsPage, editor terms &amp; notes card)</comment></data>
+  <data name="PaymentTermsDaysPlaceholderHelp" xml:space="preserve"><value>Verwende {0} im Zahlungbedingungstext, um die Anzahl der Tage einzufügen.</value><comment>SettingsPage help text; {0} is the days placeholder ({days})</comment></data>
   <data name="PaymentTermsDisplayLabel" xml:space="preserve"><value>Zahlungsbedingungen:</value><comment>readonly terms display label</comment></data>
   <data name="PaymentTermsLabel" xml:space="preserve"><value>Zahlungsbedingungen</value><comment>editor terms &amp; notes card label</comment></data>
   <data name="PaymentTermsPlaceholder" xml:space="preserve"><value>z. B. "Zahlbar innerhalb von 30 Tagen"</value><comment>shared: payment terms placeholder (SettingsPage, editor)</comment></data>

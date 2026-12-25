@@ -71,7 +71,7 @@ namespace LogiEdge.CustomerService.Services
             return customer == null ? null : CustomerToDto(customer);
         }
 
-        public async Task<CustomerDto?> UpdateCustomerAsync(Guid id, string canonicalName, string shortName, string? vatId)
+        public async Task<CustomerDto?> UpdateCustomerAsync(Guid id, string canonicalName, string shortName, string? vatId, int? paymentTermsDays = null)
         {
             await using CustomerDbContext dbContext = await dbContextFactory.CreateDbContextAsync();
             Customer? customer = await dbContext.Customers
@@ -84,20 +84,23 @@ namespace LogiEdge.CustomerService.Services
                 return null;
             }
 
+            ValidatePaymentTermsDays(paymentTermsDays);
             customer.CanonicalName = canonicalName;
             customer.ShortName = shortName;
             customer.VatId = vatId;
+            customer.PaymentTermsDays = paymentTermsDays;
             await dbContext.SaveChangesAsync();
             return CustomerToDto(customer);
         }
 
-        public async Task<CustomerDto> CreateCustomer(string canonicalName, string shortName, string abbreviation, AddressDto? billingAddress = null, string? vatId = null)
+        public async Task<CustomerDto> CreateCustomer(string canonicalName, string shortName, string abbreviation, AddressDto? billingAddress = null, string? vatId = null, int? paymentTermsDays = null)
         {
             if (await GetCustomerByAbbreviation(abbreviation) != null)
             {
                 throw new InvalidOperationException($"A customer with the abbreviation '{abbreviation.ToUpper()}' already exists.");
             }
 
+            ValidatePaymentTermsDays(paymentTermsDays);
             await using CustomerDbContext dbContext = await dbContextFactory.CreateDbContextAsync();
             Customer customer = new Customer()
             {
@@ -105,6 +108,7 @@ namespace LogiEdge.CustomerService.Services
                 ShortName = shortName,
                 Abbreviation = abbreviation.ToUpper(),
                 VatId = vatId,
+                PaymentTermsDays = paymentTermsDays,
                 BillingAddress = billingAddress == null ? null : AddressFromDto(billingAddress),
             };
 
@@ -261,9 +265,18 @@ namespace LogiEdge.CustomerService.Services
                 CanonicalName = customer.CanonicalName,
                 ShortName = customer.ShortName,
                 VatId = customer.VatId,
+                PaymentTermsDays = customer.PaymentTermsDays,
                 BillingAddress = customer.BillingAddress == null ? null : AddressToDto(customer.BillingAddress),
                 DeliveryAddresses = customer.DeliveryAddresses.Select(AddressToDto).ToList(),
             };
+        }
+
+        private static void ValidatePaymentTermsDays(int? paymentTermsDays)
+        {
+            if (paymentTermsDays is < 0 or > 999)
+            {
+                throw new ArgumentOutOfRangeException(nameof(paymentTermsDays), "Payment terms must be between 0 and 999 days.");
+            }
         }
 
         private static AddressDto AddressToDto(Address address)

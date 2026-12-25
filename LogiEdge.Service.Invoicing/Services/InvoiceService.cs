@@ -28,7 +28,7 @@ public class InvoiceService(
     {
         InvoiceSettingsDto settings = await settingsService.GetAsync();
 
-        (string Name, string Street, string? HouseNumber, string ZipCode, string City, string CountryCode, string? VatId, Guid? CustomerId) buyer =
+        (string Name, string Street, string? HouseNumber, string ZipCode, string City, string CountryCode, string? VatId, Guid? CustomerId, int? CustomerPaymentTermsDays) buyer =
             request.CustomerId is null
                 ? ResolveAdHocBuyer(request)
                 : await ResolveKnownBuyerAsync(request.CustomerId.Value);
@@ -62,6 +62,9 @@ public class InvoiceService(
             PrecedingInvoiceIssueDate = request.PrecedingInvoiceIssueDate,
             CorrectionReason = request.CorrectionReason,
             PaymentTermsText = settings.DefaultPaymentTermsText,
+            // Payment target snapshot: the customer's override beats the general setting; both
+            // optional (null = no due date). Later settings changes never touch existing drafts.
+            PaymentTermsDays = buyer.CustomerPaymentTermsDays ?? settings.PaymentTermsDays,
             PaymentMeansCode = settings.DefaultPaymentMeansCode,
             CreatedAtUtc = now,
             UpdatedAtUtc = now,
@@ -153,6 +156,7 @@ public class InvoiceService(
         invoice.PerformanceDate = request.PerformanceDate;
         invoice.Notes = request.Notes;
         invoice.PaymentTermsText = request.PaymentTermsText;
+        invoice.PaymentTermsDays = PaymentTerms.ValidateDays(request.PaymentTermsDays, nameof(request.PaymentTermsDays));
         invoice.PaymentMeansCode = request.PaymentMeansCode;
         invoice.PrepaidAmount = request.PrepaidAmount;
 
@@ -359,7 +363,7 @@ public class InvoiceService(
         CustomerBuyerSnapshotDto current;
         try
         {
-            (string Name, string Street, string? HouseNumber, string ZipCode, string City, string CountryCode, string? VatId, Guid? _) buyer =
+            (string Name, string Street, string? HouseNumber, string ZipCode, string City, string CountryCode, string? VatId, Guid? _, int? PaymentTermsDays) buyer =
                 await ResolveKnownBuyerAsync(customerId);
             current = new CustomerBuyerSnapshotDto
             {
@@ -447,6 +451,7 @@ public class InvoiceService(
             PerformanceDate = null,
             Notes = source.Notes,
             PaymentTermsText = source.PaymentTermsText,
+            PaymentTermsDays = source.PaymentTermsDays,
             PaymentMeansCode = source.PaymentMeansCode,
             PrepaidAmount = source.PrepaidAmount,
             CreatedAtUtc = now,
@@ -942,6 +947,12 @@ public class InvoiceService(
 
         if ((invoice.PaymentMeansCode == "58" || invoice.PaymentMeansCode == "30") && string.IsNullOrWhiteSpace(invoice.SellerIban))
             throw new InvoiceCalculationException($"Payment means {invoice.PaymentMeansCode} requires a seller IBAN (set it in the invoice settings).");
+
+        // If the payment terms text contains the {days} placeholder, the payment target (days) must be set on the invoice.
+        if (PaymentTerms.ContainsDaysPlaceholder(invoice.PaymentTermsText) && invoice.PaymentTermsDays is null)
+            throw new InvoiceCalculationException(
+                $"The payment terms text contains {PaymentTerms.DaysPlaceholder} but no payment target (days) is set " +
+                "(set the payment target on the invoice or remove the placeholder).");
     }
 
     // --- Helpers ---------------------------------------------------------------
@@ -1098,7 +1109,7 @@ public class InvoiceService(
         return keyLists.All(keys => keys.SequenceEqual(keyLists[0]));
     }
 
-    private static (string Name, string Street, string? HouseNumber, string ZipCode, string City, string CountryCode, string? VatId, Guid? CustomerId)
+    private static (string Name, string Street, string? HouseNumber, string ZipCode, string City, string CountryCode, string? VatId, Guid? CustomerId, int? PaymentTermsDays)
         ResolveAdHocBuyer(CreateInvoiceRequest request)
     {
         ValidateBuyerFields(request.BuyerName, request.BuyerStreet, request.BuyerZipCode, request.BuyerCity, request.BuyerCountryCode);
@@ -1111,10 +1122,11 @@ public class InvoiceService(
             request.BuyerCity!.Trim(),
             request.BuyerCountryCode!.Trim().ToUpperInvariant(),
             request.BuyerVatId,
+            null,
             null);
     }
 
-    private async Task<(string Name, string Street, string? HouseNumber, string ZipCode, string City, string CountryCode, string? VatId, Guid? CustomerId)>
+    private async Task<(string Name, string Street, string? HouseNumber, string ZipCode, string City, string CountryCode, string? VatId, Guid? CustomerId, int? PaymentTermsDays)>
         ResolveKnownBuyerAsync(Guid customerId)
     {
         CustomerDto? customer = await customerService.GetCustomerByIdAsync(customerId);
@@ -1131,7 +1143,7 @@ public class InvoiceService(
                 $"Could not resolve an ISO country code for customer address country '{billing.Country}'. " +
                 "Fix the customer address or use an ad-hoc buyer.");
 
-        return (customer.CanonicalName, billing.Street, billing.HouseNumber, billing.ZipCode, billing.City, countryCode, customer.VatId, customer.Id);
+        return (customer.CanonicalName, billing.Street, billing.HouseNumber, billing.ZipCode, billing.City, countryCode, customer.VatId, customer.Id, customer.PaymentTermsDays);
     }
 
     private static void ValidateBuyerFields(string? name, string? street, string? zipCode, string? city, string? countryCode)
@@ -1193,6 +1205,8 @@ public class InvoiceService(
 
         Notes = invoice.Notes,
         PaymentTermsText = invoice.PaymentTermsText,
+        PaymentTermsDays = invoice.PaymentTermsDays,
+        DueDate = invoice.DueDate,
         PaymentMeansCode = invoice.PaymentMeansCode,
         PrepaidAmount = invoice.PrepaidAmount,
 

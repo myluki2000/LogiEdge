@@ -75,18 +75,27 @@ public static class InvoiceCalculationMapper
     /// <summary>Builds the print model consumed by the default invoice template (see InvoicePrintModel).</summary>
     /// <remarks>Unit names are resolved with <see cref="PrintCulture"/> because both bundled templates are
     /// German documents and the issue pipeline carries no UI culture.</remarks>
-    /// <param name="preview">Draft preview: no document number (none is assigned before issue) and a
-    /// possibly missing performance date — the model is then explicitly marked as a preview.</param>
+    /// <param name="preview">Draft preview: no document number (none is assigned before issue), a
+    /// possibly missing performance date and a preliminary due date (today + payment target days)
+    /// — the model is then explicitly marked as a preview.</param>
     public static InvoicePrintModel ToPrintModel(Invoice invoice, InvoiceCalculationResult calculation, bool preview = false)
     {
         Dictionary<int, LineCalculationResult> lineResultsByPosition =
             calculation.Lines.ToDictionary(line => line.Position);
 
+        // Date basis for the print model: local calendar date of the UTC issue timestamp, or — for
+        // unissued drafts — the server-local today (the date BT-2 would show if issued today).
+        DateOnly issueDateBasis = invoice.IssuedAtUtc is { } printIssueDateUtc
+            ? InvoiceDates.LocalIssueDate(printIssueDateUtc)
+            : DateOnly.FromDateTime(DateTime.Now);
+
         return new InvoicePrintModel
         {
             Kind = invoice.Kind.ToString(),
             Number = preview ? null : invoice.Number,
-            IssueDate = invoice.IssuedAtUtc ?? DateTime.UtcNow,
+            // Kind Unspecified so the template's toLocaleDateString shows this day regardless of
+            // the browser's time zone.
+            IssueDate = issueDateBasis.ToDateTime(TimeOnly.MinValue),
             IsPreview = preview,
             // Issue path: guaranteed by ValidateForIssue; fail loudly if that ever changes. Preview path:
             // a draft without a performance date renders with an empty placeholder.
@@ -124,7 +133,14 @@ public static class InvoiceCalculationMapper
                 VatId = invoice.BuyerVatId,
             },
             Notes = invoice.Notes,
-            PaymentTermsText = invoice.PaymentTermsText,
+            PaymentTermsText = PaymentTerms.ResolveDaysPlaceholder(invoice.PaymentTermsText, invoice.PaymentTermsDays),
+            // Issued invoices carry the computed due date. Draft previews get a preliminary one (basis date + payment target days)
+            DueDate = invoice.DueDate
+                ?? (preview
+                    && invoice.Kind is not (InvoiceKind.CreditNote or InvoiceKind.Correction)
+                    && invoice.PaymentTermsDays is { } previewDays
+                    ? issueDateBasis.AddDays(previewDays)
+                    : null),
             PaymentMeansCode = invoice.PaymentMeansCode,
             Iban = invoice.SellerIban,
             Bic = invoice.SellerBic,

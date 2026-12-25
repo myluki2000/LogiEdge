@@ -177,6 +177,7 @@ public static class DefaultInvoiceTemplate
 
   var paymentParts = [];
   if (d.paymentTermsText) paymentParts.push("<b>Zahlungsbedingungen:</b> " + esc(d.paymentTermsText));
+  if (d.dueDate) paymentParts.push("<b>F\u00e4llig am:</b> " + fmtDateOnly(d.dueDate));
   if (d.iban) paymentParts.push("<b>IBAN:</b> " + esc(d.iban));
   if (d.bic) paymentParts.push("<b>BIC:</b> " + esc(d.bic));
   if (paymentParts.length > 0) html.push('<div class="payment-block">' + paymentParts.join("<br/>") + "</div>");

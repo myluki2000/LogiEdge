@@ -60,6 +60,7 @@ public class InvoiceSettingsServiceTests : IAsyncLifetime
             CreditNumberingPattern = "KR-{yy}-{MM}-###",
             CreditSequence = 7,
             DefaultPaymentTermsText = "Zahlbar innerhalb 30 Tagen netto",
+            PaymentTermsDays = 14,
             DefaultPaymentMeansCode = "30",
             DefaultTemplateId = Guid.NewGuid(),
         });
@@ -68,6 +69,7 @@ public class InvoiceSettingsServiceTests : IAsyncLifetime
         Assert.Equal(42, updated.Sequence);
         Assert.Equal("KR-{yy}-{MM}-###", updated.CreditNumberingPattern);
         Assert.Equal(7, updated.CreditSequence);
+        Assert.Equal(14, updated.PaymentTermsDays);
 
         InvoiceSettingsDto reloaded = await settings.GetAsync();
         Assert.Equal(updated, reloaded, new InvoiceSettingsDtoComparer());
@@ -186,6 +188,41 @@ public class InvoiceSettingsServiceTests : IAsyncLifetime
         Assert.Null(persisted.CreditSequenceYear);
     }
 
+    // --- Payment target (PaymentTermsDays) ---------------------------------------
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(1000)]
+    [InlineData(int.MaxValue)]
+    public async Task UpdateAsync_InvalidPaymentTermsDays_RejectedAndStoredValueUntouched(int days)
+    {
+        InvoiceSettingsDto current = await settings.GetAsync();
+        current.PaymentTermsDays = 30;
+        await settings.UpdateAsync(current);
+
+        InvoiceSettingsDto invalid = await settings.GetAsync();
+        invalid.PaymentTermsDays = days;
+
+        await Assert.ThrowsAsync<ArgumentException>(() => settings.UpdateAsync(invalid));
+
+        InvoiceSettingsDto reloaded = await settings.GetAsync();
+        Assert.Equal(30, reloaded.PaymentTermsDays);
+    }
+
+    [Theory]
+    [InlineData(0)]     // due same day is allowed
+    [InlineData(999)]
+    [InlineData(null)]
+    public async Task UpdateAsync_PaymentTermsDays_AcceptsBoundariesAndClears(int? days)
+    {
+        InvoiceSettingsDto updated = await settings.GetAsync();
+        updated.PaymentTermsDays = days;
+
+        InvoiceSettingsDto reloaded = await settings.UpdateAsync(updated);
+
+        Assert.Equal(days, reloaded.PaymentTermsDays);
+    }
+
     private sealed class InvoiceSettingsDtoComparer : IEqualityComparer<InvoiceSettingsDto>
     {
         public bool Equals(InvoiceSettingsDto? x, InvoiceSettingsDto? y) =>
@@ -206,6 +243,7 @@ public class InvoiceSettingsServiceTests : IAsyncLifetime
             x.CreditNumberingPattern == y.CreditNumberingPattern &&
             x.CreditSequence == y.CreditSequence &&
             x.DefaultPaymentTermsText == y.DefaultPaymentTermsText &&
+            x.PaymentTermsDays == y.PaymentTermsDays &&
             x.DefaultPaymentMeansCode == y.DefaultPaymentMeansCode &&
             x.DefaultTemplateId == y.DefaultTemplateId;
 

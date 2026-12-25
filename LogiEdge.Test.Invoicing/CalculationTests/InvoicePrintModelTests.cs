@@ -136,4 +136,85 @@ public class InvoicePrintModelTests
         Assert.Null(model.PrecedingInvoiceIssueDate);
         Assert.Null(model.CorrectionReason);
     }
+
+    [Fact]
+    public void ToPrintModel_MapsDueDateAndResolvesTheDaysPlaceholderInPaymentTermsText()
+    {
+        Invoice invoice = ZugferdTestHelper.SimpleInvoice();
+        invoice.PaymentTermsDays = 14;
+        invoice.DueDate = new DateOnly(2026, 12, 15);
+        invoice.PaymentTermsText = "Zahlbar innerhalb von {days} Tagen.";
+
+        (Invoice calculated, InvoiceCalculationResult calculation) = ZugferdTestHelper.Calculate(invoice);
+
+        InvoicePrintModel model = InvoiceCalculationMapper.ToPrintModel(calculated, calculation);
+
+        // The {days} placeholder is resolved at emission (same contract as the XML BT-20 description),
+        // and the computed due date reaches the templates as `dueDate` (camelCase JSON).
+        Assert.Equal(new DateOnly(2026, 12, 15), model.DueDate);
+        Assert.Equal("Zahlbar innerhalb von 14 Tagen.", model.PaymentTermsText);
+    }
+
+    [Fact]
+    public void ToPrintModel_WithoutPaymentTarget_KeepsDueDateNullAndLeavesThePlaceholderUntouched()
+    {
+        Invoice invoice = ZugferdTestHelper.SimpleInvoice();
+        invoice.PaymentTermsDays = null;
+        invoice.DueDate = null;
+        invoice.PaymentTermsText = "Zahlbar innerhalb von {days} Tagen.";
+
+        (Invoice calculated, InvoiceCalculationResult calculation) = ZugferdTestHelper.Calculate(invoice);
+
+        InvoicePrintModel model = InvoiceCalculationMapper.ToPrintModel(calculated, calculation);
+
+        // Pre-issue previews keep the raw placeholder as a hint, and the templates render no
+        // "Fällig am:" line when dueDate is null.
+        Assert.Null(model.DueDate);
+        Assert.Equal("Zahlbar innerhalb von {days} Tagen.", model.PaymentTermsText);
+    }
+
+    [Fact]
+    public void ToPrintModel_Preview_ShowsPreliminaryDueDateFromTodayPlusDays()
+    {
+        Invoice invoice = ZugferdTestHelper.SimpleInvoice();
+        invoice.Status = InvoiceStatus.Draft;
+        invoice.IssuedAtUtc = null; // a real draft has no issue timestamp yet
+        invoice.PaymentTermsDays = 14;
+        invoice.DueDate = null; // drafts never carry a due date before issueing
+
+        (Invoice calculated, InvoiceCalculationResult calculation) = ZugferdTestHelper.Calculate(invoice);
+
+        InvoicePrintModel model = InvoiceCalculationMapper.ToPrintModel(calculated, calculation, preview: true);
+
+        // The preview basis is the server-local today — the same date issueing would use when the
+        // invoice is issued today, so preview and final document agree.
+        Assert.Equal(DateOnly.FromDateTime(DateTime.Now).AddDays(14), model.DueDate);
+    }
+
+    [Fact]
+    public void ToPrintModel_Preview_WithoutPaymentTarget_KeepsDueDateNull()
+    {
+        Invoice invoice = ZugferdTestHelper.SimpleInvoice();
+        invoice.PaymentTermsDays = null;
+
+        (Invoice calculated, InvoiceCalculationResult calculation) = ZugferdTestHelper.Calculate(invoice);
+
+        InvoicePrintModel model = InvoiceCalculationMapper.ToPrintModel(calculated, calculation, preview: true);
+
+        Assert.Null(model.DueDate);
+    }
+
+    [Fact]
+    public void ToPrintModel_Preview_CreditNote_NeverGetsAPreliminaryDueDate()
+    {
+        (Invoice invoice, InvoiceCalculationResult calculation) =
+            ZugferdTestHelper.Calculate(ZugferdTestHelper.CreditNoteFixture());
+        invoice.PaymentTermsDays = 14;
+
+        InvoicePrintModel model = InvoiceCalculationMapper.ToPrintModel(invoice, calculation, preview: true);
+
+        // Credit notes/corrections never carry a due date — issueing skips them, so previews must
+        // not suggest one either.
+        Assert.Null(model.DueDate);
+    }
 }

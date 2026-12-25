@@ -63,6 +63,8 @@ public class UpdateInvoiceRequest
     public DateOnly? PerformanceDate { get; set; }
     public string? Notes { get; set; }
     public string? PaymentTermsText { get; set; }
+    /// <summary>Payment target in days (0..999 when set; null clears the due date).</summary>
+    public int? PaymentTermsDays { get; set; }
     public string? PaymentMeansCode { get; set; }
     public decimal PrepaidAmount { get; set; }
 

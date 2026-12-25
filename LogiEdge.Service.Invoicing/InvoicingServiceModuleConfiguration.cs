@@ -32,9 +32,14 @@ namespace LogiEdge.Service.Invoicing
             SeedDefaultInvoiceTemplate(app);
         }
 
+        /// <summary>Name of the seeded default invoice template; also the re-seed marker.</summary>
+        private const string DefaultInvoiceTemplateName = "ZUGFeRD Rechnung (Standard)";
+
         /// <summary>
         /// Idempotent: creates the "ZUGFeRD Rechnung (Standard)" HTML template for the
-        /// InvoicePrintModel input type when no template for that input type exists yet.
+        /// InvoicePrintModel input type when no template with that name exists yet. The guard
+        /// matches by name, not by input type — other templates for the same input type (e.g.
+        /// imported customer templates) must not block the re-seed after the default was deleted.
         /// Runs after Migrate and after the DocumentGenerator module's own migration (module
         /// order in Program.cs).
         /// </summary>
@@ -44,7 +49,7 @@ namespace LogiEdge.Service.Invoicing
             string inputTypeName = typeof(InvoicePrintModel).FullName!;
 
             bool exists = documentGeneration.GetTemplates().GetAwaiter().GetResult()
-                .Any(template => template.InputTypeName == inputTypeName);
+                .Any(template => template.Name == DefaultInvoiceTemplateName);
             if (exists)
                 return;
 
@@ -52,7 +57,7 @@ namespace LogiEdge.Service.Invoicing
             // would leave the required Html property null and fail on insert). The print header
             // ("Seite x von y", Gotenberg/Chromium template) is part of the seeded default.
             byte[] templateZip = TemplateZip.CreateZip(DefaultInvoiceTemplate.Html, DefaultInvoiceTemplateHeader.Html, null, null);
-            documentGeneration.ImportTemplate("ZUGFeRD Rechnung (Standard)", typeof(InvoicePrintModel), templateZip)
+            documentGeneration.ImportTemplate(DefaultInvoiceTemplateName, typeof(InvoicePrintModel), templateZip)
                 .GetAwaiter().GetResult();
         }
 

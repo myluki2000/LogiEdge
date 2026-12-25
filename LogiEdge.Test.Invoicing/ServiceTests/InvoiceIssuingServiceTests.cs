@@ -103,7 +103,9 @@ public class InvoiceIssuingServiceTests : IAsyncLifetime
         Invoice issued = await ctx.Invoices.FirstAsync(i => i.Id == invoiceId);
 
         Assert.NotNull(issued.IssuedAtUtc);
-        Assert.Contains($"<udt:DateTimeString format=\"102\">{issued.IssuedAtUtc!.Value:yyyyMMdd}</udt:DateTimeString>", xml);
+        // BT-2 carries the LOCAL issue date (server time zone), not the raw UTC date.
+        string localIssueDate = TimeZoneInfo.ConvertTime(issued.IssuedAtUtc!.Value, TimeZoneInfo.Local).ToString("yyyyMMdd");
+        Assert.Contains($"<udt:DateTimeString format=\"102\">{localIssueDate}</udt:DateTimeString>", xml);
         // BT-72 carries the performance date set on the draft, not the issue date.
         Assert.Contains("<udt:DateTimeString format=\"102\">20261118</udt:DateTimeString>", xml);
         Assert.Contains($"<ram:ID>{result.Number}</ram:ID>", xml);
@@ -258,6 +260,107 @@ public class InvoiceIssuingServiceTests : IAsyncLifetime
         // must NOT leak into ChargeTotalAmount (it is already in the line total).
         Assert.Contains("<ram:AllowanceTotalAmount>20.00</ram:AllowanceTotalAmount>", xml);
         Assert.Contains("<ram:ChargeTotalAmount>5.80</ram:ChargeTotalAmount>", xml);
+    }
+
+    // --- Payment due date (BT-9) and the {days} placeholder ------------------------
+
+    [Fact]
+    public async Task IssueAsync_PaymentTermsDays_ComputesAndPersistsDueDate_AndEmitsBt9()
+    {
+        Guid invoiceId = await CreateCompleteDraftAsync();
+        InvoiceDto created = (await invoices.GetAsync(invoiceId))!;
+        await invoices.UpdateAsync(invoiceId, CompleteUpdateRequest(created,
+            paymentTermsText: "Zahlbar innerhalb {days} Tagen netto.", paymentTermsDays: 14));
+
+        await issuing.IssueAsync(invoiceId);
+
+        await using InvoicingDbContext ctx = await db.Invoicing.CreateDbContextAsync();
+        Invoice issued = await ctx.Invoices.FirstAsync(i => i.Id == invoiceId);
+
+        // Due date = local issue date + days, persisted next to the issued state.
+        DateOnly expectedDueDate = DateOnly.FromDateTime(
+            TimeZoneInfo.ConvertTime(issued.IssuedAtUtc!.Value, TimeZoneInfo.Local)).AddDays(14);
+        Assert.Equal(expectedDueDate, issued.DueDate);
+
+        RenderRequest render = Assert.Single(gotenbergStub.RenderRequests);
+        string xml = ExtractMultipartPart(render.Body, "factur-x.xml");
+        // BT-20: the {days} placeholder is resolved against the payment target at emission.
+        Assert.Contains("<ram:Description>Zahlbar innerhalb 14 Tagen netto.</ram:Description>", xml);
+        // BT-9: the computed absolute due date, format 102.
+        Assert.Contains("<ram:DueDateDateTime>", xml);
+        Assert.Contains($"<udt:DateTimeString format=\"102\">{expectedDueDate:yyyyMMdd}</udt:DateTimeString>", xml);
+    }
+
+    [Fact]
+    public async Task IssueAsync_CreditNote_WithPaymentTermsDays_DoesNotComputeDueDate()
+    {
+        Guid creditNoteId = await CreateCreditNoteDraftAsync("RE-2026-0001");
+        InvoiceDto created = (await invoices.GetAsync(creditNoteId))!;
+        await invoices.UpdateAsync(creditNoteId, new UpdateInvoiceRequest
+        {
+            BuyerName = created.BuyerName,
+            BuyerStreet = created.BuyerStreet,
+            BuyerHouseNumber = created.BuyerHouseNumber,
+            BuyerZipCode = created.BuyerZipCode,
+            BuyerCity = created.BuyerCity,
+            BuyerCountryCode = created.BuyerCountryCode,
+            BuyerVatId = created.BuyerVatId,
+            OriginalInvoiceNumber = "RE-2026-0001",
+            PerformanceDate = new DateOnly(2026, 11, 18),
+            PaymentTermsDays = 14,
+            Lines = [new() { Id = Guid.NewGuid(), Description = "Regal R1", Quantity = -2m, NetUnitPrice = 1000m, VatRate = 19m }],
+        });
+
+        await issuing.IssueAsync(creditNoteId);
+
+        await using InvoicingDbContext ctx = await db.Invoicing.CreateDbContextAsync();
+        Invoice issued = await ctx.Invoices.FirstAsync(i => i.Id == creditNoteId);
+        Assert.Null(issued.DueDate);
+        Assert.All(gotenbergStub.RenderRequests, render =>
+            Assert.DoesNotContain("<ram:DueDateDateTime>", ExtractMultipartPart(render.Body, "factur-x.xml")));
+    }
+
+    [Fact]
+    public async Task IssueAsync_Correction_WithPaymentTermsDays_DoesNotComputeDueDate()
+    {
+        Guid sourceId = await CreateCompleteDraftAsync();
+        await issuing.IssueAsync(sourceId);
+
+        Invoice correctionDraft = await invoices.CreateCorrectionAsync(sourceId);
+        await using (InvoicingDbContext reasonCtx = await db.Invoicing.CreateDbContextAsync())
+        {
+            Invoice correction = await reasonCtx.Invoices.AsTracking().FirstAsync(i => i.Id == correctionDraft.Id);
+            correction.CorrectionReason = "Preismenge korrigiert";
+            correction.PaymentTermsDays = 14;
+            await reasonCtx.SaveChangesAsync();
+        }
+
+        await issuing.IssueAsync(correctionDraft.Id);
+
+        await using InvoicingDbContext ctx = await db.Invoicing.CreateDbContextAsync();
+        Invoice issued = await ctx.Invoices.FirstAsync(i => i.Id == correctionDraft.Id);
+        Assert.Null(issued.DueDate);
+        Assert.All(gotenbergStub.RenderRequests, render =>
+            Assert.DoesNotContain("<ram:DueDateDateTime>", ExtractMultipartPart(render.Body, "factur-x.xml")));
+    }
+
+    [Fact]
+    public async Task IssueAsync_DaysPlaceholder_WithoutPaymentTermsDays_BlockedAndNothingPersisted()
+    {
+        Guid invoiceId = await CreateCompleteDraftAsync();
+        InvoiceDto created = (await invoices.GetAsync(invoiceId))!;
+        await invoices.UpdateAsync(invoiceId, CompleteUpdateRequest(created,
+            paymentTermsText: "Zahlbar innerhalb {days} Tagen netto.", paymentTermsDays: null));
+
+        InvoiceCalculationException exception = await Assert.ThrowsAsync<InvoiceCalculationException>(
+            () => issuing.IssueAsync(invoiceId));
+        Assert.Contains("{days}", exception.Message);
+
+        await using InvoicingDbContext ctx = await db.Invoicing.CreateDbContextAsync();
+        Invoice draft = await ctx.Invoices.FirstAsync(i => i.Id == invoiceId);
+        Assert.Equal(InvoiceStatus.Draft, draft.Status);
+        Assert.Null(draft.Number);
+        Assert.Empty(gotenbergStub.RenderRequests);
     }
 
     // --- M1: year change vs. numbering pattern (audit 01 M1 / m1-sequence-validation.md) -------
@@ -447,6 +550,22 @@ public class InvoiceIssuingServiceTests : IAsyncLifetime
 
         return created.Id;
     }
+
+    /// <summary>Draft-update request for the complete one-line draft, with optional payment terms/days.</summary>
+    private static UpdateInvoiceRequest CompleteUpdateRequest(InvoiceDto created, string? paymentTermsText = null, int? paymentTermsDays = null) => new()
+    {
+        BuyerName = created.BuyerName,
+        BuyerStreet = created.BuyerStreet,
+        BuyerHouseNumber = created.BuyerHouseNumber,
+        BuyerZipCode = created.BuyerZipCode,
+        BuyerCity = created.BuyerCity,
+        BuyerCountryCode = created.BuyerCountryCode,
+        BuyerVatId = created.BuyerVatId,
+        PerformanceDate = new DateOnly(2026, 11, 18),
+        PaymentTermsText = paymentTermsText,
+        PaymentTermsDays = paymentTermsDays,
+        Lines = [new() { Id = Guid.NewGuid(), Description = "Regal R1", Quantity = 2m, NetUnitPrice = 1000m, VatRate = 19m }],
+    };
 
     // --- H2: VAT exemption reasons (BT-120) + zero-VAT enforcement ------------------------------
 

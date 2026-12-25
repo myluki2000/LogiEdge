@@ -85,6 +85,12 @@ public class InvoiceIssuingService(
         invoice.Number = number;
         invoice.IssuedAtUtc = issueDateUtc;
 
+        // Due date (BT-9): local issue date + payment target days. Credit notes and correction
+        // invoices never carry a due date; no days set = nothing computed, nothing emitted.
+        if (invoice.Kind is not (InvoiceKind.CreditNote or InvoiceKind.Correction)
+            && invoice.PaymentTermsDays is { } paymentTermsDays)
+            invoice.DueDate = InvoiceDates.LocalIssueDate(invoice).AddDays(paymentTermsDays);
+
         // 3. Calculate totals and write the ZUGFeRD XML (needs the number inside).
         InvoiceCalculationResult calculation = InvoiceCalculator.Calculate(InvoiceCalculationMapper.ToCalculationInput(invoice));
         byte[] xmlBytes = ZugferdXmlWriter.Write(invoice, calculation);
@@ -116,6 +122,7 @@ public class InvoiceIssuingService(
             fresh.Number = number;
             fresh.Status = InvoiceStatus.Issued;
             fresh.IssuedAtUtc = issueDateUtc;
+            fresh.DueDate = invoice.DueDate;
             fresh.LineTotalAmount = calculation.LineTotalAmount;
             fresh.AllowanceTotalAmount = calculation.AllowanceTotalAmount;
             fresh.ChargeTotalAmount = calculation.ChargeTotalAmount;

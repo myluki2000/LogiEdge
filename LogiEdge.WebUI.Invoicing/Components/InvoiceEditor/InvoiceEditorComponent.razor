@@ -124,6 +124,10 @@
                     <label class="form-label">@L["PrepaidLabel", Invoice.Currency]</label>
                     <BetterInputNumber BindEvent="BindEvent.OnInput" Value="_header.PrepaidAmount" class="form-control" step="0.01" ValueChanged="e => { _header.PrepaidAmount = e; RecomputeTotals(); DebounceSave(); }" />
                 </div>
+                <div class="col-md-4">
+                    <label class="form-label">@L["PaymentTermsDaysLabel"]</label>
+                    <input type="number" class="form-control" min="0" max="999" step="1" value="@_header.PaymentTermsDays" @oninput="OnPaymentTermsDaysInput" />
+                </div>
             </div>
             <div class="row g-3">
                 <div class="col-12">
@@ -578,6 +582,22 @@
         _stateVersion++;
         // The debouncer may drain on a threadpool thread; marshal the persist back to the renderer.
         Debouncer.Debounce(() => InvokeAsync(PersistStateAsync));
+    }
+
+    /// <summary>Payment-terms-days input handler: blank clears the value (no due date); values
+    /// outside the 0..999 range are ignored client-side (the service re-validates on save).</summary>
+    private void OnPaymentTermsDaysInput(ChangeEventArgs e)
+    {
+        string? raw = e.Value?.ToString();
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            _header.PaymentTermsDays = null;
+        }
+        else if (int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out int days) && days is >= 0 and <= 999)
+        {
+            _header.PaymentTermsDays = days;
+        }
+        DebounceSave();
     }
 
     /// <summary>Debounced auto-save action: persists the current edit state unless it is already persisted.</summary>

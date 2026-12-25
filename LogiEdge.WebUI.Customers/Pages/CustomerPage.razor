@@ -22,6 +22,7 @@
     private string _canonicalName = string.Empty;
     private string _shortName = string.Empty;
     private string _vatId = string.Empty;
+    private int? _paymentTermsDays;
     private string? _feedbackError;
     private string? _feedbackSuccess;
 
@@ -92,7 +93,7 @@
         return true;
     }
 
-    private bool HasNameChanges => _customer != null && (_canonicalName != _customer.CanonicalName || _shortName != _customer.ShortName || !IsSameValue(_vatId, _customer.VatId));
+    private bool HasNameChanges => _customer != null && (_canonicalName != _customer.CanonicalName || _shortName != _customer.ShortName || !IsSameValue(_vatId, _customer.VatId) || _paymentTermsDays != _customer.PaymentTermsDays);
 
     private void ResetNameFields()
     {
@@ -101,6 +102,7 @@
             _canonicalName = _customer.CanonicalName;
             _shortName = _customer.ShortName;
             _vatId = _customer.VatId ?? string.Empty;
+            _paymentTermsDays = _customer.PaymentTermsDays;
         }
     }
 
@@ -115,7 +117,13 @@
             return;
         }
 
-        CustomerDto? updated = await CustomerService.UpdateCustomerAsync(Id, _canonicalName.Trim(), _shortName.Trim(), _vatId.NullIfEmpty());
+        if (_paymentTermsDays is < 0 or > 999)
+        {
+            _feedbackError = "Payment terms must be between 0 and 999 days!";
+            return;
+        }
+
+        CustomerDto? updated = await CustomerService.UpdateCustomerAsync(Id, _canonicalName.Trim(), _shortName.Trim(), _vatId.NullIfEmpty(), _paymentTermsDays);
         if (updated == null)
         {
             _feedbackError = CustomerGoneMessage;
@@ -492,6 +500,9 @@ else
                             <dt>VAT ID</dt>
                             <dd>@(string.IsNullOrWhiteSpace(_customer.VatId) ? "—" : _customer.VatId)</dd>
 
+                            <dt>Zahlungsziel (Tage)</dt>
+                            <dd>@(_customer.PaymentTermsDays?.ToString() ?? "—")</dd>
+
                             <dt>ID</dt>
                             <dd class="font-monospace small">@_customer.Id</dd>
                         </dl>
@@ -529,6 +540,11 @@ else
                                 <label class="form-label">VAT ID</label>
                                 <HxInputText @bind-Value="_vatId" Placeholder="e.g. DE123456789" />
                                 <div class="form-text">Optional VAT identification number.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Zahlungsziel (Tage)</label>
+                                <InputNumber @bind-Value="_paymentTermsDays" Step="1" class="form-control" />
+                                <div class="form-text">Optional per-customer payment target in days (0–999); overrides the global invoice setting.</div>
                             </div>
                         </div>
 

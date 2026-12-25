@@ -626,6 +626,91 @@ public class InvoiceServiceTests : IAsyncLifetime
 
     // --- Helpers ------------------------------------------------------------------
 
+    // --- Payment target (PaymentTermsDays) ---------------------------------------
+
+    [Fact]
+    public async Task CreateAsync_SnapshotsPaymentTermsDaysFromSettings_LaterChangesDoNotAffectDraft()
+    {
+        InvoiceSettingsDto current = await settings.GetAsync();
+        current.PaymentTermsDays = 14;
+        await settings.UpdateAsync(current);
+
+        InvoiceDto created = await invoices.CreateAsync(AdHocRequest());
+        Assert.Equal(14, created.PaymentTermsDays);
+
+        // Snapshot pattern: changing the general setting later does not touch existing drafts.
+        current = await settings.GetAsync();
+        current.PaymentTermsDays = 30;
+        await settings.UpdateAsync(current);
+
+        InvoiceDto reloaded = (await invoices.GetAsync(created.Id))!;
+        Assert.Equal(14, reloaded.PaymentTermsDays);
+    }
+
+    [Fact]
+    public async Task CreateAsync_KnownCustomer_CustomerPaymentTermsDays_OverridesGeneralSetting()
+    {
+        InvoiceSettingsDto current = await settings.GetAsync();
+        current.PaymentTermsDays = 30;
+        await settings.UpdateAsync(current);
+
+        Guid customerId = await AddCustomerAsync("Muster GmbH", "Deutschland", "DE123456789");
+        await customers.UpdateCustomerAsync(customerId, "Muster GmbH", "Muster", "DE123456789", paymentTermsDays: 14);
+
+        InvoiceDto dto = await invoices.CreateAsync(new CreateInvoiceRequest { CustomerId = customerId });
+        Assert.Equal(14, dto.PaymentTermsDays);
+    }
+
+    [Fact]
+    public async Task CreateAsync_KnownCustomer_WithoutCustomerPaymentTermsDays_FallsBackToGeneralSetting()
+    {
+        InvoiceSettingsDto current = await settings.GetAsync();
+        current.PaymentTermsDays = 30;
+        await settings.UpdateAsync(current);
+
+        Guid customerId = await AddCustomerAsync("Muster GmbH", "Deutschland", "DE123456789");
+
+        InvoiceDto dto = await invoices.CreateAsync(new CreateInvoiceRequest { CustomerId = customerId });
+        Assert.Equal(30, dto.PaymentTermsDays);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_SetsAndClearsPaymentTermsDays()
+    {
+        InvoiceDto created = await invoices.CreateAsync(AdHocRequest());
+        Assert.Null(created.PaymentTermsDays);
+
+        InvoiceDto withDays = await invoices.UpdateAsync(created.Id, UpdateRequest(created, paymentTermsDays: 7));
+        Assert.Equal(7, withDays.PaymentTermsDays);
+
+        InvoiceDto cleared = await invoices.UpdateAsync(created.Id, UpdateRequest(created, paymentTermsDays: null));
+        Assert.Null(cleared.PaymentTermsDays);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(1000)]
+    public async Task UpdateAsync_InvalidPaymentTermsDays_Rejected(int days)
+    {
+        InvoiceDto created = await invoices.CreateAsync(AdHocRequest());
+
+        await Assert.ThrowsAsync<ArgumentException>(
+            () => invoices.UpdateAsync(created.Id, UpdateRequest(created, paymentTermsDays: days)));
+    }
+
+    /// <summary>Minimal draft-update request echoing the created buyer snapshot (UpdateAsync replaces it wholesale).</summary>
+    private static UpdateInvoiceRequest UpdateRequest(InvoiceDto invoice, int? paymentTermsDays = null) => new()
+    {
+        BuyerName = invoice.BuyerName,
+        BuyerStreet = invoice.BuyerStreet,
+        BuyerHouseNumber = invoice.BuyerHouseNumber,
+        BuyerZipCode = invoice.BuyerZipCode,
+        BuyerCity = invoice.BuyerCity,
+        BuyerCountryCode = invoice.BuyerCountryCode,
+        BuyerVatId = invoice.BuyerVatId,
+        PaymentTermsDays = paymentTermsDays,
+    };
+
     private static CreateInvoiceRequest AdHocRequest() => new()
     {
         BuyerName = "Käufer GmbH",

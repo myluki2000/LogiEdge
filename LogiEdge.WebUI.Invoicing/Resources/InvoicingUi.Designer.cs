@@ -896,6 +896,15 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;DueDateDisplayLabel&quot;.
+        /// </summary>
+        public static string DueDateDisplayLabel {
+            get {
+                return ResourceManager.GetString("DueDateDisplayLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to the base (English) value of &quot;DownloadPdfLink&quot;.
         /// </summary>
         public static string DownloadPdfLink {
@@ -1972,6 +1981,24 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         public static string PaymentMeansSelectTitle {
             get {
                 return ResourceManager.GetString("PaymentMeansSelectTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;PaymentTermsDaysLabel&quot;.
+        /// </summary>
+        public static string PaymentTermsDaysLabel {
+            get {
+                return ResourceManager.GetString("PaymentTermsDaysLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;PaymentTermsDaysPlaceholderHelp&quot;.
+        /// </summary>
+        public static string PaymentTermsDaysPlaceholderHelp {
+            get {
+                return ResourceManager.GetString("PaymentTermsDaysPlaceholderHelp", resourceCulture);
             }
         }
         
