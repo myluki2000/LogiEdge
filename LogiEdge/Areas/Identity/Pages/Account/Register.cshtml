@@ -1,0 +1,13 @@
+@page
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Mvc
+@* Self-registration is intentionally disabled. This page shadows the Identity.UI package's
+   register page (same route) and answers 404 for GET and POST, so visitors cannot create
+   accounts; accounts are provisioned by an admin (dev seeds live in Identity/TestUserSeeder). *@
+@attribute [AllowAnonymous]
+@functions
+{
+    public IActionResult OnGet() => NotFound();
+
+    public IActionResult OnPost() => NotFound();
+}
