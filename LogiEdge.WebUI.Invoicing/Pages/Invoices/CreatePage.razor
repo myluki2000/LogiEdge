@@ -170,9 +170,10 @@
 
 <div class="invoice-create-page">
     <div class="d-flex align-items-center flex-wrap gap-3 mb-4">
-        <HxButton Color="ThemeColor.Secondary" OnClick="@(() => NavigationManager.NavigateToRoute<IndexPage>())">
-            <span class="material-symbols-rounded" style="font-size: 18px;">arrow_back</span>
-        </HxButton>
+        <button type="button" class="invoice-create-back-btn" title="@L["BackToInvoicesTooltip"]" aria-label="@L["BackToInvoicesTooltip"]"
+                @onclick="@(() => NavigationManager.NavigateToRoute<IndexPage>())">
+            <span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>
+        </button>
         <h3 class="mb-0">@L["NewDocumentPageTitle"]</h3>
     </div>
 

@@ -1,0 +1,21 @@
+.invoice-create-back-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: none;
+    background: transparent;
+    border-radius: 0.375rem;
+    color: var(--bs-body-color, #212529);
+}
+
+.invoice-create-back-btn:hover {
+    background-color: rgba(0, 0, 0, 0.06);
+}
+
+.invoice-create-back-btn .material-symbols-rounded {
+    font-size: 1.25rem;
+    line-height: 1;
+}
