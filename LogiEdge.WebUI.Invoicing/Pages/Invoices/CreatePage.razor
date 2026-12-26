@@ -7,6 +7,7 @@
 @using LogiEdge.Service.Invoicing.Services
 @using LogiEdge.Shared.Utility
 @using LogiEdge.WebUI.Invoicing.Components
+@using LogiEdge.WebUI.Shared.Components
 
 @inject InvoiceService InvoiceService
 @inject CustomerManagementService CustomerService
@@ -165,7 +166,6 @@
         }
     }
 
-    private string CustomerText(CustomerDto customer) => L["NameCodeOptionFormat", customer.ShortName, customer.Abbreviation];
 }
 
 <div class="invoice-create-page">
@@ -223,15 +223,11 @@
                 else
                 {
                     <div class="mb-3" style="max-width: 480px;">
-                        <HxSelect TItem="CustomerDto" TValue="Guid?"
-                                  Data="_customers"
-                                  ValueSelector="c => c.Id"
-                                  TextSelector="CustomerText" 
-                                  Label="@L["CustomerLabel"]"
-                                  Nullable="true"
-                                  NullText="@L["SelectCustomerOption"]"
-                                  @bind-Value:get="_selectedCustomerId"
-                                  @bind-Value:set="OnCustomerSelected" />
+                        <CustomerSelect Label="@L["CustomerLabel"]"
+                                        Placeholder="@L["SelectCustomerOption"]"
+                                        Value="_selectedCustomerId"
+                                        ValueChanged="OnCustomerSelected"
+                                        Data="_customers" />
                     </div>
                     @if (_prefillWarning is not null)
                     {

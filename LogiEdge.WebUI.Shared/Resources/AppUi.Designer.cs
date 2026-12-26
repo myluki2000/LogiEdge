@@ -61,6 +61,69 @@ namespace LogiEdge.WebUI.Shared.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Clear selection.
+        /// </summary>
+        internal static string CustomerSelectClearAriaLabel {
+            get {
+                return ResourceManager.GetString("CustomerSelectClearAriaLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Favorites.
+        /// </summary>
+        internal static string CustomerSelectFavoritesHeader {
+            get {
+                return ResourceManager.GetString("CustomerSelectFavoritesHeader", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mark as favorite.
+        /// </summary>
+        internal static string CustomerSelectMarkFavorite {
+            get {
+                return ResourceManager.GetString("CustomerSelectMarkFavorite", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No matching customers..
+        /// </summary>
+        internal static string CustomerSelectNoResults {
+            get {
+                return ResourceManager.GetString("CustomerSelectNoResults", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} ({1}).
+        /// </summary>
+        internal static string CustomerSelectOptionFormat {
+            get {
+                return ResourceManager.GetString("CustomerSelectOptionFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Remove from favorites.
+        /// </summary>
+        internal static string CustomerSelectRemoveFavorite {
+            get {
+                return ResourceManager.GetString("CustomerSelectRemoveFavorite", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Search customers....
+        /// </summary>
+        internal static string CustomerSelectSearchPlaceholder {
+            get {
+                return ResourceManager.GetString("CustomerSelectSearchPlaceholder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Invoice building blocks.
         /// </summary>
         internal static string InvoiceBuildingBlocksNavItem {

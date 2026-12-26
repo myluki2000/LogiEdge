@@ -15,6 +15,27 @@
   <data name="InvoicesNavItem" xml:space="preserve">
     <value>Rechnungen</value>
   </data>
+  <data name="CustomerSelectClearAriaLabel" xml:space="preserve">
+    <value>Auswahl aufheben</value>
+  </data>
+  <data name="CustomerSelectFavoritesHeader" xml:space="preserve">
+    <value>Favoriten</value>
+  </data>
+  <data name="CustomerSelectMarkFavorite" xml:space="preserve">
+    <value>Als Favorit markieren</value>
+  </data>
+  <data name="CustomerSelectNoResults" xml:space="preserve">
+    <value>Keine passenden Kunden.</value>
+  </data>
+  <data name="CustomerSelectOptionFormat" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="CustomerSelectRemoveFavorite" xml:space="preserve">
+    <value>Aus den Favoriten entfernen</value>
+  </data>
+  <data name="CustomerSelectSearchPlaceholder" xml:space="preserve">
+    <value>Kunden suchen...</value>
+  </data>
   <data name="InvoiceBuildingBlocksNavItem" xml:space="preserve">
     <value>Rechnungsbaukästen</value>
   </data>

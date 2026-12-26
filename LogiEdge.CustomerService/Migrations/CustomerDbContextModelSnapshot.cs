@@ -113,6 +113,29 @@ namespace LogiEdge.CustomerService.Migrations
                     b.ToTable("Customers");
                 });
 
+            modelBuilder.Entity("LogiEdge.CustomerService.Data.CustomerFavorite", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "CustomerId")
+                        .IsUnique();
+
+                    b.ToTable("CustomerFavorites");
+                });
+
             modelBuilder.Entity("LogiEdge.CustomerService.Data.Address", b =>
                 {
                     b.HasOne("LogiEdge.CustomerService.Data.Customer", null)

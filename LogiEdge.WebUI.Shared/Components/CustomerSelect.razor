@@ -1,0 +1,237 @@
+@using LogiEdge.CustomerService.Dto
+@using LogiEdge.CustomerService.Services
+@using LogiEdge.Shared.Utility
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.Extensions.Localization
+@using LogiEdge.WebUI.Shared.Resources
+@inject CustomerManagementService CustomerManagementService
+@inject CustomerFavoritesService CustomerFavoritesService
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject IStringLocalizer<AppUi> Localizer
+
+<div class="customer-select">
+    @if (!string.IsNullOrEmpty(Label))
+    {
+        <label class="form-label customer-select-label">@Label</label>
+    }
+    <div class="customer-select-control">
+        <button type="button"
+                class="form-select customer-select-trigger @(Value is not null ? "customer-select-trigger-clearable" : "")"
+                aria-haspopup="listbox"
+                aria-expanded="@(_isOpen ? "true" : "false")"
+                @onclick="TogglePopup">
+            <span class="customer-select-trigger-text">@(Value is null ? Placeholder : SelectedLabel)</span>
+        </button>
+        @if (Value is not null)
+        {
+            <button type="button" class="customer-select-clear"
+                    title="@Localizer["CustomerSelectClearAriaLabel"]"
+                    aria-label="@Localizer["CustomerSelectClearAriaLabel"]"
+                    @onclick="ClearAsync">
+                <span class="material-symbols-rounded" aria-hidden="true">close</span>
+            </button>
+        }
+        @if (_isOpen)
+        {
+            @* transparent full-screen backdrop: any click outside the popup closes it *@
+            <div class="customer-select-backdrop" @onclick="ClosePopup"></div>
+            <div class="customer-select-popup" @onkeydown="OnPopupKeyDown">
+                <input type="text" class="form-control form-control-sm customer-select-search"
+                       placeholder="@Localizer["CustomerSelectSearchPlaceholder"]"
+                       @bind="_search" @bind:event="oninput" @ref="_searchInput" />
+                <div class="customer-select-list">
+                    @{
+                        List<CustomerDto> favorites = FilteredFavorites();
+                        List<CustomerDto> all = FilteredAll();
+                    }
+                    @if (favorites.Count > 0)
+                    {
+                        <div class="customer-select-section">@Localizer["CustomerSelectFavoritesHeader"]</div>
+                        @foreach (CustomerDto customer in favorites)
+                        {
+                            @RenderRow(customer)
+                        }
+                        <hr class="customer-select-divider" />
+                    }
+                    @foreach (CustomerDto customer in all)
+                    {
+                        @RenderRow(customer)
+                    }
+                    @if (favorites.Count == 0 && all.Count == 0)
+                    {
+                        <div class="customer-select-empty">@Localizer["CustomerSelectNoResults"]</div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    /// <summary>Selected customer id; null shows the placeholder.</summary>
+    [Parameter] public Guid? Value { get; set; }
+
+    [Parameter] public EventCallback<Guid?> ValueChanged { get; set; }
+
+    /// <summary>Optional label rendered above the control.</summary>
+    [Parameter] public string? Label { get; set; }
+
+    /// <summary>Text shown while no customer is selected.</summary>
+    [Parameter] public string? Placeholder { get; set; }
+
+    /// <summary>Optional pre-loaded customer list; when null the component loads all customers itself.</summary>
+    [Parameter] public IEnumerable<CustomerDto>? Data { get; set; }
+
+    private ElementReference _searchInput;
+    private List<CustomerDto>? _customers;
+    private IEnumerable<CustomerDto>? _dataSource;
+    private HashSet<Guid>? _favoriteIds;
+    private bool _favoritesResolved;
+    private bool _searchFocused;
+    private bool _isOpen;
+    private string _search = string.Empty;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!ReferenceEquals(Data, _dataSource) || _customers is null)
+        {
+            _dataSource = Data;
+            _customers = Data?.ToList() ?? await CustomerManagementService.GetCustomersAsync();
+        }
+
+        if (!_favoritesResolved)
+        {
+            _favoritesResolved = true;
+            try
+            {
+                Guid userId = await AuthenticationStateProvider.GetUserIdAsync();
+                _favoriteIds = await CustomerFavoritesService.GetFavoriteCustomerIdsAsync(userId);
+            }
+            catch
+            {
+                // unauthenticated (or favorites unavailable): render the dropdown without favorites/stars
+                _favoriteIds = null;
+            }
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_isOpen && !_searchFocused)
+        {
+            _searchFocused = true;
+            await _searchInput.FocusAsync();
+        }
+    }
+
+    private string? SelectedLabel => Value is null ? null : FormatLabel(_customers?.FirstOrDefault(c => c.Id == Value));
+
+    private string FormatLabel(CustomerDto? customer) =>
+        customer is null
+            ? Placeholder ?? string.Empty
+            : Localizer["CustomerSelectOptionFormat", customer.ShortName, customer.Abbreviation];
+
+    // all customers, alphabetically by ShortName (case-insensitive), filtered by the search text
+    private List<CustomerDto> FilteredAll() =>
+        (_customers ?? [])
+            .Where(MatchesSearch)
+            .OrderBy(c => c.ShortName, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+    // favorited customers only (favorites-first section), same search + alphabetical ordering;
+    // empty when the user is unauthenticated or has no matching favorites
+    private List<CustomerDto> FilteredFavorites() =>
+        _favoriteIds is null
+            ? []
+            : FilteredAll().Where(c => _favoriteIds.Contains(c.Id)).ToList();
+
+    private bool MatchesSearch(CustomerDto customer)
+    {
+        if (string.IsNullOrWhiteSpace(_search))
+        {
+            return true;
+        }
+
+        return customer.ShortName.Contains(_search, StringComparison.OrdinalIgnoreCase)
+            || customer.CanonicalName.Contains(_search, StringComparison.OrdinalIgnoreCase)
+            || customer.Abbreviation.Contains(_search, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private RenderFragment RenderRow(CustomerDto customer)
+    {
+        return @<div class="customer-select-row" role="button" @onclick="() => SelectAsync(customer)">
+            <span class="customer-select-row-label">@FormatLabel(customer)</span>
+            @if (_favoriteIds is not null)
+            {
+                <button type="button"
+                        class="customer-select-star @(IsFavorite(customer.Id) ? "customer-select-star-on" : "")"
+                        title="@(IsFavorite(customer.Id) ? Localizer["CustomerSelectRemoveFavorite"] : Localizer["CustomerSelectMarkFavorite"])"
+                        aria-label="@(IsFavorite(customer.Id) ? Localizer["CustomerSelectRemoveFavorite"] : Localizer["CustomerSelectMarkFavorite"])"
+                        @onclick:stopPropagation="true"
+                        @onclick="() => ToggleFavoriteAsync(customer)">
+                    <span class="material-symbols-rounded @(IsFavorite(customer.Id) ? "filled" : "")" aria-hidden="true">star</span>
+                </button>
+            }
+        </div>;
+    }
+
+    private bool IsFavorite(Guid customerId) => _favoriteIds?.Contains(customerId) ?? false;
+
+    private void TogglePopup()
+    {
+        _isOpen = !_isOpen;
+        _searchFocused = false;
+        if (!_isOpen)
+        {
+            _search = string.Empty;
+        }
+    }
+
+    private void ClosePopup()
+    {
+        _isOpen = false;
+        _searchFocused = false;
+        _search = string.Empty;
+    }
+
+    private void OnPopupKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+        {
+            ClosePopup();
+        }
+    }
+
+    private async Task SelectAsync(CustomerDto customer)
+    {
+        ClosePopup();
+        Value = customer.Id;
+        await ValueChanged.InvokeAsync(customer.Id);
+    }
+
+    private async Task ClearAsync()
+    {
+        Value = null;
+        await ValueChanged.InvokeAsync(null);
+    }
+
+    private async Task ToggleFavoriteAsync(CustomerDto customer)
+    {
+        try
+        {
+            Guid userId = await AuthenticationStateProvider.GetUserIdAsync();
+            await CustomerFavoritesService.ToggleFavoriteAsync(userId, customer.Id);
+            if (_favoriteIds is not null)
+            {
+                if (!_favoriteIds.Add(customer.Id))
+                {
+                    _favoriteIds.Remove(customer.Id);
+                }
+            }
+        }
+        catch
+        {
+            // keep the popup and UI state untouched if the toggle fails server-side
+        }
+    }
+}
