@@ -30,6 +30,7 @@ namespace LogiEdge.WebUI.Shared
                 Roles = [AppRoles.Admin],
                 Children =
                 [
+                    new() { Label = "Users", Href = "/Settings/Users", Icon = "group", Order = 50, Roles = [AppRoles.Admin] },
                     new() { Label = "API Tokens", Href = "/Settings/Tokens", Icon = "vpn_key", Order = 100, Roles = [AppRoles.Admin] },
                 ],
             },

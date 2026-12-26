@@ -1,0 +1,127 @@
+@page "/Settings/Users/Create"
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Identity
+@using LogiEdge.Shared
+@using LogiEdge.WebUI.Shared.Shared
+@attribute [Authorize(Roles = AppRoles.Admin)]
+@inject UserManager<IdentityUser> UserManager
+@inject RoleManager<IdentityRole> RoleManager
+@inject NavigationManager Navigation
+
+@code {
+    private string _email = "";
+    private string _password = "";
+    private string _confirmPassword = "";
+    private HashSet<string> _selectedRoles = [];
+    private string? _formError;
+    private List<string>? _roles;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _roles = RoleManager.Roles.OrderBy(r => r.Name).Select(r => r.Name!).ToList();
+    }
+
+    private async Task CreateAsync()
+    {
+        _formError = null;
+
+        string email = _email.Trim();
+        if (string.IsNullOrWhiteSpace(email) || !email.Contains('@'))
+        {
+            _formError = "A valid email is required (it doubles as the user name / login).";
+            return;
+        }
+        if (_password.Length == 0)
+        {
+            _formError = "A password is required.";
+            return;
+        }
+        if (_password != _confirmPassword)
+        {
+            _formError = "The password confirmation does not match.";
+            return;
+        }
+
+        // UserName mirrors Email: the login form signs in with the email as user name
+        // (see Identity/TestUserSeeder and Areas/Identity/Pages/Account/Login.cshtml).
+        IdentityUser user = new() { UserName = email, Email = email };
+        IdentityResult result = await UserManager.CreateAsync(user, _password);
+        if (!result.Succeeded)
+        {
+            _formError = string.Join(" ", result.Errors.Select(e => e.Description));
+            return;
+        }
+
+        // RequireConfirmedAccount is off app-wide, but marking the address confirmed keeps the
+        // account consistent with the seeded users (UserName == Email).
+        user.EmailConfirmed = true;
+        await UserManager.UpdateAsync(user);
+        if (_selectedRoles.Count > 0)
+        {
+            IdentityResult roleResult = await UserManager.AddToRolesAsync(user, _selectedRoles);
+            if (!roleResult.Succeeded)
+            {
+                _formError = string.Join(" ", roleResult.Errors.Select(e => e.Description));
+                return;
+            }
+        }
+
+        Navigation.NavigateTo("/Settings/Users");
+    }
+}
+
+<div class="d-flex align-items-center gap-2 mb-3">
+    <button type="button" class="user-back-btn" title="Back to users" aria-label="Back to users"
+            @onclick="() => Navigation.NavigateToRoute<Index>()">
+        <span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>
+    </button>
+    <h3 class="mb-0">Create user</h3>
+</div>
+
+<div class="card" style="max-width: 640px;">
+    <div class="card-body">
+        @if (_roles == null)
+        {
+            <p>Loading...</p>
+        }
+        else
+        {
+            @if (_formError != null)
+            {
+                <div class="alert alert-danger py-2">@_formError</div>
+            }
+
+            <form @onsubmit="CreateAsync" @onsubmit:preventDefault>
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label" for="user-email">Email (also the login / user name)</label>
+                        <input id="user-email" type="email" class="form-control" required @bind="_email" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="user-password">Password</label>
+                        <input id="user-password" type="password" class="form-control" required @bind="_password" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="user-password-confirm">Confirm password</label>
+                        <input id="user-password-confirm" type="password" class="form-control" required @bind="_confirmPassword" />
+                    </div>
+                    <div class="col-12">
+                        <span class="form-label d-block">Roles</span>
+                        @foreach (string role in _roles)
+                        {
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="role-@role"
+                                       checked="@_selectedRoles.Contains(role)"
+                                       @onchange="() => { if (!_selectedRoles.Remove(role)) { _selectedRoles.Add(role); } }" />
+                                <label class="form-check-label" for="role-@role">@role</label>
+                            </div>
+                        }
+                    </div>
+                    <div class="col-12 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">Create user</button>
+                    </div>
+                </div>
+            </form>
+        }
+    </div>
+</div>

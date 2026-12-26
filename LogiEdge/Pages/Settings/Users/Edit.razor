@@ -1,0 +1,280 @@
+@page "/Settings/Users/Edit"
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Identity
+@using LogiEdge.Shared
+@using LogiEdge.Shared.Utility
+@using LogiEdge.WebUI.Shared.Shared
+@attribute [Authorize(Roles = AppRoles.Admin)]
+@inject UserManager<IdentityUser> UserManager
+@inject RoleManager<IdentityRole> RoleManager
+@inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+@code {
+    [SupplyParameterFromQuery]
+    public Guid? UserId { get; set; }
+
+    private IdentityUser? _user;
+    private List<string>? _allRoles;
+    private HashSet<string> _selectedRoles = [];
+    private string _email = "";
+    private string _newPassword = "";
+    private string? _profileMessage;
+    private string? _profileError;
+    private string? _passwordMessage;
+    private string? _passwordError;
+    private string? _statusMessage;
+    private string? _statusError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _user = UserId is { } id ? await UserManager.FindByIdAsync(id.ToString()) : null;
+        if (_user == null)
+        {
+            return;
+        }
+
+        _currentUserId = await AuthenticationStateProvider.GetUserIdAsync();
+        _email = _user.Email ?? _user.UserName ?? "";
+        _allRoles = RoleManager.Roles.OrderBy(r => r.Name).Select(r => r.Name!).ToList();
+        _selectedRoles = [.. await UserManager.GetRolesAsync(_user)];
+    }
+
+    private Guid? _currentUserId;
+
+    private bool IsSelf => _user != null && _currentUserId is { } currentId && currentId.ToString() == _user.Id;
+
+    private bool IsLocked => _user?.LockoutEnd is { } end && end > DateTimeOffset.UtcNow;
+
+    private void GoBack() => Navigation.NavigateToRoute<Index>();
+
+    private async Task SaveProfileAsync()
+    {
+        _profileMessage = null;
+        _profileError = null;
+        if (_user == null)
+        {
+            return;
+        }
+
+        string email = _email.Trim();
+        if (string.IsNullOrWhiteSpace(email) || !email.Contains('@'))
+        {
+            _profileError = "A valid email is required (it doubles as the user name / login).";
+            return;
+        }
+
+        // UserName mirrors Email — the login form signs in with the email as user name.
+        IdentityResult emailResult = await UserManager.SetEmailAsync(_user, email);
+        IdentityResult nameResult = await UserManager.SetUserNameAsync(_user, email);
+        IdentityResult[] results = [emailResult, nameResult];
+        if (results.Any(r => !r.Succeeded))
+        {
+            _profileError = string.Join(" ", results.Where(r => !r.Succeeded).SelectMany(r => r.Errors).Select(e => e.Description));
+            return;
+        }
+
+        _user.EmailConfirmed = true;
+        await UserManager.UpdateAsync(_user);
+
+        // Sync the roles with the checkboxes.
+        List<string> currentRoles = [.. await UserManager.GetRolesAsync(_user)];
+        List<string> toAdd = _selectedRoles.Except(currentRoles).ToList();
+        List<string> toRemove = currentRoles.Except(_selectedRoles).ToList();
+        if (toAdd.Count > 0 && !(await UserManager.AddToRolesAsync(_user, toAdd)).Succeeded)
+        {
+            _profileError = "The roles could not be updated.";
+            return;
+        }
+        if (toRemove.Count > 0 && !(await UserManager.RemoveFromRolesAsync(_user, toRemove)).Succeeded)
+        {
+            _profileError = "The roles could not be updated.";
+            return;
+        }
+
+        _profileMessage = "Saved.";
+    }
+
+    private async Task ResetPasswordAsync()
+    {
+        _passwordMessage = null;
+        _passwordError = null;
+        if (_user == null)
+        {
+            return;
+        }
+
+        if (_newPassword.Length == 0)
+        {
+            _passwordError = "Enter a new password.";
+            return;
+        }
+
+        // Local accounts: replace the credential hash directly (admin-driven reset without email).
+        await UserManager.RemovePasswordAsync(_user);
+        IdentityResult result = await UserManager.AddPasswordAsync(_user, _newPassword);
+        if (!result.Succeeded)
+        {
+            _passwordError = string.Join(" ", result.Errors.Select(e => e.Description));
+            return;
+        }
+
+        _newPassword = "";
+        _passwordMessage = "The password was reset.";
+    }
+
+    private async Task ToggleLockAsync()
+    {
+        _statusMessage = null;
+        _statusError = null;
+        if (_user == null)
+        {
+            return;
+        }
+
+        if (IsSelf)
+        {
+            _statusError = "You cannot lock your own account.";
+            return;
+        }
+
+        bool wasLocked = IsLocked;
+        IdentityResult enabledResult = await UserManager.SetLockoutEnabledAsync(_user, true);
+        IdentityResult lockResult = wasLocked
+            ? await UserManager.SetLockoutEndDateAsync(_user, null)
+            : await UserManager.SetLockoutEndDateAsync(_user, DateTimeOffset.MaxValue);
+        if (!enabledResult.Succeeded || !lockResult.Succeeded)
+        {
+            _statusError = "The account status could not be changed.";
+            return;
+        }
+
+        _statusMessage = wasLocked ? "The account was unlocked." : "The account was locked — sign-in is now rejected.";
+        _user = await UserManager.FindByIdAsync(_user.Id.ToString());
+    }
+}
+
+@if (_user == null)
+{
+    <div class="d-flex align-items-center gap-2 mb-3">
+        <button type="button" class="user-back-btn" title="Back to users" aria-label="Back to users" @onclick="GoBack">
+            <span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>
+        </button>
+        <h3 class="mb-0">User not found</h3>
+    </div>
+}
+else
+{
+    <div class="d-flex align-items-center gap-2 mb-3">
+        <button type="button" class="user-back-btn" title="Back to users" aria-label="Back to users" @onclick="GoBack">
+            <span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>
+        </button>
+        <h3 class="mb-0">@(_user.Email ?? _user.UserName)</h3>
+        @if (IsLocked)
+        {
+            <span class="badge text-bg-danger">Locked</span>
+        }
+        else
+        {
+            <span class="badge text-bg-success">Active</span>
+        }
+    </div>
+
+    <div class="card mb-4" style="max-width: 640px;">
+        <div class="card-header">Profile &amp; roles</div>
+        <div class="card-body">
+            @if (_profileError != null)
+            {
+                <div class="alert alert-danger py-2">@_profileError</div>
+            }
+            @if (_profileMessage != null)
+            {
+                <div class="alert alert-success py-2">@_profileMessage</div>
+            }
+
+            <form @onsubmit="SaveProfileAsync" @onsubmit:preventDefault>
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label" for="edit-email">Email (also the login / user name)</label>
+                        <input id="edit-email" type="email" class="form-control" required @bind="_email" />
+                    </div>
+                    <div class="col-12">
+                        <span class="form-label d-block">Roles</span>
+                        @foreach (string role in _allRoles ?? [])
+                        {
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="edit-role-@role"
+                                       checked="@_selectedRoles.Contains(role)"
+                                       @onchange="() => { if (!_selectedRoles.Remove(role)) { _selectedRoles.Add(role); } }" />
+                                <label class="form-check-label" for="edit-role-@role">@role</label>
+                            </div>
+                        }
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-primary">Save</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card mb-4" style="max-width: 640px;">
+        <div class="card-header">Reset password</div>
+        <div class="card-body">
+            @if (_passwordError != null)
+            {
+                <div class="alert alert-danger py-2">@_passwordError</div>
+            }
+            @if (_passwordMessage != null)
+            {
+                <div class="alert alert-success py-2">@_passwordMessage</div>
+            }
+
+            <form @onsubmit="ResetPasswordAsync" @onsubmit:preventDefault>
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label" for="reset-password">New password</label>
+                        <input id="reset-password" type="password" class="form-control" @bind="_newPassword" />
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-primary">Reset password</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card mb-4" style="max-width: 640px;">
+        <div class="card-header">Account status</div>
+        <div class="card-body">
+            @if (_statusError != null)
+            {
+                <div class="alert alert-danger py-2">@_statusError</div>
+            }
+            @if (_statusMessage != null)
+            {
+                <div class="alert alert-success py-2">@_statusMessage</div>
+            }
+            <p class="mb-3">
+                @if (IsLocked)
+                {
+                    <text>Sign-in is currently rejected for this account.</text>
+                }
+                else
+                {
+                    <text>Locking the account rejects all sign-ins without deleting any data.</text>
+                }
+            </p>
+            @if (IsSelf)
+            {
+                <div class="alert alert-secondary py-2 mb-0">You cannot change the status of your own account.</div>
+            }
+            else
+            {
+                <button type="button" class="btn @(IsLocked ? "btn-primary" : "btn-outline-danger")" @onclick="ToggleLockAsync">
+                    @(IsLocked ? "Unlock account" : "Lock account")
+                </button>
+            }
+        </div>
+    </div>
+}

@@ -1,0 +1,103 @@
+@page "/Settings/Users"
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Identity
+@using LogiEdge.Shared
+@attribute [Authorize(Roles = AppRoles.Admin)]
+@inject UserManager<IdentityUser> UserManager
+
+@code {
+    private List<UserRow>? _rows;
+    private string _search = "";
+
+    private sealed record UserRow(IdentityUser User, List<string> Roles, DateTimeOffset? LockoutEnd);
+
+    protected override async Task OnInitializedAsync()
+    {
+        List<IdentityUser> users = UserManager.Users.OrderBy(u => u.Email).ToList();
+        List<UserRow> rows = [];
+        foreach (IdentityUser user in users)
+        {
+            List<string> roles = [.. await UserManager.GetRolesAsync(user)];
+            rows.Add(new UserRow(user, roles, user.LockoutEnd));
+        }
+        _rows = rows;
+    }
+
+    private IEnumerable<UserRow> Filtered =>
+        (_rows ?? []).Where(row =>
+            _search.Length == 0 ||
+            (row.User.Email?.Contains(_search, StringComparison.OrdinalIgnoreCase) ?? false) ||
+            (row.User.UserName?.Contains(_search, StringComparison.OrdinalIgnoreCase) ?? false));
+
+    private static string Label(IdentityUser user) => user.Email ?? user.UserName ?? user.Id.ToString();
+
+    private static bool IsLocked(UserRow row) =>
+        row.LockoutEnd is { } end && end > DateTimeOffset.UtcNow;
+}
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <h3 class="mb-0">Users</h3>
+    <a href="/Settings/Users/Create" class="btn btn-primary">Create user</a>
+</div>
+
+@if (_rows == null)
+{
+    <p>Loading users...</p>
+}
+else
+{
+    <input type="text" class="form-control mb-3" style="max-width: 480px;"
+           placeholder="Search by email or user name..." @bind="_search" @bind:event="oninput" />
+
+    <div class="table-responsive">
+        <table class="table table-striped align-middle">
+            <thead>
+                <tr>
+                    <th>Email</th>
+                    <th>User name</th>
+                    <th>Roles</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (UserRow row in Filtered)
+                {
+                    <tr>
+                        <td>@Label(row.User)</td>
+                        <td>@(row.User.UserName ?? "-")</td>
+                        <td>
+                            @if (row.Roles.Count == 0)
+                            {
+                                <span class="text-muted">-</span>
+                            }
+                            @foreach (string role in row.Roles)
+                            {
+                                <span class="badge text-bg-secondary me-1">@role</span>
+                            }
+                        </td>
+                        <td>
+                            @if (IsLocked(row))
+                            {
+                                <span class="badge text-bg-danger" title="Locked until @row.LockoutEnd">Locked</span>
+                            }
+                            else
+                            {
+                                <span class="badge text-bg-success">Active</span>
+                            }
+                        </td>
+                        <td class="text-end">
+                            <a class="btn btn-sm btn-outline-secondary" href="/Settings/Users/Edit?userId=@row.User.Id">Edit</a>
+                        </td>
+                    </tr>
+                }
+                @if (!Filtered.Any())
+                {
+                    <tr>
+                        <td colspan="5">No users match the search.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
