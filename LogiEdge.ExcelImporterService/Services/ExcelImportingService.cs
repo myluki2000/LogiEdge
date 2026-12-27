@@ -74,6 +74,18 @@ namespace LogiEdge.ExcelImporterService.Services
                    throw new Exception("Error parsing ExcelImporterConfig config json.");
         }
 
+        /// <summary>
+        /// Resolves a customer referenced by the import config. First matches by canonical name; if no customer has
+        /// that name, falls back to the abbreviation the importer would derive from it (first two characters), since
+        /// abbreviations are unique and a second customer with the same abbreviation cannot be created. Warehouse data
+        /// is then imported into the already existing customer instead.
+        /// </summary>
+        private static Customer? FindCustomerForImport(CustomerDbContext customerDbContext, string customerName)
+        {
+            return customerDbContext.Customers.FirstOrDefault(x => x.CanonicalName == customerName)
+                ?? customerDbContext.Customers.FirstOrDefault(x => x.Abbreviation == customerName.Substring(0, 2).ToUpper());
+        }
+
         public void RunImportUsingConfig(ExcelImporterConfig config, Guid authorId)
         {
             using WarehouseDbContext warehouseDbContext = warehouseDbContextFactory.CreateDbContext();
@@ -112,7 +124,7 @@ namespace LogiEdge.ExcelImporterService.Services
                 // create customers associated with this schema if they don't exist already
                 foreach (string customerName in schema.Customers)
                 {
-                    Customer? customer = customerDbContext.Customers.FirstOrDefault(x => x.CanonicalName == customerName);
+                    Customer? customer = FindCustomerForImport(customerDbContext, customerName);
                     if (customer == null)
                     {
                         customer = customerDbContext.Customers.Add(new Customer()
@@ -138,7 +150,7 @@ namespace LogiEdge.ExcelImporterService.Services
             foreach (InventoryFileMatchingOptions options in config.InventoryFileMatchingOptions)
             {
                 // get or create the customer entry for this import
-                Customer? customer = customerDbContext.Customers.FirstOrDefault(x => x.CanonicalName == options.CustomerName);
+                Customer? customer = FindCustomerForImport(customerDbContext, options.CustomerName);
                 if (customer == null)
                 {
                     throw new Exception("Could not find defined customer with the given name " + options.CustomerName);

@@ -129,6 +129,44 @@ namespace LogiEdge.Test.ExcelImporterService
             // assert correct final count of items
             Assert.Equal(37, itemsInWarehouse.Count);
         }
+
+        /// <summary>
+        /// Tests that the import does not crash when a customer with the same abbreviation as the configured
+        /// customer name already exists (which would violate the unique abbreviation index). Instead, the warehouse
+        /// data is imported into the already existing customer.
+        /// </summary>
+        [Fact]
+        public void TestExistingCustomerWithSameAbbreviation()
+        {
+            // seed a customer whose abbreviation matches the one the importer derives from "ExampleCustomer"
+            using CustomerDbContext seedCtx = dbFixture.CustomerDbContextFactory.CreateDbContext();
+            seedCtx.Customers.Add(new Customer()
+            {
+                CanonicalName = "Example Corp",
+                ShortName = "ExampleCorp",
+                Abbreviation = "EX",
+            });
+            seedCtx.SaveChanges();
+
+            ExcelImportingService service = new(null!, dbFixture.WarehouseDbContextFactory, dbFixture.CustomerDbContextFactory, new TestSystemUserProvider());
+
+            ExcelImporterConfig config = service.LoadConfigFromPath("./Resources/TestSingleFileConfig.json");
+
+            service.RunImportUsingConfig(config, TestAuthorId);
+
+            using CustomerDbContext customerCtx = dbFixture.CustomerDbContextFactory.CreateDbContext();
+            using WarehouseDbContext warehouseCtx = dbFixture.WarehouseDbContextFactory.CreateDbContext();
+
+            // assert that no new customer was created and the existing one was kept
+            Customer existingCustomer = customerCtx.Customers.Single();
+            Assert.Equal("Example Corp", existingCustomer.CanonicalName);
+            Assert.Equal("EX", existingCustomer.Abbreviation);
+
+            // assert that all imported items belong to the existing customer
+            List<Item> items = warehouseCtx.Items.ToList();
+            Assert.NotEmpty(items);
+            Assert.All(items, x => Assert.Equal(existingCustomer.Id, x.CustomerId));
+        }
     }
 
     public class DatabaseFixture : IDisposable, IAsyncLifetime
