@@ -1,6 +1,5 @@
-/* Compact footer row; the label uses the global .le-micro-label recipe, the
-   ghost-button styles are still duplicated from the toolbar (scoped CSS cannot
-   cross component boundaries — see .notes/refactor-consolidation.md). */
+/* Compact footer row; the label uses the global .le-micro-label recipe and the
+   prev/next buttons the global .le-ghost-button recipe from site.css. */
 
 .inv-pagination {
     margin-top: 6px;
@@ -22,31 +21,3 @@
     white-space: nowrap;
 }
 
-.inv-ghost-button {
-    width: 24px;
-    height: 24px;
-    padding: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background-color: transparent;
-    border: none;
-    border-radius: 4px;
-    color: #868e96;
-    cursor: pointer;
-}
-
-.inv-ghost-button:hover:not(:disabled) {
-    background-color: rgba(0, 0, 0, 0.07);
-    color: var(--bs-primary);
-}
-
-.inv-ghost-button:disabled {
-    opacity: 0.4;
-    cursor: default;
-}
-
-.inv-ghost-button .material-symbols-rounded {
-    font-size: 16px;
-    line-height: 1;
-}

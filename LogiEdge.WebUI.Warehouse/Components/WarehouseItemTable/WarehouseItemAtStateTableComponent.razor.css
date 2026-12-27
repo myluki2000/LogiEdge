@@ -31,28 +31,6 @@
 /* Column header typography and the sorted-column color come from the global
    .le-grid-table / .le-micro-label recipe in site.css (header labels inherit). */
 
-/* Ghost-style header buttons */
-
-::deep .table-button {
-    width: 20px;
-    height: 20px;
-    padding: 0;
-    margin-left: 2px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background-color: transparent;
-    border: none;
-    color: #868e96;
-}
-
-::deep .table-button:hover {
-    background-color: rgba(0, 0, 0, 0.07);
-    color: var(--bs-primary);
-}
-
-::deep .table-button .material-symbols-rounded {
-    font-size: 14px;
-    line-height: 1;
-}
+/* Header icon buttons use the global recipes from site.css (.le-sort-button for
+   sorting, .le-ghost-button for the column-selection button). */
 

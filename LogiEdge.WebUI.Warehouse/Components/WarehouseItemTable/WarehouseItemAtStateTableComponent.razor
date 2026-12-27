@@ -294,7 +294,7 @@
                     @if (propertyName == propertyColumnsToDisplay.Last())
                     {
                         @* button to select which columns to show *@
-                        <button type="button" class="btn btn-secondary table-button column-selection-btn ms-auto" @onclick="ShowColumnSelectionModalAsync">
+                        <button type="button" class="le-ghost-button le-ghost-button-sm ms-auto" title="Table Columns" aria-label="Table Columns" @onclick="ShowColumnSelectionModalAsync">
                             <span class="material-symbols-rounded">splitscreen_vertical_add</span>
                         </button>
                     }

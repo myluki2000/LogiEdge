@@ -24,30 +24,12 @@
     width: 28px;
 }
 
-.inv-actions-col .inv-columns-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 22px;
-    height: 22px;
-    padding: 0;
+/* The columns button uses the global .le-ghost-button recipe from site.css; only
+   its right alignment within the actions header cell is component-specific. */
+
+.inv-actions-col .le-ghost-button-sm {
     margin-left: auto;
-    background-color: transparent;
-    border: none;
-    border-radius: 4px;
-    color: #868e96;
-    cursor: pointer;
     vertical-align: middle;
-}
-
-.inv-actions-col .inv-columns-button:hover {
-    background-color: rgba(0, 0, 0, 0.07);
-    color: var(--bs-primary);
-}
-
-.inv-actions-col .inv-columns-button .material-symbols-rounded {
-    font-size: 16px;
-    line-height: 1;
 }
 
 .inv-actions-col {

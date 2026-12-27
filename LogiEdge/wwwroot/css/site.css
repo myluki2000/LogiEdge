@@ -235,3 +235,46 @@ a, .btn-link {
 .le-grid-table thead th.sorted {
     color: var(--bs-primary);
 }
+
+/* ---------- LogiEdge ghost icon button recipe (le- prefix) ----------
+   Borderless transparent icon button */
+
+.le-ghost-button {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: transparent;
+    border: none;
+    border-radius: 4px;
+    color: #868e96;
+    cursor: pointer;
+}
+
+/* Compact variant for tight spots (e.g. table header cells). */
+
+.le-ghost-button-sm {
+    width: 20px;
+    height: 20px;
+}
+
+.le-ghost-button:hover:not(:disabled) {
+    background-color: rgba(0, 0, 0, 0.07);
+    color: var(--bs-primary);
+}
+
+.le-ghost-button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.le-ghost-button .material-symbols-rounded {
+    font-size: 16px;
+    line-height: 1;
+}
+
+.le-ghost-button-sm .material-symbols-rounded {
+    font-size: 14px;
+}

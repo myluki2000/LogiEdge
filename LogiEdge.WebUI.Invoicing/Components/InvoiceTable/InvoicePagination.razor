@@ -16,13 +16,13 @@
 
     <span class="ms-auto d-inline-flex align-items-center gap-2">
         <span class="inv-pagination-range">@L["RangeCountFormat", FirstItemIndex, LastItemIndex, TotalCount]</span>
-        <button type="button" class="inv-ghost-button" disabled="@(Page <= 1)"
+        <button type="button" class="le-ghost-button" disabled="@(Page <= 1)"
                 title="@L["PreviousPageButton"]" aria-label="@L["PreviousPageButton"]"
                 @onclick="() => PageChanged.InvokeAsync(Page - 1)">
             <span class="material-symbols-rounded" aria-hidden="true">chevron_left</span>
         </button>
         <span class="inv-pagination-page">@L["PageOfFormat", Page, TotalPages]</span>
-        <button type="button" class="inv-ghost-button" disabled="@(Page >= TotalPages)"
+        <button type="button" class="le-ghost-button" disabled="@(Page >= TotalPages)"
                 title="@L["NextPageButton"]" aria-label="@L["NextPageButton"]"
                 @onclick="() => PageChanged.InvokeAsync(Page + 1)">
             <span class="material-symbols-rounded" aria-hidden="true">chevron_right</span>

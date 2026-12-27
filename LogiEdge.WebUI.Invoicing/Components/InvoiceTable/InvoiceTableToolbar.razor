@@ -78,7 +78,7 @@
     @if (_dateOpen)
     {
         <div class="inv-date-row d-flex align-items-center flex-wrap gap-2">
-            <button type="button" class="inv-ghost-button inv-clear-date-button" title="@L["ClearFiltersTooltip"]"
+            <button type="button" class="le-ghost-button inv-clear-date-button" title="@L["ClearFiltersTooltip"]"
                     aria-label="@L["ClearFiltersTooltip"]" @onclick="ClearDateRange">
                 <span class="material-symbols-rounded" aria-hidden="true">close</span>
             </button>
@@ -110,7 +110,7 @@
     @if (Query.CustomerIds is { Count: > 0 })
     {
         <div class="inv-customer-row d-flex align-items-center flex-wrap gap-2">
-            <button type="button" class="inv-ghost-button inv-clear-date-button" title="@L["ClearFiltersTooltip"]"
+            <button type="button" class="le-ghost-button inv-clear-date-button" title="@L["ClearFiltersTooltip"]"
                     aria-label="@L["ClearFiltersTooltip"]" @onclick="ClearCustomerFilter">
                 <span class="material-symbols-rounded" aria-hidden="true">close</span>
             </button>

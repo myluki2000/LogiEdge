@@ -130,38 +130,10 @@
     color: var(--bs-body-color, #212529);
 }
 
-/* Ghost-style toolbar icon button (columns) */
-
-.inv-ghost-button {
-    width: 22px;
-    height: 22px;
-    padding: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background-color: transparent;
-    border: none;
-    border-radius: 4px;
-    color: #868e96;
-    cursor: pointer;
-}
-
-.inv-ghost-button:hover:not(:disabled) {
-    background-color: rgba(0, 0, 0, 0.07);
-    color: var(--bs-primary);
-}
+/* Clear buttons use the global .le-ghost-button recipe from site.css; only the
+   red color modifier is component-specific. */
 
 .inv-clear-date-button,
 .inv-clear-date-button:hover:not(:disabled) {
     color: var(--bs-red, #dc3545);
-}
-
-.inv-ghost-button:disabled {
-    opacity: 0.4;
-    cursor: default;
-}
-
-.inv-ghost-button .material-symbols-rounded {
-    font-size: 16px;
-    line-height: 1;
 }
