@@ -1,0 +1,195 @@
+@using LogiEdge.Service.Invoicing.Dto
+@using LogiEdge.Service.Invoicing.Data
+@using LogiEdge.WebUI.Invoicing.Components
+@using LogiEdge.WebUI.Invoicing.Pages.Invoices
+@using LogiEdge.WebUI.Shared.Culture
+@inject IStringLocalizer<InvoicingUi> L
+@inject ICultureStateProvider CultureState
+
+@* Compact Warehouse-style invoice grid (visual language copied from WarehouseItemAtStateTableComponent):
+   sticky thead, hover highlight, per-column header sort buttons, checked-row merge selection. *@
+
+<table class="table inv-table">
+    <thead>
+        <tr>
+            <th scope="col" class="inv-check-col"></th>
+            @foreach (InvoiceTableColumnDef column in VisibleColumnDefs)
+            {
+                bool sorted = column.SortField is { } sortField && Query.SortBy == sortField;
+                <th scope="col" class="@(sorted ? "sorted" : "") @(column.Id == "grandTotal" ? "text-end" : "")">
+                    @if (column.SortField is not null)
+                    {
+                        <button type="button" class="inv-th-button" @onclick="() => OnSortClicked(column)">
+                            <span class="inv-th-label">@L[column.HeaderKey]</span>
+                            <span class="material-symbols-rounded" aria-hidden="true">
+                                @(sorted ? (Query.SortDescending ? "arrow_downward" : "arrow_upward") : "swap_vert")
+                            </span>
+                        </button>
+                    }
+                    else
+                    {
+                        <span class="inv-th-content">
+                            <span class="inv-th-label">@L[column.HeaderKey]</span>
+                        </span>
+                    }
+                </th>
+            }
+            <th scope="col" class="inv-actions-col">
+                <button type="button" class="inv-columns-button" title="@L["ColumnsModalTitle"]"
+                        aria-label="@L["ColumnsModalTitle"]"
+                        @onclick="() => OnTableColumnsClicked.InvokeAsync()">
+                    <span class="material-symbols-rounded" aria-hidden="true">view_column</span>
+                </button>
+            </th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (InvoiceListEntryDto invoice in Items)
+        {
+            <tr class="@(SelectedIds.Contains(invoice.Id) ? "selected" : "")" @onclick="() => RowClicked.InvokeAsync(invoice)">
+                <td class="inv-check-col">
+                    <input type="checkbox"
+                           disabled="@(invoice.Status != InvoiceStatus.Draft)"
+                           checked="@SelectedIds.Contains(invoice.Id)"
+                           @onclick:stopPropagation="true"
+                           @onchange="args => SelectionChanged.InvokeAsync((invoice.Id, (bool)(args.Value ?? false)))" />
+                </td>
+                @foreach (InvoiceTableColumnDef column in VisibleColumnDefs)
+                {
+                    <td class="@(column.Id == "grandTotal" ? "text-end" : "")">
+                        @if (column.Id == "status")
+                        {
+                            @* status keeps the existing badge logic incl. "Corrected" back-link pills *@
+                            @if (invoice.Corrections.Count > 0)
+                            {
+                                <span class="d-inline-flex align-items-center flex-wrap gap-1" title="@L["CorrectedByTooltip"]">
+                                    <span class="badge text-bg-warning">@L["CorrectedBadge"]</span>
+                                    @foreach (InvoiceCorrectionRefDto correction in invoice.Corrections)
+                                    {
+                                        <a href="@(RouteTo<InvoicePage>("Id", correction.Id))"
+                                           class="badge rounded-pill text-bg-warning font-monospace text-decoration-none"
+                                           @onclick:stopPropagation="true">@correction.Number</a>
+                                    }
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge @InvoiceUiHelpers.StatusBadgeClass(invoice.Status)">@InvoiceUiHelpers.StatusLabel(L, invoice.Status)</span>
+                            }
+                        }
+                        else
+                        {
+                            @switch (column.Id)
+                            {
+                                case "number":
+                                    <a href="@(RouteTo<InvoicePage>("Id", invoice.Id))" class="font-monospace" @onclick:stopPropagation="true">
+                                        @(invoice.Number ?? "—")
+                                    </a>
+                                    break;
+                                case "title":
+                                    @(invoice.Title.Length > 0 ? invoice.Title : "—")
+                                    break;
+                                case "buyer":
+                                    @invoice.BuyerName
+                                    break;
+                                case "kind":
+                                    @InvoiceUiHelpers.KindLabel(L, invoice.Kind)
+                                    break;
+                                case "grandTotal":
+                                    @(invoice.GrandTotalAmount is { } total
+                                        ? InvoiceUiHelpers.FormatAmount(total, invoice.Currency, CultureState.CurrentUICulture)
+                                        : "—")
+                                    break;
+                                case "created":
+                                    @ShortDate(invoice.CreatedAtUtc)
+                                    break;
+                                case "issued":
+                                    @(invoice.IssuedAtUtc is { } issued ? ShortDate(issued) : "—")
+                                    break;
+                                case "dueDate":
+                                    @(invoice.DueDate is { } dueDate ? ShortDate(dueDate) : "—")
+                                    break;
+                                case "orderRef":
+                                    @(string.IsNullOrEmpty(invoice.OrderReference) ? "—" : invoice.OrderReference)
+                                    break;
+                                case "currency":
+                                    @invoice.Currency
+                                    break;
+                            }
+                        }
+                    </td>
+                }
+                <td class="inv-actions-col" @onclick:stopPropagation="true">
+                    <span class="d-inline-flex align-items-center gap-1">
+                        <HxButton Icon="BootstrapIcon.Copy" Outline="true" Color="ThemeColor.Secondary" Size="ButtonSize.Small"
+                                  Disabled="@ActionInProgress"
+                                  Tooltip="@L["DuplicateInvoiceRowTooltip"]"
+                                  OnClick="@(() => DuplicateRequested.InvokeAsync(invoice))" />
+                        @if (invoice.Status == InvoiceStatus.Draft)
+                        {
+                            <HxButton Icon="BootstrapIcon.Trash" Outline="true" Color="ThemeColor.Danger" Size="ButtonSize.Small"
+                                      Tooltip="@L["DeleteDraftRowTooltip"]"
+                                      OnClick="@(() => DeleteRequested.InvokeAsync(invoice))" />
+                        }
+                    </span>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    [Parameter]
+    public required List<InvoiceListEntryDto> Items { get; set; }
+
+    /// <summary>Current list query; header sort buttons report a whole new record.</summary>
+    [Parameter]
+    public required InvoiceListQuery Query { get; set; }
+
+    [Parameter]
+    public required IReadOnlyList<string> VisibleColumns { get; set; }
+
+    [Parameter]
+    public required IReadOnlyCollection<Guid> SelectedIds { get; set; }
+
+    /// <summary>True while a row action (duplicate/delete) or merge is in flight; disables row buttons.</summary>
+    [Parameter]
+    public bool ActionInProgress { get; set; }
+
+    [Parameter]
+    public EventCallback<InvoiceListQuery> QueryChanged { get; set; }
+
+    [Parameter]
+    public EventCallback<InvoiceListEntryDto> RowClicked { get; set; }
+
+    [Parameter]
+    public EventCallback<(Guid Id, bool IsSelected)> SelectionChanged { get; set; }
+
+    [Parameter]
+    public EventCallback<InvoiceListEntryDto> DuplicateRequested { get; set; }
+
+    [Parameter]
+    public EventCallback<InvoiceListEntryDto> DeleteRequested { get; set; }
+
+    /// <summary>Opens the table-columns modal (button lives in the table header, like the Warehouse table).</summary>
+    [Parameter]
+    public EventCallback OnTableColumnsClicked { get; set; }
+
+    private List<InvoiceTableColumnDef> VisibleColumnDefs =>
+        [.. VisibleColumns.Select(InvoiceTableColumns.Find).Where(column => column is not null)!];
+
+    /// <summary>Cycles the column's sort direction (asc → desc → asc); sorting always restarts at page 1.</summary>
+    private void OnSortClicked(InvoiceTableColumnDef column)
+    {
+        if (column.SortField is not { } field)
+            return;
+        bool descending = Query.SortBy == field && !Query.SortDescending;
+        QueryChanged.InvokeAsync(Query with { SortBy = field, SortDescending = descending, Page = 1 });
+    }
+
+    private string ShortDate(DateTime utc) =>
+        utc.ToLocalTime().ToString(InvoiceUiHelpers.ShortDatePattern(CultureState.CurrentUICulture));
+
+    private string ShortDate(DateOnly date) =>
+        date.ToString(InvoiceUiHelpers.ShortDatePattern(CultureState.CurrentUICulture));
+}

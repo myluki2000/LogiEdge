@@ -129,6 +129,12 @@ public class InvoiceListEntryDto
     public string Currency { get; set; } = "EUR";
     public decimal? GrandTotalAmount { get; set; }
     public DateTime CreatedAtUtc { get; set; }
+    /// <summary>Computed payment due date (BT-9); null while draft or without payment target.</summary>
+    public DateOnly? DueDate { get; set; }
+    /// <summary>Buyer order reference (BT-92); searchable in the overview list.</summary>
+    public string? OrderReference { get; set; }
+    /// <summary>Service/performance date (Leistungsdatum, BT-72).</summary>
+    public DateOnly? PerformanceDate { get; set; }
     /// <summary>
     /// Issued correction invoices (384) that directly reference this invoice via BT-25
     /// (OriginalInvoiceNumber), ordered by number. Empty when nothing corrected it. Draft

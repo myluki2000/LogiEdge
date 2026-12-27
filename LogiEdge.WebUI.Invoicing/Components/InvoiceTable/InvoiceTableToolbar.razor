@@ -1,0 +1,302 @@
+@using LogiEdge.Service.Invoicing.Dto
+@using LogiEdge.Service.Invoicing.Data
+@using LogiEdge.CustomerService.Dto
+@using LogiEdge.CustomerService.Services
+@using System.Globalization
+@using LogiEdge.WebUI.Invoicing.Components
+@implements IDisposable
+@inject IStringLocalizer<InvoicingUi> L
+@inject CustomerManagementService CustomerManagementService
+
+@* Warehouse-style filter toolbar: uppercase micro-labels, wrapping flex row, checked-pill filters. *@
+
+<div class="inv-toolbar">
+    <div class="d-flex align-items-center flex-wrap gap-2">
+    <div class="input-group input-group-sm inv-search-box">
+        <span class="input-group-text inv-search-icon">
+            <span class="material-symbols-rounded" aria-hidden="true">search</span>
+        </span>
+        <input type="text"
+               class="form-control inv-search-input"
+               value="@_search"
+               placeholder="@L["SearchBoxPlaceholder"]"
+               aria-label="@L["SearchBoxAriaLabel"]"
+               @oninput="OnSearchInput" />
+    </div>
+
+    <span class="d-inline-flex align-items-center flex-wrap gap-1">
+        <span class="inv-toolbar-label">@L["StatusColumnHeader"]</span>
+        @foreach (InvoiceStatus status in Enum.GetValues<InvoiceStatus>())
+        {
+            <InvoiceFilterPill Value="@(Query.Statuses?.Contains(status) == true)"
+                               ValueChanged="isChecked => ToggleStatus(status, isChecked)">
+                @InvoiceUiHelpers.StatusLabel(L, status)
+            </InvoiceFilterPill>
+        }
+    </span>
+
+    <span class="d-inline-flex align-items-center flex-wrap gap-1">
+        <span class="inv-toolbar-label">@L["KindColumnHeader"]</span>
+        @foreach (InvoiceKind kind in Enum.GetValues<InvoiceKind>())
+        {
+            <InvoiceFilterPill Value="@(Query.Kinds?.Contains(kind) == true)"
+                               ValueChanged="isChecked => ToggleKind(kind, isChecked)">
+                @InvoiceUiHelpers.KindLabel(L, kind)
+            </InvoiceFilterPill>
+        }
+    </span>
+
+    @if (Query.CustomerIds is not { Count: > 0 })
+    {
+        <span class="d-inline-flex align-items-center flex-wrap gap-1">
+            <span class="inv-toolbar-label">@L["CustomerLabel"]</span>
+            <InvoiceCustomerMultiSelect Value="Query.CustomerIds"
+                                        ValueChanged="OnCustomerFilterChanged" />
+        </span>
+    }
+
+    @if (!_dateOpen)
+    {
+        <InvoiceFilterPill Value="DateFilterActive" ValueChanged="@(_ => ToggleDateSection())"
+                           Title="@L["DateRangeFilter"]">
+            <span class="material-symbols-rounded inv-pill-icon" aria-hidden="true">calendar_today</span>
+            @L["DateRangeFilter"]
+        </InvoiceFilterPill>
+    }
+
+    @if (InvoiceListQueryParameters.HasActiveFilters(Query))
+    {
+        <span class="inv-filter-badge" title="@L["ClearFiltersTooltip"]" @onclick="ClearFilters">
+            <span>@L["ClearFiltersButton"]</span>
+            <span class="btn-filter btn-filter-remove material-symbols-rounded">close</span>
+        </span>
+    }
+
+    <span class="ms-auto inv-result-count">@L["ShowingCountFormat", ResultCount, TotalCount]</span>
+    </div>
+
+    @if (_dateOpen)
+    {
+        <div class="inv-date-row d-flex align-items-center flex-wrap gap-2">
+            <button type="button" class="inv-ghost-button inv-clear-date-button" title="@L["ClearFiltersTooltip"]"
+                    aria-label="@L["ClearFiltersTooltip"]" @onclick="ClearDateRange">
+                <span class="material-symbols-rounded" aria-hidden="true">close</span>
+            </button>
+            <span class="inv-toolbar-label">@L["DateRangeFilter"]</span>
+            <span class="d-inline-flex align-items-center gap-1">
+                <InvoiceFilterPill Value="Query.DateBasis == InvoiceListDateBasis.Created"
+                                   ValueChanged="_ => OnDateBasisChanged(InvoiceListDateBasis.Created)">
+                    @L["DateBasisCreated"]
+                </InvoiceFilterPill>
+                <InvoiceFilterPill Value="Query.DateBasis == InvoiceListDateBasis.Issued"
+                                   ValueChanged="_ => OnDateBasisChanged(InvoiceListDateBasis.Issued)">
+                    @L["DateBasisIssued"]
+                </InvoiceFilterPill>
+            </span>
+            <input type="date"
+                   class="inv-date-input"
+                   value="@(Query.DateFrom?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))"
+                   @onchange="OnDateFromChanged"
+                   aria-label="@L["DateFromLabel"]" />
+            <span class="inv-date-sep">–</span>
+            <input type="date"
+                   class="inv-date-input"
+                   value="@(Query.DateTo?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))"
+                   @onchange="OnDateToChanged"
+                   aria-label="@L["DateToLabel"]" />
+        </div>
+    }
+
+    @if (Query.CustomerIds is { Count: > 0 })
+    {
+        <div class="inv-customer-row d-flex align-items-center flex-wrap gap-2">
+            <button type="button" class="inv-ghost-button inv-clear-date-button" title="@L["ClearFiltersTooltip"]"
+                    aria-label="@L["ClearFiltersTooltip"]" @onclick="ClearCustomerFilter">
+                <span class="material-symbols-rounded" aria-hidden="true">close</span>
+            </button>
+            <span class="inv-toolbar-label">@L["CustomerLabel"]</span>
+            <InvoiceCustomerMultiSelect Value="Query.CustomerIds"
+                                        ValueChanged="OnCustomerFilterChanged" />
+            @foreach (CustomerDto customer in SelectedCustomers())
+            {
+                <span class="inv-customer-chip">
+                    <span>@customer.ShortName (@customer.Abbreviation)</span>
+                    <span class="material-symbols-rounded inv-customer-chip-remove"
+                          role="button" tabindex="0"
+                          title="@L["ClearFiltersTooltip"]"
+                          @onclick="() => RemoveCustomerFromFilter(customer.Id)"
+                          @onkeydown="e => OnChipKeyDown(e, customer.Id)">close</span>
+                </span>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>The list query all controls edit; every change is reported as a whole new record.</summary>
+    [Parameter]
+    public required InvoiceListQuery Query { get; set; }
+
+    [Parameter]
+    public EventCallback<InvoiceListQuery> QueryChanged { get; set; }
+
+    /// <summary>Rows on the current page (numerator of the "Showing N of M" count).</summary>
+    [Parameter]
+    public int ResultCount { get; set; }
+
+    /// <summary>Total matches across all pages (denominator).</summary>
+    [Parameter]
+    public int TotalCount { get; set; }
+
+    private string _search = string.Empty;
+    private bool _searchDirty;
+    private System.Timers.Timer? _searchDebounceTimer;
+    private bool _dateOpen;
+    private bool _dateSectionInitialized;
+    private List<CustomerDto>? _customers;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // only needed to render the names of the selected-customer chips
+        _customers ??= await CustomerManagementService.GetCustomersAsync();
+    }
+
+    private bool DateFilterActive => Query.DateFrom is not null || Query.DateTo is not null;
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+
+        // keep the input in sync with external changes (clear filters, URL edits) unless a debounce is pending
+        if (!_searchDirty)
+            _search = Query.Search ?? string.Empty;
+
+        if (!_dateSectionInitialized)
+        {
+            _dateSectionInitialized = true;
+            _dateOpen = DateFilterActive;
+        }
+    }
+
+    // --- Search (debounced ~300ms, resets to page 1) ---------------------------------
+
+    private void OnSearchInput(ChangeEventArgs e)
+    {
+        _search = e.Value?.ToString() ?? string.Empty;
+        _searchDirty = true;
+
+        _searchDebounceTimer?.Dispose();
+        _searchDebounceTimer = new System.Timers.Timer(300) { AutoReset = false };
+        _searchDebounceTimer.Elapsed += (_, _) => _ = InvokeAsync(CommitSearchAsync);
+        _searchDebounceTimer.Start();
+    }
+
+    private async Task CommitSearchAsync()
+    {
+        _searchDirty = false;
+        string value = _search.Trim();
+        string? search = value.Length > 0 ? value : null;
+        if (search == Query.Search)
+            return;
+
+        await QueryChanged.InvokeAsync(Query with { Search = search, Page = 1 });
+    }
+
+    // --- Filter toggles ---------------------------------------------------------------
+
+    private void ToggleStatus(InvoiceStatus status, bool isChecked)
+    {
+        HashSet<InvoiceStatus> statuses = [.. Query.Statuses ?? []];
+        if (isChecked)
+            statuses.Add(status);
+        else
+            statuses.Remove(status);
+
+        QueryChanged.InvokeAsync(Query with
+        {
+            Statuses = statuses.Count > 0 ? statuses.ToList() : null,
+            Page = 1,
+        });
+    }
+
+    private void ToggleKind(InvoiceKind kind, bool isChecked)
+    {
+        HashSet<InvoiceKind> kinds = [.. Query.Kinds ?? []];
+        if (isChecked)
+            kinds.Add(kind);
+        else
+            kinds.Remove(kind);
+
+        QueryChanged.InvokeAsync(Query with
+        {
+            Kinds = kinds.Count > 0 ? kinds.ToList() : null,
+            Page = 1,
+        });
+    }
+
+    private void OnCustomerFilterChanged(IReadOnlyList<Guid> customerIds) =>
+        QueryChanged.InvokeAsync(Query with
+        {
+            CustomerIds = customerIds.Count > 0 ? customerIds : null,
+            Page = 1,
+        });
+
+    // selected customers in filter order, resolved to their display names (unknown ids are skipped)
+    private List<CustomerDto> SelectedCustomers()
+    {
+        if (Query.CustomerIds is not { Count: > 0 } ids || _customers is null)
+            return [];
+
+        return [.. ids
+            .Select(id => _customers.FirstOrDefault(c => c.Id == id))
+            .Where(c => c is not null)!];
+    }
+
+    private void RemoveCustomerFromFilter(Guid customerId) =>
+        OnCustomerFilterChanged((Query.CustomerIds ?? []).Where(id => id != customerId).ToList());
+
+    private void ClearCustomerFilter() => OnCustomerFilterChanged([]);
+
+    private void OnChipKeyDown(KeyboardEventArgs e, Guid customerId)
+    {
+        if (e.Key is "Enter" or " ")
+            RemoveCustomerFromFilter(customerId);
+    }
+
+    private void ToggleDateSection() => _dateOpen = !_dateOpen;
+
+    /// <summary>Clears the date range (and resets the basis) and closes the date-range row.</summary>
+    private void ClearDateRange()
+    {
+        _dateOpen = false;
+        _ = QueryChanged.InvokeAsync(WithDateRangeCleared(Query));
+    }
+
+    private static InvoiceListQuery WithDateRangeCleared(InvoiceListQuery query) =>
+        query with { DateFrom = null, DateTo = null, DateBasis = InvoiceListDateBasis.Issued, Page = 1 };
+
+    private Task OnDateFromChanged(ChangeEventArgs e) =>
+        QueryChanged.InvokeAsync(Query with { DateFrom = ParseDate(e.Value), Page = 1 });
+
+    private Task OnDateToChanged(ChangeEventArgs e) =>
+        QueryChanged.InvokeAsync(Query with { DateTo = ParseDate(e.Value), Page = 1 });
+
+    // the browser date input emits "yyyy-MM-dd" (or "" when cleared)
+    private static DateOnly? ParseDate(object? value) =>
+        DateOnly.TryParseExact(value?.ToString(), "yyyy-MM-dd", CultureInfo.InvariantCulture,
+            DateTimeStyles.None, out DateOnly parsed)
+            ? parsed
+            : null;
+
+    private void OnDateBasisChanged(InvoiceListDateBasis basis) =>
+        QueryChanged.InvokeAsync(Query with { DateBasis = basis, Page = 1 });
+
+    private void ClearFilters() =>
+        QueryChanged.InvokeAsync(InvoiceListQueryParameters.WithFiltersCleared(Query));
+
+    public void Dispose()
+    {
+        _searchDebounceTimer?.Dispose();
+        GC.SuppressFinalize(this);
+    }
+}

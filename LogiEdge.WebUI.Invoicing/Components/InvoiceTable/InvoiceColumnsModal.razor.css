@@ -1,0 +1,23 @@
+.inv-columns-modal-hint {
+    font-size: 0.8125rem;
+    color: var(--bs-secondary-color, #6c757d);
+    margin-bottom: 0.5rem;
+}
+
+.inv-columns-modal-list {
+    max-height: 50vh;
+    overflow-y: auto;
+    padding: 0.25rem 0;
+}
+
+.inv-columns-modal-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-weight: initial;
+}
+
+.inv-columns-modal-row label {
+    margin-bottom: 0;
+    cursor: pointer;
+}

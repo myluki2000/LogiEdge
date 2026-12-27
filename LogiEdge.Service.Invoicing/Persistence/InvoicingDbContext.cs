@@ -15,6 +15,7 @@ public class InvoicingDbContext : LogiEdgeDbContext<InvoicingDbContext>
     public DbSet<BuildingBlockPositionAdjustment> BuildingBlockPositionAdjustments { get; init; } = null!;
     public DbSet<BuildingBlockAdjustment> BuildingBlockAdjustments { get; init; } = null!;
     public DbSet<InvoiceSettings> InvoiceSettings { get; init; } = null!;
+    public DbSet<InvoiceTablePreferences> InvoiceTablePreferences { get; init; } = null!;
 
     public InvoicingDbContext(DbContextOptions<InvoicingDbContext> options, IConfiguration configuration) : base(options, configuration) { }
 
@@ -77,6 +78,11 @@ public class InvoicingDbContext : LogiEdgeDbContext<InvoicingDbContext>
         modelBuilder.Entity<BuildingBlockAdjustment>(e =>
         {
             e.HasIndex(x => x.CustomerId);
+        });
+
+        modelBuilder.Entity<InvoiceTablePreferences>(e =>
+        {
+            e.HasIndex(x => x.UserId).IsUnique();
         });
     }
 }

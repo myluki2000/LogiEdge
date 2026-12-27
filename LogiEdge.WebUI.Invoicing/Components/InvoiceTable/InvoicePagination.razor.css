@@ -1,0 +1,57 @@
+/* Compact footer row; label/ghost-button styles duplicated from the toolbar because
+   Blazor scoped CSS does not cross component boundaries. */
+
+.inv-pagination {
+    margin-top: 6px;
+    font-size: 0.75rem;
+    color: var(--bs-secondary-color, #6c757d);
+}
+
+.inv-toolbar-label {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--bs-secondary-color, #6c757d);
+}
+
+.inv-page-size-select {
+    width: auto;
+    font-size: 0.75rem;
+    padding-top: 0.05rem;
+    padding-bottom: 0.05rem;
+}
+
+.inv-pagination-range,
+.inv-pagination-page {
+    white-space: nowrap;
+}
+
+.inv-ghost-button {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: transparent;
+    border: none;
+    border-radius: 4px;
+    color: #868e96;
+    cursor: pointer;
+}
+
+.inv-ghost-button:hover:not(:disabled) {
+    background-color: rgba(0, 0, 0, 0.07);
+    color: var(--bs-primary);
+}
+
+.inv-ghost-button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.inv-ghost-button .material-symbols-rounded {
+    font-size: 16px;
+    line-height: 1;
+}

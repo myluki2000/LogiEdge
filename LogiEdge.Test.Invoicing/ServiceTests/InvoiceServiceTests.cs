@@ -522,7 +522,7 @@ public class InvoiceServiceTests : IAsyncLifetime
             BuyerName = "Zweiter", BuyerStreet = "Str.", BuyerZipCode = "1", BuyerCity = "Stadt", BuyerCountryCode = "DE",
         });
 
-        List<InvoiceListEntryDto> entries = await invoices.ListAsync();
+        List<InvoiceListEntryDto> entries = (await invoices.ListAsync(new InvoiceListQuery())).Items;
 
         Assert.Equal(2, entries.Count);
         Assert.Equal([second.Id, first.Id], entries.Select(e => e.Id));
@@ -756,7 +756,7 @@ public class InvoiceServiceTests : IAsyncLifetime
 
         // A draft correction must NOT show up as a back-link — it has not corrected anything yet.
         Invoice firstCorrection = await invoices.CreateCorrectionAsync(original.Id);
-        InvoiceListEntryDto listedWhileDraft = (await invoices.ListAsync()).Single(i => i.Id == original.Id);
+        InvoiceListEntryDto listedWhileDraft = (await invoices.ListAsync(new InvoiceListQuery())).Items.Single(i => i.Id == original.Id);
         Assert.Empty(listedWhileDraft.Corrections);
 
         await MarkIssuedAsync(firstCorrection.Id, "GS-2026-0001");
@@ -768,7 +768,7 @@ public class InvoiceServiceTests : IAsyncLifetime
         Invoice chainedCorrection = await invoices.CreateCorrectionAsync(firstCorrection.Id);
         await MarkIssuedAsync(chainedCorrection.Id, "GS-2026-0002");
 
-        List<InvoiceListEntryDto> list = await invoices.ListAsync();
+        List<InvoiceListEntryDto> list = (await invoices.ListAsync(new InvoiceListQuery())).Items;
 
         InvoiceListEntryDto listed = list.Single(i => i.Id == original.Id);
         Assert.Equal(2, listed.Corrections.Count);

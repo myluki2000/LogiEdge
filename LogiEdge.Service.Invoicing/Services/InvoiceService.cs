@@ -291,14 +291,93 @@ public class InvoiceService(
         await db.SaveChangesAsync();
     }
 
-    /// <summary>Light list entries for overview views, newest first, with "corrected" back-links.</summary>
-    public async Task<List<InvoiceListEntryDto>> ListAsync()
+    /// <summary>
+    /// One page of the invoice overview list: server-side search (case-insensitive contains across
+    /// Number/Title/BuyerName/OrderReference), any-of status/kind/customer filters, an inclusive
+    /// local-calendar date range on the chosen basis (Created or Issued), sort with a stable
+    /// CreatedAtUtc-desc tiebreaker, and paging. Correction back-links are resolved for the
+    /// returned page slice only.
+    /// </summary>
+    public async Task<InvoiceListResultDto> ListAsync(InvoiceListQuery query, CancellationToken ct = default)
     {
-        await using InvoicingDbContext db = await dbContextFactory.CreateDbContextAsync();
+        int page = Math.Max(1, query.Page);
+        int pageSize = Math.Clamp(query.PageSize, 1, 200);
 
-        List<InvoiceListEntryDto> invoices = await db.Invoices
-            .AsNoTracking()
-            .OrderByDescending(i => i.CreatedAtUtc)
+        await using InvoicingDbContext db = await dbContextFactory.CreateDbContextAsync();
+        IQueryable<Invoice> filtered = db.Invoices.AsNoTracking();
+
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            string pattern = $"%{query.Search.Trim()}%";
+            filtered = filtered.Where(i =>
+                (i.Number != null && EF.Functions.ILike(i.Number, pattern))
+                || EF.Functions.ILike(i.Title, pattern)
+                || EF.Functions.ILike(i.BuyerName, pattern)
+                || (i.OrderReference != null && EF.Functions.ILike(i.OrderReference, pattern)));
+        }
+
+        if (query.Statuses is { Count: > 0 } statuses)
+            filtered = filtered.Where(i => statuses.Contains(i.Status));
+
+        if (query.Kinds is { Count: > 0 } kinds)
+            filtered = filtered.Where(i => kinds.Contains(i.Kind));
+
+        if (query.CustomerIds is { Count: > 0 } customerIds)
+            filtered = filtered.Where(i => i.CustomerId != null && customerIds.Contains(i.CustomerId.Value));
+
+        // Inclusive local-calendar date range converted to UTC bounds on the chosen basis. On the
+        // Issued basis, drafts (null IssuedAtUtc) are excluded whenever a date bound is active.
+        if (query.DateFrom is { } dateFrom)
+        {
+            DateTime fromUtc = LocalDateStartUtc(dateFrom);
+            filtered = query.DateBasis == InvoiceListDateBasis.Created
+                ? filtered.Where(i => i.CreatedAtUtc >= fromUtc)
+                : filtered.Where(i => i.IssuedAtUtc != null && i.IssuedAtUtc >= fromUtc);
+        }
+
+        if (query.DateTo is { } dateTo)
+        {
+            DateTime untilExclusiveUtc = LocalDateStartUtc(dateTo.AddDays(1));
+            filtered = query.DateBasis == InvoiceListDateBasis.Created
+                ? filtered.Where(i => i.CreatedAtUtc < untilExclusiveUtc)
+                : filtered.Where(i => i.IssuedAtUtc != null && i.IssuedAtUtc < untilExclusiveUtc);
+        }
+
+        int totalCount = await filtered.CountAsync(ct);
+
+        IOrderedQueryable<Invoice> ordered = query.SortBy switch
+        {
+            InvoiceListSortField.Number => query.SortDescending
+                ? filtered.OrderByDescending(i => i.Number)
+                : filtered.OrderBy(i => i.Number),
+            InvoiceListSortField.Buyer => query.SortDescending
+                ? filtered.OrderByDescending(i => i.BuyerName)
+                : filtered.OrderBy(i => i.BuyerName),
+            InvoiceListSortField.Kind => query.SortDescending
+                ? filtered.OrderByDescending(i => i.Kind)
+                : filtered.OrderBy(i => i.Kind),
+            InvoiceListSortField.Status => query.SortDescending
+                ? filtered.OrderByDescending(i => i.Status)
+                : filtered.OrderBy(i => i.Status),
+            InvoiceListSortField.GrandTotal => query.SortDescending
+                ? filtered.OrderByDescending(i => i.GrandTotalAmount)
+                : filtered.OrderBy(i => i.GrandTotalAmount),
+            InvoiceListSortField.Created => query.SortDescending
+                ? filtered.OrderByDescending(i => i.CreatedAtUtc)
+                : filtered.OrderBy(i => i.CreatedAtUtc),
+            InvoiceListSortField.Issued => query.SortDescending
+                ? filtered.OrderByDescending(i => i.IssuedAtUtc)
+                : filtered.OrderBy(i => i.IssuedAtUtc),
+            InvoiceListSortField.DueDate => query.SortDescending
+                ? filtered.OrderByDescending(i => i.DueDate)
+                : filtered.OrderBy(i => i.DueDate),
+            _ => filtered.OrderByDescending(i => i.CreatedAtUtc),
+        };
+        ordered = ordered.ThenByDescending(i => i.CreatedAtUtc);
+
+        List<InvoiceListEntryDto> items = await ordered
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .Select(i => new InvoiceListEntryDto
             {
                 Id = i.Id,
@@ -312,38 +391,52 @@ public class InvoiceService(
                 Currency = i.Currency,
                 GrandTotalAmount = i.GrandTotalAmount,
                 CreatedAtUtc = i.CreatedAtUtc,
+                DueDate = i.DueDate,
+                OrderReference = i.OrderReference,
+                PerformanceDate = i.PerformanceDate,
             })
-            .ToListAsync();
+            .ToListAsync(ct);
 
         // "Corrected" back-links: an issued correction references the document it corrects by
         // number (BT-25 free text, no FK). Only DIRECT references are attached (a correction of
         // a correction links to the correction); only issued corrections count — a draft has not
-        // corrected anything yet.
-        var corrections = await db.Invoices
-            .AsNoTracking()
-            .Where(i => i.Kind == InvoiceKind.Correction
-                        && i.Status == InvoiceStatus.Issued
-                        && i.OriginalInvoiceNumber != null
-                        && i.Number != null)
-            .Select(i => new { i.Id, i.Number, i.OriginalInvoiceNumber })
-            .ToListAsync();
-
-        foreach (InvoiceListEntryDto invoice in invoices)
+        // corrected anything yet. Resolved for the page slice only.
+        List<string> pageNumbers = items.Where(i => i.Number != null).Select(i => i.Number!).ToList();
+        if (pageNumbers.Count > 0)
         {
-            if (invoice.Number is null)
-                continue;
+            var corrections = await db.Invoices
+                .AsNoTracking()
+                .Where(i => i.Kind == InvoiceKind.Correction
+                            && i.Status == InvoiceStatus.Issued
+                            && i.OriginalInvoiceNumber != null
+                            && i.Number != null
+                            && pageNumbers.Contains(i.OriginalInvoiceNumber))
+                .Select(i => new { i.Id, i.Number, i.OriginalInvoiceNumber })
+                .ToListAsync(ct);
 
-            List<InvoiceCorrectionRefDto> refs = corrections
-                .Where(c => c.OriginalInvoiceNumber == invoice.Number && c.Number != null)
-                .OrderBy(c => c.Number, StringComparer.Ordinal)
-                .Select(c => new InvoiceCorrectionRefDto { Id = c.Id, Number = c.Number! })
-                .ToList();
-            if (refs.Count > 0)
-                invoice.Corrections = refs;
+            foreach (InvoiceListEntryDto invoice in items)
+            {
+                if (invoice.Number is null)
+                    continue;
+
+                List<InvoiceCorrectionRefDto> refs = corrections
+                    .Where(c => c.OriginalInvoiceNumber == invoice.Number && c.Number != null)
+                    .OrderBy(c => c.Number, StringComparer.Ordinal)
+                    .Select(c => new InvoiceCorrectionRefDto { Id = c.Id, Number = c.Number! })
+                    .ToList();
+                if (refs.Count > 0)
+                    invoice.Corrections = refs;
+            }
         }
 
-        return invoices;
+        return new InvoiceListResultDto { Items = items, TotalCount = totalCount, Page = page, PageSize = pageSize };
     }
+
+    /// <summary>Local (server time zone) midnight of the given calendar date, converted to UTC.</summary>
+    private static DateTime LocalDateStartUtc(DateOnly date) =>
+        TimeZoneInfo.ConvertTimeToUtc(
+            DateTime.SpecifyKind(date.ToDateTime(TimeOnly.MinValue), DateTimeKind.Unspecified),
+            TimeZoneInfo.Local);
 
     /// <summary>
     /// Pre-issue buyer check: the invoice's known customer's CURRENT buyer data (same mapping as

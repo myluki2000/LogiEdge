@@ -581,6 +581,24 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;ColumnsModalHint&quot;.
+        /// </summary>
+        public static string ColumnsModalHint {
+            get {
+                return ResourceManager.GetString("ColumnsModalHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;ColumnsModalTitle&quot;.
+        /// </summary>
+        public static string ColumnsModalTitle {
+            get {
+                return ResourceManager.GetString("ColumnsModalTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to the base (English) value of &quot;CorrectedBadge&quot;.
         /// </summary>
         public static string CorrectedBadge {
@@ -698,6 +716,42 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;CustomerFilterAllPlaceholder&quot;.
+        /// </summary>
+        public static string CustomerFilterAllPlaceholder {
+            get {
+                return ResourceManager.GetString("CustomerFilterAllPlaceholder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;CustomerFilterNoResults&quot;.
+        /// </summary>
+        public static string CustomerFilterNoResults {
+            get {
+                return ResourceManager.GetString("CustomerFilterNoResults", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;CustomerFilterSearchPlaceholder&quot;.
+        /// </summary>
+        public static string CustomerFilterSearchPlaceholder {
+            get {
+                return ResourceManager.GetString("CustomerFilterSearchPlaceholder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;CustomerFilterSelectedCountFormat&quot;.
+        /// </summary>
+        public static string CustomerFilterSelectedCountFormat {
+            get {
+                return ResourceManager.GetString("CustomerFilterSelectedCountFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to the base (English) value of &quot;CustomerLabel&quot;.
         /// </summary>
         public static string CustomerLabel {
@@ -712,6 +766,51 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         public static string CustomerNoBillingAddressFeedback {
             get {
                 return ResourceManager.GetString("CustomerNoBillingAddressFeedback", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;DateBasisCreated&quot;.
+        /// </summary>
+        public static string DateBasisCreated {
+            get {
+                return ResourceManager.GetString("DateBasisCreated", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;DateBasisIssued&quot;.
+        /// </summary>
+        public static string DateBasisIssued {
+            get {
+                return ResourceManager.GetString("DateBasisIssued", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;DateFromLabel&quot;.
+        /// </summary>
+        public static string DateFromLabel {
+            get {
+                return ResourceManager.GetString("DateFromLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;DateRangeFilter&quot;.
+        /// </summary>
+        public static string DateRangeFilter {
+            get {
+                return ResourceManager.GetString("DateRangeFilter", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;DateToLabel&quot;.
+        /// </summary>
+        public static string DateToLabel {
+            get {
+                return ResourceManager.GetString("DateToLabel", resourceCulture);
             }
         }
         
@@ -892,6 +991,15 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         public static string DocumentTemplateCardHeader {
             get {
                 return ResourceManager.GetString("DocumentTemplateCardHeader", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;DueDateColumnHeader&quot;.
+        /// </summary>
+        public static string DueDateColumnHeader {
+            get {
+                return ResourceManager.GetString("DueDateColumnHeader", resourceCulture);
             }
         }
         
@@ -1292,6 +1400,15 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;IssuedColumnHeader&quot;.
+        /// </summary>
+        public static string IssuedColumnHeader {
+            get {
+                return ResourceManager.GetString("IssuedColumnHeader", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to the base (English) value of &quot;IssuedDatePrefix&quot;.
         /// </summary>
         public static string IssuedDatePrefix {
@@ -1688,6 +1805,15 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;NextPageButton&quot;.
+        /// </summary>
+        public static string NextPageButton {
+            get {
+                return ResourceManager.GetString("NextPageButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to the base (English) value of &quot;NextSequenceLabel&quot;.
         /// </summary>
         public static string NextSequenceLabel {
@@ -1958,6 +2084,24 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;PageOfFormat&quot;.
+        /// </summary>
+        public static string PageOfFormat {
+            get {
+                return ResourceManager.GetString("PageOfFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;PageSizeLabel&quot;.
+        /// </summary>
+        public static string PageSizeLabel {
+            get {
+                return ResourceManager.GetString("PageSizeLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to the base (English) value of &quot;PaymentMeansDisplayLabel&quot;.
         /// </summary>
         public static string PaymentMeansDisplayLabel {
@@ -2201,6 +2345,15 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;PreviousPageButton&quot;.
+        /// </summary>
+        public static string PreviousPageButton {
+            get {
+                return ResourceManager.GetString("PreviousPageButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to the base (English) value of &quot;PreviewBackToEditorButton&quot;.
         /// </summary>
         public static string PreviewBackToEditorButton {
@@ -2314,6 +2467,15 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         public static string QuantityTooltip {
             get {
                 return ResourceManager.GetString("QuantityTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;RangeCountFormat&quot;.
+        /// </summary>
+        public static string RangeCountFormat {
+            get {
+                return ResourceManager.GetString("RangeCountFormat", resourceCulture);
             }
         }
         
@@ -2444,6 +2606,24 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;SearchBoxAriaLabel&quot;.
+        /// </summary>
+        public static string SearchBoxAriaLabel {
+            get {
+                return ResourceManager.GetString("SearchBoxAriaLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;SearchBoxPlaceholder&quot;.
+        /// </summary>
+        public static string SearchBoxPlaceholder {
+            get {
+                return ResourceManager.GetString("SearchBoxPlaceholder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to the base (English) value of &quot;SelectCustomerOption&quot;.
         /// </summary>
         public static string SelectCustomerOption {
@@ -2561,6 +2741,15 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;ShowingCountFormat&quot;.
+        /// </summary>
+        public static string ShowingCountFormat {
+            get {
+                return ResourceManager.GetString("ShowingCountFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to the base (English) value of &quot;SourceColumnHeader&quot;.
         /// </summary>
         public static string SourceColumnHeader {
@@ -2611,6 +2800,15 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
         public static string StatusIssued {
             get {
                 return ResourceManager.GetString("StatusIssued", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the base (English) value of &quot;TablePreferencesSaveFailed&quot;.
+        /// </summary>
+        public static string TablePreferencesSaveFailed {
+            get {
+                return ResourceManager.GetString("TablePreferencesSaveFailed", resourceCulture);
             }
         }
         

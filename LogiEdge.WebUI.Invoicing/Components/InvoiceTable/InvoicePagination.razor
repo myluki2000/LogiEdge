@@ -1,0 +1,62 @@
+@inject IStringLocalizer<InvoicingUi> L
+
+@* Compact pagination footer: page size select, prev/next, "Page X of Y" + "N–M of K". *@
+
+<div class="inv-pagination d-flex align-items-center flex-wrap gap-2">
+    <span class="inv-toolbar-label">@L["PageSizeLabel"]</span>
+    <select class="form-select form-select-sm inv-page-size-select"
+            aria-label="@L["PageSizeLabel"]"
+            value="@PageSize"
+            @onchange="OnPageSizeChanged">
+        @foreach (int option in PageSizeOptions)
+        {
+            <option value="@option">@option</option>
+        }
+    </select>
+
+    <span class="ms-auto d-inline-flex align-items-center gap-2">
+        <span class="inv-pagination-range">@L["RangeCountFormat", FirstItemIndex, LastItemIndex, TotalCount]</span>
+        <button type="button" class="inv-ghost-button" disabled="@(Page <= 1)"
+                title="@L["PreviousPageButton"]" aria-label="@L["PreviousPageButton"]"
+                @onclick="() => PageChanged.InvokeAsync(Page - 1)">
+            <span class="material-symbols-rounded" aria-hidden="true">chevron_left</span>
+        </button>
+        <span class="inv-pagination-page">@L["PageOfFormat", Page, TotalPages]</span>
+        <button type="button" class="inv-ghost-button" disabled="@(Page >= TotalPages)"
+                title="@L["NextPageButton"]" aria-label="@L["NextPageButton"]"
+                @onclick="() => PageChanged.InvokeAsync(Page + 1)">
+            <span class="material-symbols-rounded" aria-hidden="true">chevron_right</span>
+        </button>
+    </span>
+</div>
+
+@code {
+    [Parameter]
+    public int Page { get; set; } = 1;
+
+    [Parameter]
+    public int PageSize { get; set; } = 25;
+
+    [Parameter]
+    public int TotalCount { get; set; }
+
+    [Parameter]
+    public EventCallback<int> PageChanged { get; set; }
+
+    [Parameter]
+    public EventCallback<int> PageSizeChanged { get; set; }
+
+    private static readonly int[] PageSizeOptions = [25, 50, 100];
+
+    private int TotalPages => Math.Max(1, (int)Math.Ceiling(TotalCount / (double)Math.Max(1, PageSize)));
+
+    private int FirstItemIndex => TotalCount == 0 ? 0 : (Page - 1) * PageSize + 1;
+
+    private int LastItemIndex => Math.Min(TotalCount, Page * PageSize);
+
+    private void OnPageSizeChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out int pageSize) && pageSize > 0 && pageSize != PageSize)
+            PageSizeChanged.InvokeAsync(pageSize);
+    }
+}

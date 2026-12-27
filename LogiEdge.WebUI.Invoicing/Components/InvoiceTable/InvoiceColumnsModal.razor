@@ -1,0 +1,72 @@
+@using LogiEdge.WebUI.Shared.Components
+@inject IStringLocalizer<InvoicingUi> L
+
+@* Warehouse-style "Table columns" modal: draggable list of visibility checkboxes;
+   the new configuration applies when the modal closes (OnHiding). *@
+
+<HxModal @ref="_modal" Title="@L["ColumnsModalTitle"]" OnHiding="HandleModalHidingAsync">
+    <BodyTemplate>
+        <p class="inv-columns-modal-hint">@L["ColumnsModalHint"]</p>
+        <div class="rounded border inv-columns-modal-list">
+            <DraggableList TItem="string" Items="_listItems" Style="list-style-type: none;"></DraggableList>
+        </div>
+    </BodyTemplate>
+</HxModal>
+
+@code {
+    [Parameter]
+    public IReadOnlyList<string> VisibleColumns { get; set; } = InvoiceTableColumns.DefaultVisible;
+
+    [Parameter]
+    public EventCallback<IReadOnlyList<string>> ColumnsChanged { get; set; }
+
+    private HxModal _modal = null!;
+    private Dictionary<string, bool> _modalVisible = [];
+    private readonly List<DraggableList<string>.ListItem> _listItems = [];
+
+    private RenderFragment<string> RenderColumnRow => columnId =>
+        @<span class="inv-columns-modal-row">
+            <InputCheckbox @bind-Value="_modalVisible[columnId]" />
+            <label>@L[InvoiceTableColumns.Find(columnId)!.HeaderKey]</label>
+        </span>;
+
+    /// <summary>Opens the modal with a fresh working copy of the current column configuration.</summary>
+    public async Task ShowAsync()
+    {
+        _modalVisible = InvoiceTableColumns.All.ToDictionary(c => c.Id, c => VisibleColumns.Contains(c.Id));
+
+        // current display order first, then any columns not yet part of the configuration
+        List<string> ordered =
+        [
+            .. VisibleColumns.Where(id => InvoiceTableColumns.Find(id) is not null),
+            .. InvoiceTableColumns.All.Select(c => c.Id).Where(id => !VisibleColumns.Contains(id)),
+        ];
+
+        _listItems.Clear();
+        int order = 0;
+        foreach (string columnId in ordered)
+        {
+            _listItems.Add(new DraggableList<string>.ListItem
+            {
+                Order = order++,
+                BackingElement = columnId,
+                ListElement = RenderColumnRow,
+            });
+        }
+
+        await _modal.ShowAsync();
+    }
+
+    private async Task HandleModalHidingAsync()
+    {
+        List<string> visible = _listItems
+            .OrderBy(item => item.Order)
+            .Select(item => item.BackingElement)
+            .Where(columnId => _modalVisible.GetValueOrDefault(columnId))
+            .ToList();
+
+        // at least one column stays visible so the table never renders empty
+        if (visible.Count > 0)
+            await ColumnsChanged.InvokeAsync(visible);
+    }
+}

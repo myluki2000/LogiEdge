@@ -541,6 +541,34 @@ namespace LogiEdge.Service.Invoicing.Migrations
                     b.ToTable("InvoiceSettings");
                 });
 
+            modelBuilder.Entity("LogiEdge.Service.Invoicing.Data.InvoiceTablePreferences", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Columns")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("PageSize")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("InvoiceTablePreferences");
+                });
+
             modelBuilder.Entity("LogiEdge.Service.Invoicing.Data.BuildingBlockPositionAdjustment", b =>
                 {
                     b.HasOne("LogiEdge.Service.Invoicing.Data.BuildingBlockPosition", null)
