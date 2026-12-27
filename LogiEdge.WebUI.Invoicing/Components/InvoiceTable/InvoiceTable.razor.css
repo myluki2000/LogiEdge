@@ -24,10 +24,10 @@
     width: 28px;
 }
 
-/* The columns button uses the global .le-ghost-button recipe from site.css; only
-   its right alignment within the actions header cell is component-specific. */
+/* The columns button (shared TableColumnsButton) uses the global .le-ghost-button recipe
+   from site.css; only its alignment within the actions header cell is component-specific. */
 
-.inv-actions-col .le-ghost-button-sm {
+.inv-actions-col ::deep .le-ghost-button-sm {
     margin-left: auto;
     vertical-align: middle;
 }

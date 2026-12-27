@@ -1,0 +1,22 @@
+﻿@namespace LogiEdge.WebUI.Shared.Components
+
+@* Small ghost icon button that opens a table's column-selection modal (see ColumnSelectionModal). *@
+
+<button type="button" class="le-ghost-button le-ghost-button-sm @CssClass"
+        title="@Title" aria-label="@Title" @onclick="OnClick">
+    <span class="material-symbols-rounded" aria-hidden="true">view_column</span>
+</button>
+
+@code {
+    /// <summary>Tooltip and accessible label of the button.</summary>
+    [Parameter]
+    public string Title { get; set; } = "Table Columns";
+
+    /// <summary>Extra classes applied to the button root (e.g. "ms-auto").</summary>
+    [Parameter]
+    public string CssClass { get; set; } = "";
+
+    /// <summary>Invoked when the button is clicked.</summary>
+    [Parameter]
+    public EventCallback OnClick { get; set; }
+}

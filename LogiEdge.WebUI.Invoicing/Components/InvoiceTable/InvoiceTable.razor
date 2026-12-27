@@ -2,6 +2,7 @@
 @using LogiEdge.Service.Invoicing.Data
 @using LogiEdge.WebUI.Invoicing.Components
 @using LogiEdge.WebUI.Invoicing.Pages.Invoices
+@using LogiEdge.WebUI.Shared.Components
 @using LogiEdge.WebUI.Shared.Culture
 @inject IStringLocalizer<InvoicingUi> L
 @inject ICultureStateProvider CultureState
@@ -31,11 +32,8 @@
                 </th>
             }
             <th scope="col" class="inv-actions-col">
-                <button type="button" class="le-ghost-button le-ghost-button-sm" title="@L["ColumnsModalTitle"]"
-                        aria-label="@L["ColumnsModalTitle"]"
-                        @onclick="() => OnTableColumnsClicked.InvokeAsync()">
-                    <span class="material-symbols-rounded" aria-hidden="true">view_column</span>
-                </button>
+                <TableColumnsButton Title="@L["ColumnsModalTitle"]"
+                                    OnClick="() => OnTableColumnsClicked.InvokeAsync()" />
             </th>
         </tr>
     </thead>
@@ -117,16 +115,16 @@
                 }
                 <td class="inv-actions-col" @onclick:stopPropagation="true">
                     <span class="d-inline-flex align-items-center gap-1">
-                        <HxButton Icon="BootstrapIcon.Copy" Outline="true" Color="ThemeColor.Secondary" Size="ButtonSize.Small"
-                                  Disabled="@ActionInProgress"
-                                  Tooltip="@L["DuplicateInvoiceRowTooltip"]"
-                                  OnClick="@(() => DuplicateRequested.InvokeAsync(invoice))" />
                         @if (invoice.Status == InvoiceStatus.Draft)
                         {
                             <HxButton Icon="BootstrapIcon.Trash" Outline="true" Color="ThemeColor.Danger" Size="ButtonSize.Small"
                                       Tooltip="@L["DeleteDraftRowTooltip"]"
                                       OnClick="@(() => DeleteRequested.InvokeAsync(invoice))" />
                         }
+                        <HxButton Icon="BootstrapIcon.Copy" Outline="true" Color="ThemeColor.Secondary" Size="ButtonSize.Small"
+                                  Disabled="@ActionInProgress"
+                                  Tooltip="@L["DuplicateInvoiceRowTooltip"]"
+                                  OnClick="@(() => DuplicateRequested.InvokeAsync(invoice))" />
                     </span>
                 </td>
             </tr>

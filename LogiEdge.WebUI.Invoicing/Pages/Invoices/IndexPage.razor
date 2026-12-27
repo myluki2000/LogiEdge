@@ -7,6 +7,7 @@
 @using LogiEdge.Shared.Utility
 @using LogiEdge.WebUI.Invoicing.Components
 @using LogiEdge.WebUI.Invoicing.Components.InvoiceTable
+@using LogiEdge.WebUI.Shared.Components
 @using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.AspNetCore.WebUtilities
 @using Microsoft.Extensions.Primitives
@@ -29,7 +30,7 @@
     private string? _loadError;
     private bool _preferencesApplied;
 
-    private InvoiceColumnsModal? _columnsModal;
+    private ColumnSelectionModal? _columnsModal;
 
     private List<InvoiceListEntryDto> Items => _result?.Items ?? [];
 
@@ -469,9 +470,12 @@
         <HxSpinner />
     }
 
-    <InvoiceColumnsModal @ref="_columnsModal"
-                         VisibleColumns="_visibleColumns"
-                         ColumnsChanged="OnColumnsChanged" />
+    <ColumnSelectionModal @ref="_columnsModal"
+                          Columns="@(InvoiceTableColumns.All.Select(c => new ColumnSelectionItem(c.Id, L[c.HeaderKey])).ToList())"
+                          VisibleColumns="_visibleColumns"
+                          Title="@L["ColumnsModalTitle"]"
+                          Hint="@L["ColumnsModalHint"]"
+                          ColumnsChanged="OnColumnsChanged" />
 
     <HxModal @ref="_mergeModal" Title="@L["MergeConflictModalTitle"]">
         <BodyTemplate>

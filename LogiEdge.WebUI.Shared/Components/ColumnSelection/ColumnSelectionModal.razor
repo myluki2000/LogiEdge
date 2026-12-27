@@ -1,22 +1,37 @@
-@using LogiEdge.WebUI.Shared.Components
-@inject IStringLocalizer<InvoicingUi> L
+﻿@namespace LogiEdge.WebUI.Shared.Components
 
-@* Warehouse-style "Table columns" modal: draggable list of visibility checkboxes;
+@using Microsoft.AspNetCore.Components.Forms
+
+@* Shared "Table columns" modal: draggable list of visibility checkboxes;
    the new configuration applies when the modal closes (OnHiding). *@
 
-<HxModal @ref="_modal" Title="@L["ColumnsModalTitle"]" OnHiding="HandleModalHidingAsync">
+<HxModal @ref="_modal" Title="@Title" OnHiding="HandleModalHidingAsync">
     <BodyTemplate>
-        <p class="inv-columns-modal-hint">@L["ColumnsModalHint"]</p>
-        <div class="rounded border inv-columns-modal-list">
+        <p class="colsel-modal-hint">@Hint</p>
+        <div class="rounded border colsel-modal-list">
             <DraggableList TItem="string" Items="_listItems" Style="list-style-type: none;"></DraggableList>
         </div>
     </BodyTemplate>
 </HxModal>
 
 @code {
+    /// <summary>All selectable columns (id + display label), in default order.</summary>
     [Parameter]
-    public IReadOnlyList<string> VisibleColumns { get; set; } = InvoiceTableColumns.DefaultVisible;
+    public required IReadOnlyList<ColumnSelectionItem> Columns { get; set; }
 
+    /// <summary>Ids of the currently visible columns, in display order.</summary>
+    [Parameter]
+    public IReadOnlyList<string> VisibleColumns { get; set; } = [];
+
+    /// <summary>Modal title.</summary>
+    [Parameter]
+    public string Title { get; set; } = "Table Columns";
+
+    /// <summary>Hint text shown above the column list.</summary>
+    [Parameter]
+    public string Hint { get; set; } = "Select columns to display in the table. Drag the handles to change column order.";
+
+    /// <summary>Invoked when the modal closes with the ordered ids of the visible columns (never empty).</summary>
     [Parameter]
     public EventCallback<IReadOnlyList<string>> ColumnsChanged { get; set; }
 
@@ -25,21 +40,21 @@
     private readonly List<DraggableList<string>.ListItem> _listItems = [];
 
     private RenderFragment<string> RenderColumnRow => columnId =>
-        @<span class="inv-columns-modal-row">
+        @<span class="colsel-modal-row">
             <InputCheckbox @bind-Value="_modalVisible[columnId]" />
-            <label>@L[InvoiceTableColumns.Find(columnId)!.HeaderKey]</label>
+            <label>@Columns.First(c => c.Id == columnId).Label</label>
         </span>;
 
     /// <summary>Opens the modal with a fresh working copy of the current column configuration.</summary>
     public async Task ShowAsync()
     {
-        _modalVisible = InvoiceTableColumns.All.ToDictionary(c => c.Id, c => VisibleColumns.Contains(c.Id));
+        _modalVisible = Columns.ToDictionary(c => c.Id, c => VisibleColumns.Contains(c.Id));
 
         // current display order first, then any columns not yet part of the configuration
         List<string> ordered =
         [
-            .. VisibleColumns.Where(id => InvoiceTableColumns.Find(id) is not null),
-            .. InvoiceTableColumns.All.Select(c => c.Id).Where(id => !VisibleColumns.Contains(id)),
+            .. VisibleColumns.Where(id => Columns.Any(c => c.Id == id)),
+            .. Columns.Select(c => c.Id).Where(id => !VisibleColumns.Contains(id)),
         ];
 
         _listItems.Clear();
