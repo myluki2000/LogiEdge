@@ -1,16 +1,5 @@
-﻿/* Rows rendered by this component's row fragments */
-
-.warehouse-items-grid tbody tr:hover {
-    background-color: #f0f4f8;
-}
-
-.warehouse-items-grid tbody tr.selected {
-    background-color: #e8f1fb;
-}
-
-.warehouse-items-grid tbody tr.selected:hover {
-    background-color: #dbe9f9;
-}
+/* Row hover/selected styles for the rendered rows come from the global
+   .le-grid-table recipe in site.css. */
 
 .wit-select-checkbox {
     margin: 0 6px 0 0;
