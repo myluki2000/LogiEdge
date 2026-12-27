@@ -8,13 +8,7 @@
     margin-bottom: 6px;
 }
 
-.wit-toolbar-label {
-    font-size: 0.6875rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--bs-secondary-color, #6c757d);
-}
+/* Toolbar labels use the global .le-micro-label recipe from site.css. */
 
 .wit-item-count {
     font-size: 0.75rem;
@@ -34,17 +28,8 @@
     width: 100%;
 }
 
-.wit-th-label {
-    font-size: 0.6875rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: #495057;
-}
-
-.warehouse-items-grid thead th.sorted .wit-th-label {
-    color: var(--bs-primary);
-}
+/* Column header typography and the sorted-column color come from the global
+   .le-grid-table / .le-micro-label recipe in site.css (header labels inherit). */
 
 /* Ghost-style header buttons */
 

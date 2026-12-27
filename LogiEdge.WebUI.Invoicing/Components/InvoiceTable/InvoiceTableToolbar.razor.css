@@ -4,13 +4,7 @@
     margin-bottom: 6px;
 }
 
-.inv-toolbar-label {
-    font-size: 0.6875rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--bs-secondary-color, #6c757d);
-}
+/* Toolbar labels use the global .le-micro-label recipe from site.css. */
 
 /* icons passed into filter pills as content (owned by this component, so the pill's
    scoped rules don't reach them) */

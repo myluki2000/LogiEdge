@@ -7,20 +7,8 @@
     width: 100%;
 }
 
-.inv-th-label {
-    font-size: 0.6875rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: #495057;
-}
-
-/* Sort buttons come from the global .le-sort-button recipe in site.css; only the
-   sorted-column label color is component-specific (per-component label class). */
-
-.inv-table thead th.sorted .inv-th-label {
-    color: var(--bs-primary);
-}
+/* Column header typography and the sorted-column color come from the global
+   .le-grid-table / .le-micro-label recipe in site.css (header labels inherit). */
 
 .inv-table th.text-end .inv-th-content {
     justify-content: flex-end;

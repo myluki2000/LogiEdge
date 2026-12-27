@@ -25,7 +25,7 @@
     </div>
 
     <span class="d-inline-flex align-items-center flex-wrap gap-1">
-        <span class="inv-toolbar-label">@L["StatusColumnHeader"]</span>
+        <span class="le-micro-label">@L["StatusColumnHeader"]</span>
         @foreach (InvoiceStatus status in Enum.GetValues<InvoiceStatus>())
         {
             <InvoiceFilterPill Value="@(Query.Statuses?.Contains(status) == true)"
@@ -36,7 +36,7 @@
     </span>
 
     <span class="d-inline-flex align-items-center flex-wrap gap-1">
-        <span class="inv-toolbar-label">@L["KindColumnHeader"]</span>
+        <span class="le-micro-label">@L["KindColumnHeader"]</span>
         @foreach (InvoiceKind kind in Enum.GetValues<InvoiceKind>())
         {
             <InvoiceFilterPill Value="@(Query.Kinds?.Contains(kind) == true)"
@@ -49,7 +49,7 @@
     @if (Query.CustomerIds is not { Count: > 0 })
     {
         <span class="d-inline-flex align-items-center flex-wrap gap-1">
-            <span class="inv-toolbar-label">@L["CustomerLabel"]</span>
+            <span class="le-micro-label">@L["CustomerLabel"]</span>
             <InvoiceCustomerMultiSelect Value="Query.CustomerIds"
                                         ValueChanged="OnCustomerFilterChanged" />
         </span>
@@ -82,7 +82,7 @@
                     aria-label="@L["ClearFiltersTooltip"]" @onclick="ClearDateRange">
                 <span class="material-symbols-rounded" aria-hidden="true">close</span>
             </button>
-            <span class="inv-toolbar-label">@L["DateRangeFilter"]</span>
+            <span class="le-micro-label">@L["DateRangeFilter"]</span>
             <span class="d-inline-flex align-items-center gap-1">
                 <InvoiceFilterPill Value="Query.DateBasis == InvoiceListDateBasis.Created"
                                    ValueChanged="_ => OnDateBasisChanged(InvoiceListDateBasis.Created)">
@@ -114,7 +114,7 @@
                     aria-label="@L["ClearFiltersTooltip"]" @onclick="ClearCustomerFilter">
                 <span class="material-symbols-rounded" aria-hidden="true">close</span>
             </button>
-            <span class="inv-toolbar-label">@L["CustomerLabel"]</span>
+            <span class="le-micro-label">@L["CustomerLabel"]</span>
             <InvoiceCustomerMultiSelect Value="Query.CustomerIds"
                                         ValueChanged="OnCustomerFilterChanged" />
             @foreach (CustomerDto customer in SelectedCustomers())

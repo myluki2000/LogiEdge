@@ -1,12 +1,6 @@
 /* Same visual language as the Group by / Filter badges (BadgeCheckboxComponent) */
 
-.view-selector-label {
-    font-size: 0.6875rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--bs-secondary-color, #6c757d);
-}
+/* The "Views" label uses the global .le-micro-label recipe from site.css. */
 
 .view-badge-wrap {
     position: relative;

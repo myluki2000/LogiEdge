@@ -1,5 +1,6 @@
-/* Compact footer row; label/ghost-button styles duplicated from the toolbar because
-   Blazor scoped CSS does not cross component boundaries. */
+/* Compact footer row; the label uses the global .le-micro-label recipe, the
+   ghost-button styles are still duplicated from the toolbar (scoped CSS cannot
+   cross component boundaries — see .notes/refactor-consolidation.md). */
 
 .inv-pagination {
     margin-top: 6px;
@@ -7,13 +8,7 @@
     color: var(--bs-secondary-color, #6c757d);
 }
 
-.inv-toolbar-label {
-    font-size: 0.6875rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--bs-secondary-color, #6c757d);
-}
+/* The page-size label uses the global .le-micro-label recipe from site.css. */
 
 .inv-page-size-select {
     width: auto;

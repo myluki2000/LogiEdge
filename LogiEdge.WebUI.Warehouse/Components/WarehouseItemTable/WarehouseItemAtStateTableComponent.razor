@@ -233,7 +233,7 @@
 <div class="warehouse-item-table">
     <div class="wit-toolbar d-flex align-items-center flex-wrap gap-2">
         <span class="d-inline-flex align-items-center flex-wrap gap-1">
-            <span class="wit-toolbar-label">Group by</span>
+            <span class="le-micro-label">Group by</span>
             @foreach (string property in ItemsTableFilterParameters.FilterableProperties)
             {
                 <BadgeCheckboxComponent Value="SortParameters.GroupByProperties.Contains(property)"
@@ -244,7 +244,7 @@
         </span>
 
         <span class="d-inline-flex align-items-center flex-wrap gap-1">
-            <span class="wit-toolbar-label">Filter</span>
+            <span class="le-micro-label">Filter</span>
             @foreach (ItemPropertyInfoDto property in Items.ItemProperties.Where(x => x.IsFilterable))
             {
                 <PropertyFilterBadgeComponent FilterParameters="FilterParameters"
@@ -271,7 +271,7 @@
             {
                 <th scope="col" class="@(SortParameters.SortByProperty == propertyName ? "sorted" : "")">
                     <span class="wit-th-content">
-                        <span class="wit-th-label">@propertyName</span>
+                        <span>@propertyName</span>
 
                         <button type="button" class="le-sort-button" @onclick="() => BtnSortClicked(propertyName)">
                             @if (SortParameters.SortByProperty == propertyName)

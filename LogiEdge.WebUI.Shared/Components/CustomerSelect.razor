@@ -46,7 +46,7 @@
                     }
                     @if (favorites.Count > 0)
                     {
-                        <div class="customer-select-section">@Localizer["CustomerSelectFavoritesHeader"]</div>
+                        <div class="customer-select-section le-micro-label">@Localizer["CustomerSelectFavoritesHeader"]</div>
                         @foreach (CustomerDto customer in favorites)
                         {
                             @RenderRow(customer)

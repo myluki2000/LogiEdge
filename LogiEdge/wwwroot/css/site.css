@@ -217,3 +217,21 @@ a, .btn-link {
 .le-grid-table thead th.sorted .le-sort-button {
     color: var(--bs-primary);
 }
+
+/* ---------- LogiEdge uppercase micro-label recipe (le- prefix) ----------
+   Small uppercase section/toolbar labels used across list-page toolbars and 
+   dropdown sections. 
+   .le-grid-table headers get the same typography */
+
+.le-micro-label,
+.le-grid-table thead th {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--bs-secondary-color, #6c757d);
+}
+
+.le-grid-table thead th.sorted {
+    color: var(--bs-primary);
+}

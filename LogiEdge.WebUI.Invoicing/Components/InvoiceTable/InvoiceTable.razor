@@ -18,7 +18,7 @@
                 bool sorted = column.SortField is { } sortField && Query.SortBy == sortField;
                 <th scope="col" class="@(sorted ? "sorted" : "") @(column.Id == "grandTotal" ? "text-end" : "")">
                     <span class="inv-th-content">
-                        <span class="inv-th-label">@L[column.HeaderKey]</span>
+                        <span>@L[column.HeaderKey]</span>
                         @if (column.SortField is not null)
                         {
                             <button type="button" class="le-sort-button" @onclick="() => OnSortClicked(column)">
