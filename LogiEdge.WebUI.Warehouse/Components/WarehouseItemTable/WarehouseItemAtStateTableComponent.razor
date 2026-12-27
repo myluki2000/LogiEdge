@@ -273,23 +273,23 @@
                     <span class="wit-th-content">
                         <span class="wit-th-label">@propertyName</span>
 
-                        <HxButton Color="ThemeColor.Secondary" CssClass="table-button" OnClick="() => BtnSortClicked(propertyName)">
-                        @if (SortParameters.SortByProperty == propertyName)
-                        {
-                            @if (SortParameters.SortOrderDescending)
+                        <button type="button" class="le-sort-button" @onclick="() => BtnSortClicked(propertyName)">
+                            @if (SortParameters.SortByProperty == propertyName)
                             {
-                                <span class="material-symbols-rounded">arrow_upward</span>
+                                @if (SortParameters.SortOrderDescending)
+                                {
+                                    <span class="material-symbols-rounded">arrow_downward</span>
+                                }
+                                else
+                                {
+                                    <span class="material-symbols-rounded">arrow_upward</span>
+                                }
                             }
                             else
                             {
-                                <span class="material-symbols-rounded">arrow_downward</span>
+                                <span class="material-symbols-rounded">swap_vert</span>
                             }
-                        }
-                        else
-                        {
-                            <span class="material-symbols-rounded">swap_vert</span>
-                        }
-                    </HxButton>
+                        </button>
 
                     @if (propertyName == propertyColumnsToDisplay.Last())
                     {

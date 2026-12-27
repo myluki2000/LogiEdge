@@ -66,10 +66,6 @@
     color: var(--bs-primary);
 }
 
-.warehouse-items-grid thead th.sorted ::deep .table-button:not(.column-selection-btn) {
-    color: var(--bs-primary);
-}
-
 ::deep .table-button .material-symbols-rounded {
     font-size: 14px;
     line-height: 1;

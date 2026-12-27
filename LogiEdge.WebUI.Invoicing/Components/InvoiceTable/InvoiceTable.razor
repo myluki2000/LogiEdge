@@ -17,21 +17,17 @@
             {
                 bool sorted = column.SortField is { } sortField && Query.SortBy == sortField;
                 <th scope="col" class="@(sorted ? "sorted" : "") @(column.Id == "grandTotal" ? "text-end" : "")">
-                    @if (column.SortField is not null)
-                    {
-                        <button type="button" class="inv-th-button" @onclick="() => OnSortClicked(column)">
-                            <span class="inv-th-label">@L[column.HeaderKey]</span>
-                            <span class="material-symbols-rounded" aria-hidden="true">
-                                @(sorted ? (Query.SortDescending ? "arrow_downward" : "arrow_upward") : "swap_vert")
-                            </span>
-                        </button>
-                    }
-                    else
-                    {
-                        <span class="inv-th-content">
-                            <span class="inv-th-label">@L[column.HeaderKey]</span>
-                        </span>
-                    }
+                    <span class="inv-th-content">
+                        <span class="inv-th-label">@L[column.HeaderKey]</span>
+                        @if (column.SortField is not null)
+                        {
+                            <button type="button" class="le-sort-button" @onclick="() => OnSortClicked(column)">
+                                <span class="material-symbols-rounded" aria-hidden="true">
+                                    @(sorted ? (Query.SortDescending ? "arrow_downward" : "arrow_upward") : "swap_vert")
+                                </span>
+                            </button>
+                        }
+                    </span>
                 </th>
             }
             <th scope="col" class="inv-actions-col">

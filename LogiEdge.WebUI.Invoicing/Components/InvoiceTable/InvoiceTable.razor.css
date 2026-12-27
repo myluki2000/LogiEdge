@@ -15,37 +15,15 @@
     color: #495057;
 }
 
-/* Per-column sort buttons (ghost style, 14px material icons) */
+/* Sort buttons come from the global .le-sort-button recipe in site.css; only the
+   sorted-column label color is component-specific (per-component label class). */
 
-.inv-th-button {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-    padding: 0 2px;
-    margin: 0;
-    background-color: transparent;
-    border: none;
-    color: #868e96;
-    cursor: pointer;
-}
-
-.inv-th-button:hover .inv-th-label {
+.inv-table thead th.sorted .inv-th-label {
     color: var(--bs-primary);
 }
 
-.inv-th-button .material-symbols-rounded {
-    font-size: 14px;
-    line-height: 1;
-}
-
-.inv-table thead th.sorted .inv-th-label,
-.inv-table thead th.sorted .inv-th-button {
-    color: var(--bs-primary);
-}
-
-.inv-table th.text-end .inv-th-button {
+.inv-table th.text-end .inv-th-content {
     justify-content: flex-end;
-    width: 100%;
 }
 
 /* Rows are clickable (navigate to the invoice page); interactive cells stop propagation. */

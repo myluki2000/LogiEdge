@@ -182,3 +182,38 @@ a, .btn-link {
     color: var(--bs-primary);
     text-decoration: underline;
 }
+
+/* ---------- LogiEdge column sort button recipe (le- prefix) ----------
+   Icon-only sort button used inside .le-grid-table column headers, next to the
+   column label (label is a sibling, not part of the button). Arrow semantics:
+   sorted columns show the current direction (asc = arrow_upward, desc = arrow_downward);
+   unsorted columns show swap_vert. */
+
+.le-grid-table thead th .le-sort-button {
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    margin-left: 2px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: transparent;
+    border: none;
+    border-radius: 4px;
+    color: #868e96;
+    cursor: pointer;
+}
+
+.le-grid-table thead th .le-sort-button:hover {
+    background-color: rgba(0, 0, 0, 0.07);
+    color: var(--bs-primary);
+}
+
+.le-grid-table thead th .le-sort-button .material-symbols-rounded {
+    font-size: 14px;
+    line-height: 1;
+}
+
+.le-grid-table thead th.sorted .le-sort-button {
+    color: var(--bs-primary);
+}
