@@ -1,41 +1,11 @@
-/* Same visual language as the Group by / Filter badges (BadgeCheckboxComponent) */
+/* The view pills use the shared PillBadge component and the global .le-pill recipe
+   from site.css; only the wrapper, embedded icons/menu and the options menu stay here. */
 
 /* The "Views" label uses the global .le-micro-label recipe from site.css. */
 
 .view-badge-wrap {
     position: relative;
     display: inline-flex;
-}
-
-.view-badge {
-    border-style: solid;
-    border-width: 1px;
-    border-color: #c5cdfd;
-    color: var(--bs-gray-800);
-    cursor: pointer;
-    font-size: 0.75rem;
-    line-height: 1.4;
-    padding: 0.05rem 0.3rem 0.05rem 0.55rem;
-    margin: 2px 0;
-    display: inline-flex;
-    align-items: center;
-    border-radius: 50px;
-    font-weight: 400;
-    user-select: none;
-}
-
-.view-badge:hover {
-    background-color: #f1f3f5;
-}
-
-.view-badge.checked {
-    color: var(--bs-gray-900);
-    border-color: transparent;
-    background: linear-gradient(135deg, rgba(222, 213, 242, 1) 0%, rgba(157, 142, 230, 1) 70%);
-}
-
-.view-badge.checked:hover {
-    background: linear-gradient(135deg, rgba(210, 200, 238, 1) 0%, rgba(146, 130, 224, 1) 70%);
 }
 
 .view-badge-default-icon {
@@ -45,7 +15,7 @@
     color: #c99700;
 }
 
-/* three-dots options button on the badge's right edge */
+/* three-dots options button on the pill's right edge */
 
 .view-badge-options {
     cursor: pointer;
@@ -70,7 +40,7 @@
     line-height: 1;
 }
 
-/* Options menu: Blazor-toggled (no Bootstrap JS), anchored to the badge */
+/* Options menu: Blazor-toggled (no Bootstrap JS), anchored to the pill */
 
 .view-menu-backdrop {
     position: fixed;

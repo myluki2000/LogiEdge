@@ -1,10 +1,11 @@
-﻿@using LogiEdge.CustomerService.Data
+@using LogiEdge.CustomerService.Data
 @using LogiEdge.CustomerService.Services
 @using LogiEdge.WarehouseService.Data
 @using LogiEdge.WarehouseService.Services.ItemsTable
 @using LogiEdge.WarehouseService.Services.WarehouseManagement
 @using LogiEdge.WebUI.Warehouse.Components.PropertyValueInput
 @using LogiEdge.WebUI.Warehouse.Components.WarehouseItemTable
+@using LogiEdge.WebUI.Shared.Components
 @inject CustomerManagementService CustomerService
 @inject WarehouseManagementService WarehouseService
 
@@ -74,8 +75,8 @@
     }
 }
 
-<span class="filter-badge badge @(_valueDisplayed ? "active" : "")"
-      @onclick="() => IsEditingChanged.InvokeAsync(true)">
+<PillBadge Checked="_valueDisplayed"
+           OnClick="@(() => IsEditingChanged.InvokeAsync(true))">
     <span>@PropertyName</span>
     @if (_valueDisplayed)
     {
@@ -104,4 +105,4 @@
             close
         </span>
     }
-</span>
+</PillBadge>

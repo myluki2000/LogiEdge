@@ -1,0 +1,45 @@
+﻿@* Shared pill badge: rounded 22px pill styled by the global .le-pill recipe in site.css.
+   Set OnClick to make it interactive (pointer cursor, hover highlight, Enter/Space activation);
+   Checked toggles the checked gradient. *@
+
+<span class="le-pill @(Checked ? "checked" : "") @(OnClick.HasDelegate ? "le-pill-interactive" : "") @CssClass"
+      title="@Title"
+      role="@(OnClick.HasDelegate ? "button" : null)"
+      tabindex="@(OnClick.HasDelegate ? "0" : null)"
+      @onclick="OnClick"
+      @onkeydown="OnKeyDown"
+      @attributes="AdditionalAttributes">
+    @ChildContent
+</span>
+
+@code {
+    /// <summary>Pill content (text, icons, action buttons).</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Shows the checked gradient; typically mirrors the pill's toggle state.</summary>
+    [Parameter]
+    public bool Checked { get; set; }
+
+    /// <summary>Makes the pill clickable and keyboard-activatable when set.</summary>
+    [Parameter]
+    public EventCallback OnClick { get; set; }
+
+    /// <summary>Optional tooltip.</summary>
+    [Parameter]
+    public string? Title { get; set; }
+
+    /// <summary>Extra classes for consumer-specific tweaks.</summary>
+    [Parameter]
+    public string CssClass { get; set; } = "";
+
+    /// <summary>Passthrough attributes (e.g. aria-haspopup, aria-expanded).</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private async Task OnKeyDown(KeyboardEventArgs args)
+    {
+        if (OnClick.HasDelegate && args.Key is "Enter" or " ")
+            await OnClick.InvokeAsync();
+    }
+}

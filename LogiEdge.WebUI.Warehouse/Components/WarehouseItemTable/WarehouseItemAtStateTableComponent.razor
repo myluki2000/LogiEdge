@@ -230,10 +230,10 @@
             <span class="le-micro-label">Group by</span>
             @foreach (string property in ItemsTableFilterParameters.FilterableProperties)
             {
-                <BadgeCheckboxComponent Value="SortParameters.GroupByProperties.Contains(property)"
-                                        ValueChanged="newValue => GroupByBadgeValueChanged(property, newValue)">
+                <PillBadge Checked="@SortParameters.GroupByProperties.Contains(property)"
+                           OnClick="@(() => GroupByBadgeValueChanged(property, !SortParameters.GroupByProperties.Contains(property)))">
                     @property
-                </BadgeCheckboxComponent>
+                </PillBadge>
             }
         </span>
 

@@ -1,5 +1,6 @@
 @using LogiEdge.CustomerService.Dto
 @using LogiEdge.CustomerService.Services
+@using LogiEdge.WebUI.Shared.Components
 @inject CustomerManagementService CustomerManagementService
 @inject IStringLocalizer<InvoicingUi> L
 
@@ -7,11 +8,10 @@
 
 <div class="inv-customer-select">
     <div class="inv-cms-control">
-        <button type="button"
-                class="inv-cms-trigger"
-                aria-haspopup="listbox"
-                aria-expanded="@(_isOpen ? "true" : "false")"
-                @onclick="TogglePopup">
+        <PillBadge OnClick="TogglePopup"
+                   CssClass="inv-cms-trigger"
+                   aria-haspopup="listbox"
+                   aria-expanded="@(_isOpen ? "true" : "false")">
             <span class="inv-cms-trigger-text">
                 @if (SelectedCount == 0)
                 {
@@ -23,7 +23,7 @@
                 }
             </span>
             <span class="material-symbols-rounded inv-cms-arrow" aria-hidden="true">arrow_drop_down</span>
-        </button>
+        </PillBadge>
         @if (_isOpen)
         {
             @* transparent full-screen backdrop: any click outside the popup closes it *@

@@ -278,3 +278,66 @@ a, .btn-link {
 .le-ghost-button-sm .material-symbols-rounded {
     font-size: 14px;
 }
+
+/* ---------- LogiEdge pill badge recipe (le- prefix) ----------
+   Rounded 22px filter/status pill used by the shared PillBadge component.
+   Consumers style their own pill content (icons, action buttons) via
+   descendant selectors like ".le-pill .btn-filter". */
+
+.le-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    height: 22px;
+    box-sizing: border-box;
+    border-style: solid;
+    border-width: 1px;
+    border-color: #c5cdfd;
+    color: var(--bs-gray-800);
+    background-color: transparent;
+    cursor: default;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    font-weight: 400;
+    padding: 0 0.4rem 0 0.55rem;
+    margin: 2px 0;
+    border-radius: 50px;
+    user-select: none;
+    white-space: nowrap;
+}
+
+.le-pill-interactive {
+    cursor: pointer;
+}
+
+.le-pill-interactive:hover {
+    background-color: #f1f3f5;
+}
+
+.le-pill.checked {
+    color: var(--bs-gray-900);
+    border-color: transparent;
+    background: linear-gradient(135deg, rgba(222, 213, 242, 1) 0%, rgba(157, 142, 230, 1) 70%);
+}
+
+.le-pill.checked.le-pill-interactive:hover {
+    background: linear-gradient(135deg, rgba(210, 200, 238, 1) 0%, rgba(146, 130, 224, 1) 70%);
+}
+
+/* We support compact inputs embedded in a pill. */
+
+.le-pill .form-control {
+    font-size: 0.75rem;
+    line-height: 1;
+    padding: 0 0.3rem;
+    height: 18px;
+    margin-left: 2px;
+}
+
+.le-pill .form-select {
+    font-size: 0.75rem;
+    line-height: 1;
+    padding: 0 1.4rem 0 0.3rem;
+    height: 18px;
+    margin-left: 2px;
+}

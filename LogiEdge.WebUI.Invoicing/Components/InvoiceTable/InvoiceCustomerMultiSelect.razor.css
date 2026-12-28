@@ -1,5 +1,5 @@
-/* Hand-rolled dropdown (search bar + checkbox list) anchored to the trigger,
-   modeled on the shared CustomerSelect popup; compact pill-style trigger. */
+/* Hand-rolled dropdown (search bar + checkbox list) anchored to the trigger; the trigger
+   itself is the shared PillBadge component styled by the global .le-pill recipe. */
 
 .inv-customer-select {
     position: relative;
@@ -13,28 +13,9 @@
     align-items: center;
 }
 
+/* only the max-width cap is component-specific; hover/cursor come from .le-pill-interactive */
 .inv-cms-trigger {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
     max-width: 220px;
-    height: 22px;
-    box-sizing: border-box;
-    border-style: solid;
-    border-width: 1px;
-    border-color: #c5cdfd;
-    color: var(--bs-gray-800);
-    background-color: transparent;
-    cursor: pointer;
-    font-size: 0.75rem;
-    line-height: 1.4;
-    padding: 0 0.4rem 0 0.55rem;
-    border-radius: 50px;
-    user-select: none;
-}
-
-.inv-cms-trigger:hover {
-    background-color: #f1f3f5;
 }
 
 .inv-cms-trigger-text {
