@@ -1,0 +1,6 @@
+/* Wrapper around the shared CustomerSelect: fills its container (like the form-control/
+   form-select it replaced); callers can add sizing classes (e.g. flex-fill) via Class. */
+
+.custsel-pv {
+    width: 100%;
+}

@@ -1,0 +1,83 @@
+@namespace LogiEdge.WebUI.Shared.Components
+@inherits CustomerSelectBase
+
+@using LogiEdge.CustomerService.Dto
+
+@* Single-select customer picker: form-select-looking trigger (with clear button) plus the
+   shared CustomerPickerPopup (search, favorites section and the full customer list). *@
+
+<div class="customer-select">
+    @if (!string.IsNullOrEmpty(Label))
+    {
+        <label class="form-label customer-select-label">@Label</label>
+    }
+    <div class="customer-select-control">
+        <button type="button"
+                class="form-select customer-select-trigger @(Value is not null ? "customer-select-trigger-clearable" : "")"
+                aria-haspopup="listbox"
+                aria-expanded="@(Open ? "true" : "false")"
+                @attributes="AdditionalAttributes"
+                @onclick="TogglePopup">
+            <span class="customer-select-trigger-text">@TriggerLabel</span>
+        </button>
+        @if (Value is not null)
+        {
+            <button type="button" class="customer-select-clear"
+                    title="@Localizer["CustomerSelectClearAriaLabel"]"
+                    aria-label="@Localizer["CustomerSelectClearAriaLabel"]"
+                    @onclick="ClearAsync">
+                <span class="material-symbols-rounded" aria-hidden="true">close</span>
+            </button>
+        }
+        @if (Open)
+        {
+            @CustomerPickerPopup
+        }
+    </div>
+</div>
+
+@code {
+    /// <summary>Selected customer id; null shows the placeholder.</summary>
+    [Parameter]
+    public Guid? Value { get; set; }
+
+    [Parameter]
+    public EventCallback<Guid?> ValueChanged { get; set; }
+
+    /// <summary>Optional label rendered above the control.</summary>
+    [Parameter]
+    public string? Label { get; set; }
+
+    /// <summary>Text shown while no customer is selected.</summary>
+    [Parameter]
+    public string? Placeholder { get; set; }
+
+    /// <summary>Unmatched attributes (e.g. id for label-for association) are splatted onto the trigger button.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string TriggerLabel
+    {
+        get
+        {
+            CustomerDto? customer = Value is null ? null : FindCustomer(Value);
+            return customer is null
+                ? Placeholder ?? Localizer["CustomerSelectPlaceholder"]
+                : FormatLabel(customer);
+        }
+    }
+
+    // picking a customer closes the popup
+    protected override async Task OnRowClickedAsync(CustomerDto customer)
+    {
+        await ClosePopup();
+        Value = customer.Id;
+        await ValueChanged.InvokeAsync(customer.Id);
+    }
+
+    private async Task ClearAsync()
+    {
+        Value = null;
+        await ValueChanged.InvokeAsync(null);
+    }
+}

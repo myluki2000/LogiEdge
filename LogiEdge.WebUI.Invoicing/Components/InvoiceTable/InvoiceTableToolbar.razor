@@ -47,12 +47,17 @@
         }
     </span>
 
-    @if (Query.CustomerIds is not { Count: > 0 })
+    @* If no customers are selected, or if the user is currently in the progress of selecting customers,
+       the main row's customer select is visible. Otherwise it is hidden because the dedicated customer filter 
+       row takes over. *@
+    @if ((Query.CustomerIds is not { Count: > 0 } && !_customerRowPopupOpen) || _customerPopupOpen)
     {
         <span class="d-inline-flex align-items-center flex-wrap gap-1">
             <span class="le-micro-label">@L["CustomerLabel"]</span>
-            <InvoiceCustomerMultiSelect Value="Query.CustomerIds"
-                                        ValueChanged="OnCustomerFilterChanged" />
+            <CustomerMultiSelect Value="Query.CustomerIds"
+                                 ValueChanged="OnCustomerFilterChanged"
+                                 Open="_customerPopupOpen"
+                                 OpenChanged="open => _customerPopupOpen = open" />
         </span>
     }
 
@@ -107,8 +112,11 @@
                    aria-label="@L["DateToLabel"]" />
         </div>
     }
-
-    @if (Query.CustomerIds is { Count: > 0 })
+    
+    @* The dedicated customer filter row is visible if we have at least one customer selected or if we still
+        have the dedicated row's popup open (the user is in the middle of selecting customers). 
+        The main row's customer select is hidden *@
+    @if ((Query.CustomerIds is { Count: > 0 } && !_customerPopupOpen) || _customerRowPopupOpen)
     {
         <div class="inv-customer-row d-flex align-items-center flex-wrap gap-2">
             <button type="button" class="le-ghost-button inv-clear-date-button" title="@L["ClearFiltersTooltip"]"
@@ -116,8 +124,10 @@
                 <span class="material-symbols-rounded" aria-hidden="true">close</span>
             </button>
             <span class="le-micro-label">@L["CustomerLabel"]</span>
-            <InvoiceCustomerMultiSelect Value="Query.CustomerIds"
-                                        ValueChanged="OnCustomerFilterChanged" />
+            <CustomerMultiSelect Value="Query.CustomerIds"
+                                 ValueChanged="OnCustomerFilterChanged"
+                                 Open="_customerRowPopupOpen"
+                                 OpenChanged="open => _customerRowPopupOpen = open" />
             @foreach (CustomerDto customer in SelectedCustomers())
             {
                 <PillBadge>
@@ -155,6 +165,13 @@
     private bool _dateOpen;
     private bool _dateSectionInitialized;
     private List<CustomerDto>? _customers;
+
+    // popup state of the two possible CustomerMultiSelect placements: the main-row dropdown and
+    // the one inside the customer-filter row. While a popup is open its row stays visible, so
+    // the popup never jumps position mid-selection; the customer-filter row only appears once
+    // the main-row popup has closed.
+    private bool _customerPopupOpen;
+    private bool _customerRowPopupOpen;
 
     protected override async Task OnInitializedAsync()
     {

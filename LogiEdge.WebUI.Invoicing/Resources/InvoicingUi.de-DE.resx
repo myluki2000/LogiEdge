@@ -77,10 +77,6 @@
   <data name="CreditNumberingHelp" xml:space="preserve"><value>Eigener Nummernkreis für Gutschriften und Rechnungs-Korrekturen — eigenes Muster und eigene Sequenz.</value><comment>SettingsPage second number range help</comment></data>
   <data name="CreditNumberingSectionHeader" xml:space="preserve"><value>Nummerierung Gutschriften &amp; Korrekturen</value><comment>SettingsPage numbering card subsection header (second number range)</comment></data>
   <data name="CurrencyLabel" xml:space="preserve"><value>Währung</value><comment>SettingsPage numbering &amp; currency card</comment></data>
-  <data name="CustomerFilterAllPlaceholder" xml:space="preserve"><value>Alle Kunden</value><comment>IndexPage customer multi-select trigger label when nothing is selected</comment></data>
-  <data name="CustomerFilterNoResults" xml:space="preserve"><value>Keine Kunden gefunden</value><comment>IndexPage customer multi-select popup empty state</comment></data>
-  <data name="CustomerFilterSearchPlaceholder" xml:space="preserve"><value>Kunden suchen</value><comment>IndexPage customer multi-select popup search box placeholder</comment></data>
-  <data name="CustomerFilterSelectedCountFormat" xml:space="preserve"><value>{0} ausgewählt</value><comment>IndexPage customer multi-select trigger label ({0}=selected count)</comment></data>
   <data name="CustomerLabel" xml:space="preserve"><value>Kunde</value><comment>shared: customer filter label (IndexPage) + customer select label (CreatePage)</comment></data>
   <data name="CustomerNoBillingAddressFeedback" xml:space="preserve"><value>Kunde '{0}' hat keine Rechnungsadresse — Freie Adresse verwenden.</value><comment>CreatePage prefill warning</comment></data>
   <data name="DateBasisCreated" xml:space="preserve"><value>Erstellt</value><comment>IndexPage date-range filter basis toggle pill</comment></data>

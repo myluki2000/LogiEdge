@@ -61,6 +61,24 @@ namespace LogiEdge.WebUI.Shared.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to All customers.
+        /// </summary>
+        internal static string CustomerMultiSelectAllPlaceholder {
+            get {
+                return ResourceManager.GetString("CustomerMultiSelectAllPlaceholder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} selected.
+        /// </summary>
+        internal static string CustomerMultiSelectSelectedCountFormat {
+            get {
+                return ResourceManager.GetString("CustomerMultiSelectSelectedCountFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Clear selection.
         /// </summary>
         internal static string CustomerSelectClearAriaLabel {
@@ -120,6 +138,15 @@ namespace LogiEdge.WebUI.Shared.Resources {
         internal static string CustomerSelectSearchPlaceholder {
             get {
                 return ResourceManager.GetString("CustomerSelectSearchPlaceholder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Select....
+        /// </summary>
+        internal static string CustomerSelectPlaceholder {
+            get {
+                return ResourceManager.GetString("CustomerSelectPlaceholder", resourceCulture);
             }
         }
         

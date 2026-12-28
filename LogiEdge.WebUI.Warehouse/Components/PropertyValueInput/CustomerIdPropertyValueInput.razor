@@ -1,36 +1,32 @@
-﻿@using LogiEdge.CustomerService.Data
-@using LogiEdge.CustomerService.Dto
-@using LogiEdge.CustomerService.Services
-@using Microsoft.AspNetCore.Components.Forms
-@inject CustomerManagementService CustomerService
+@using LogiEdge.WebUI.Shared.Components
+
+@*
+    Thin wrapper around the shared CustomerSelect that keeps the legacy Guid-based API
+    (Guid.Empty means "no customer"). Class (e.g. "flex-fill") is applied to the wrapper so
+    sizing behaves like the old InputSelect it replaced; unmatched attributes (e.g. the id
+    used for label-for association) are forwarded onto the CustomerSelect trigger button.
+    The wrapper stops click propagation so popup clicks do not bubble into surrounding rows.
+*@
+
+<div class="custsel-pv @(Class ?? string.Empty)" @onclick:stopPropagation="true">
+    <CustomerSelect Value="@(Value == Guid.Empty ? null : Value)"
+                    ValueChanged="OnCustomerChangedAsync"
+                    @attributes="InputAttributes" />
+</div>
 
 @code {
     [Parameter]
     public required Guid Value { get; set; }
+
     [Parameter]
     public EventCallback<Guid> ValueChanged { get; set; }
+
     [Parameter]
     public string? Class { get; set; }
+
     [Parameter(CaptureUnmatchedValues = true)]
     public Dictionary<string, object>? InputAttributes { get; set; }
 
-    private List<CustomerDto> Customers { get; set; } = [];
-
-    protected override async Task OnInitializedAsync()
-    {
-        Customers = await CustomerService.GetCustomersAsync();
-    }
+    private async Task OnCustomerChangedAsync(Guid? customerId)
+        => await ValueChanged.InvokeAsync(customerId ?? Guid.Empty);
 }
-
-<InputSelect TValue="Guid"
-             @bind-Value:get="Value"
-             @bind-Value:set="ValueChanged"
-             class="@(Class == null ? "form-select" : Class + " form-select")"
-             @attributes="InputAttributes"
-             @onclick:stopPropagation="true">
-    <option value="@Guid.Empty"> </option>
-    @foreach (CustomerDto customer in Customers.OrderBy(cu => cu.Abbreviation.ToUpper()))
-    {
-        <option value="@customer.Id">[@customer.Abbreviation] @customer.ShortName</option>
-    }
-</InputSelect>

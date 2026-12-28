@@ -1,0 +1,31 @@
+/* Multi-select customer picker trigger: the shared PillBadge styled by the global .le-pill
+   recipe; the popup styling lives in CustomerSelectBase.razor.css. */
+
+.custsel-multi {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.custsel-multi-control {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+/* only the max-width cap is component-specific; hover/cursor come from .le-pill-interactive */
+.custsel-multi-trigger {
+    max-width: 220px;
+}
+
+.custsel-multi-trigger-text {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.custsel-multi-arrow {
+    font-size: 16px;
+    line-height: 1;
+    color: var(--bs-secondary-color, #6c757d);
+}

@@ -1,0 +1,236 @@
+@namespace LogiEdge.WebUI.Shared.Components
+
+@using LogiEdge.CustomerService.Dto
+@using LogiEdge.CustomerService.Services
+@using LogiEdge.Shared.Utility
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.Extensions.Localization
+@using LogiEdge.WebUI.Shared.Resources
+@inject CustomerManagementService CustomerManagementService
+@inject CustomerFavoritesService CustomerFavoritesService
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+@*
+    Abstract base component for the customer pickers (CustomerSelect / CustomerMultiSelect).
+
+    The picker popup is written once as the CustomerPickerPopup render fragment below. Derived
+    razor components (@inherits CustomerSelectBase) provide only their trigger markup (e.g. pill or dropdown) 
+    and render @CustomerPickerPopup inside their own positioning container.
+*@
+
+@code {
+    /// <summary>Optional pre-loaded customer list; when null the component loads all customers itself.</summary>
+    [Parameter]
+    public IEnumerable<CustomerDto>? Data { get; set; }
+
+    // needs to be private protected so derived razor components can access it
+    [Inject]
+    private protected IStringLocalizer<AppUi> Localizer { get; set; } = null!;
+
+    /// <summary>Whether the popup is open; two-way so a parent can carry the state across re-mounts
+    /// (e.g. the invoice toolbar swaps the component between two layout positions).</summary>
+    [Parameter]
+    public bool Open { get; set; }
+
+    /// <summary>Invoked whenever the popup opens or closes.</summary>
+    [Parameter]
+    public EventCallback<bool> OpenChanged { get; set; }
+
+    /// <summary>Renders a leading selection checkbox in every row (multi-select mode).</summary>
+    protected virtual bool ShowSelectionCheckboxes => false;
+
+    /// <summary>Whether the given customer counts as selected for its row checkbox (multi-select mode).</summary>
+    protected virtual bool IsRowSelected(CustomerDto customer) => false;
+
+    /// <summary>Handles a click on a list row; the single-select closes the popup, the multi-select keeps it open.</summary>
+    protected abstract Task OnRowClickedAsync(CustomerDto customer);
+
+    /// <summary>Handles toggling a row's selection checkbox (only raised when ShowSelectionCheckboxes is true).</summary>
+    protected virtual Task OnSelectionToggledAsync(CustomerDto customer) => Task.CompletedTask;
+
+    /// <summary>The shared popup: backdrop, search bar, favorites section, divider and all customer rows.</summary>
+    protected RenderFragment CustomerPickerPopup => @<text>
+        <div class="custsel-backdrop" @onclick="ClosePopup"></div>
+        <div class="custsel-popup" @onkeydown="OnPopupKeyDown">
+            <input type="text" class="form-control form-control-sm custsel-search"
+                   placeholder="@Localizer["CustomerSelectSearchPlaceholder"]"
+                   @bind="_search" @bind:event="oninput" @ref="_searchInput" />
+            <div class="custsel-list">
+                @{
+                    List<CustomerDto> favorites = FilteredFavorites();
+                    List<CustomerDto> all = FilteredAll();
+                }
+                @if (favorites.Count > 0)
+                {
+                    <div class="custsel-section le-micro-label">@Localizer["CustomerSelectFavoritesHeader"]</div>
+                    @foreach (CustomerDto customer in favorites)
+                    {
+                        @RenderRow(customer)
+                    }
+                    <hr class="custsel-divider" />
+                }
+                @foreach (CustomerDto customer in all)
+                {
+                    @RenderRow(customer)
+                }
+                @if (favorites.Count == 0 && all.Count == 0)
+                {
+                    <div class="custsel-empty">@Localizer["CustomerSelectNoResults"]</div>
+                }
+            </div>
+        </div>
+    </text>;
+
+    private List<CustomerDto>? _customers;
+    private IEnumerable<CustomerDto>? _dataSource;
+    private HashSet<Guid>? _favoriteIds;
+    private bool _favoritesResolved;
+    private bool _searchFocused;
+    private string _search = string.Empty;
+    private ElementReference _searchInput;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!ReferenceEquals(Data, _dataSource) || _customers is null)
+        {
+            _dataSource = Data;
+            _customers = Data?.ToList() ?? await CustomerManagementService.GetCustomersAsync();
+        }
+
+        if (!_favoritesResolved)
+        {
+            _favoritesResolved = true;
+            try
+            {
+                Guid userId = await AuthenticationStateProvider.GetUserIdAsync();
+                _favoriteIds = await CustomerFavoritesService.GetFavoriteCustomerIdsAsync(userId);
+            }
+            catch
+            {
+                // unauthenticated (or favorites unavailable): render the dropdown without favorites/stars
+                _favoriteIds = null;
+            }
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Open && !_searchFocused)
+        {
+            _searchFocused = true;
+            await _searchInput.FocusAsync();
+        }
+    }
+
+    protected async Task TogglePopup()
+    {
+        Open = !Open;
+        _searchFocused = false;
+        if (!Open)
+        {
+            _search = string.Empty;
+        }
+
+        await OpenChanged.InvokeAsync(Open);
+    }
+
+    protected async Task ClosePopup()
+    {
+        Open = false;
+        _searchFocused = false;
+        _search = string.Empty;
+        await OpenChanged.InvokeAsync(false);
+    }
+
+    private async Task OnPopupKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+        {
+            await ClosePopup();
+        }
+    }
+
+    /// <summary>Looks up a loaded customer by id.</summary>
+    protected CustomerDto? FindCustomer(Guid? customerId) =>
+        _customers?.FirstOrDefault(c => c.Id == customerId);
+
+    /// <summary>Display label for a customer ("ShortName (Abbreviation)"); empty when none matches.</summary>
+    protected string FormatLabel(CustomerDto? customer) =>
+        customer is null
+            ? string.Empty
+            : Localizer["CustomerSelectOptionFormat", customer.ShortName, customer.Abbreviation];
+
+    // all customers, alphabetically by ShortName (case-insensitive), filtered by the search text
+    private List<CustomerDto> FilteredAll() =>
+        (_customers ?? [])
+            .Where(MatchesSearch)
+            .OrderBy(c => c.ShortName, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+    // favorited customers only (favorites-first section), same search + alphabetical ordering;
+    // empty when the user is unauthenticated or has no matching favorites
+    private List<CustomerDto> FilteredFavorites() =>
+        _favoriteIds is null
+            ? []
+            : FilteredAll().Where(c => _favoriteIds.Contains(c.Id)).ToList();
+
+    private bool MatchesSearch(CustomerDto customer)
+    {
+        if (string.IsNullOrWhiteSpace(_search))
+        {
+            return true;
+        }
+
+        return customer.ShortName.Contains(_search, StringComparison.OrdinalIgnoreCase)
+            || customer.CanonicalName.Contains(_search, StringComparison.OrdinalIgnoreCase)
+            || customer.Abbreviation.Contains(_search, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private RenderFragment RenderRow(CustomerDto customer)
+    {
+        return @<div class="custsel-row" role="button" @onclick="() => OnRowClickedAsync(customer)">
+            @if (ShowSelectionCheckboxes)
+            {
+                <input type="checkbox"
+                       class="custsel-row-check"
+                       checked="@(IsRowSelected(customer))"
+                       @onclick:stopPropagation="true"
+                       @onchange="() => OnSelectionToggledAsync(customer)" />
+            }
+            <span class="custsel-row-label">@FormatLabel(customer)</span>
+            @if (_favoriteIds is not null)
+            {
+                <button type="button"
+                        class="custsel-star @(IsFavorite(customer.Id) ? "custsel-star-on" : "")"
+                        title="@(IsFavorite(customer.Id) ? Localizer["CustomerSelectRemoveFavorite"] : Localizer["CustomerSelectMarkFavorite"])"
+                        aria-label="@(IsFavorite(customer.Id) ? Localizer["CustomerSelectRemoveFavorite"] : Localizer["CustomerSelectMarkFavorite"])"
+                        @onclick:stopPropagation="true"
+                        @onclick="() => ToggleFavoriteAsync(customer)">
+                    <span class="material-symbols-rounded @(IsFavorite(customer.Id) ? "filled" : "")" aria-hidden="true">star</span>
+                </button>
+            }
+        </div>;
+    }
+
+    private bool IsFavorite(Guid customerId) => _favoriteIds?.Contains(customerId) ?? false;
+
+    private async Task ToggleFavoriteAsync(CustomerDto customer)
+    {
+        try
+        {
+            Guid userId = await AuthenticationStateProvider.GetUserIdAsync();
+            await CustomerFavoritesService.ToggleFavoriteAsync(userId, customer.Id);
+            if (_favoriteIds is not null)
+            {
+                if (!_favoriteIds.Add(customer.Id))
+                {
+                    _favoriteIds.Remove(customer.Id);
+                }
+            }
+        }
+        catch
+        {
+            // keep the popup and UI state untouched if the toggle fails server-side
+        }
+    }
+}

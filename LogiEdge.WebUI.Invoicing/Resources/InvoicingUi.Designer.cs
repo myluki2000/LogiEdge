@@ -714,43 +714,6 @@ namespace LogiEdge.WebUI.Invoicing.Resources {
                 return ResourceManager.GetString("CurrencyLabel", resourceCulture);
             }
         }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to the base (English) value of &quot;CustomerFilterAllPlaceholder&quot;.
-        /// </summary>
-        public static string CustomerFilterAllPlaceholder {
-            get {
-                return ResourceManager.GetString("CustomerFilterAllPlaceholder", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to the base (English) value of &quot;CustomerFilterNoResults&quot;.
-        /// </summary>
-        public static string CustomerFilterNoResults {
-            get {
-                return ResourceManager.GetString("CustomerFilterNoResults", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to the base (English) value of &quot;CustomerFilterSearchPlaceholder&quot;.
-        /// </summary>
-        public static string CustomerFilterSearchPlaceholder {
-            get {
-                return ResourceManager.GetString("CustomerFilterSearchPlaceholder", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to the base (English) value of &quot;CustomerFilterSelectedCountFormat&quot;.
-        /// </summary>
-        public static string CustomerFilterSelectedCountFormat {
-            get {
-                return ResourceManager.GetString("CustomerFilterSelectedCountFormat", resourceCulture);
-            }
-        }
-        
         /// <summary>
         ///   Looks up a localized string similar to the base (English) value of &quot;CustomerLabel&quot;.
         /// </summary>

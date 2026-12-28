@@ -1,0 +1,66 @@
+/* Single-select customer picker trigger: form-select-looking button with optional clear
+   button; the popup styling lives in CustomerSelectBase.razor.css. */
+
+.customer-select {
+    position: relative;
+}
+
+.customer-select-label {
+    margin-bottom: 0.25rem;
+}
+
+.customer-select-control {
+    position: relative;
+}
+
+/* ---------- closed control ---------- */
+
+.customer-select-trigger {
+    text-align: left;
+    color: var(--bs-body-color);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    /* keep the standard form-select height even if the label is empty */
+    min-height: calc(1.5em + 0.75rem + 2px);
+}
+
+/* room for the clear button on the left of the Bootstrap arrow */
+.customer-select-trigger-clearable {
+    padding-right: 3.25rem;
+}
+
+.customer-select-trigger-text {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.customer-select-clear {
+    position: absolute;
+    top: 50%;
+    right: 2.25rem;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.1rem 0.2rem;
+    border: none;
+    border-radius: 50%;
+    background-color: transparent;
+    color: var(--bs-secondary-color);
+    cursor: pointer;
+    line-height: 1;
+}
+
+.customer-select-clear:hover {
+    background-color: rgba(0, 0, 0, 0.07);
+    color: var(--bs-body-color);
+}
+
+.customer-select-clear .material-symbols-rounded {
+    font-size: 16px;
+    line-height: 1;
+}

@@ -77,10 +77,6 @@
   <data name="CreditNumberingHelp" xml:space="preserve"><value>Separate number range for credit notes and correction invoices — own pattern and own sequence.</value><comment>SettingsPage second number range help</comment></data>
   <data name="CreditNumberingSectionHeader" xml:space="preserve"><value>Credit notes &amp; corrections numbering</value><comment>SettingsPage numbering card subsection header (second number range)</comment></data>
   <data name="CurrencyLabel" xml:space="preserve"><value>Currency</value><comment>SettingsPage numbering &amp; currency card</comment></data>
-  <data name="CustomerFilterAllPlaceholder" xml:space="preserve"><value>All customers</value><comment>IndexPage customer multi-select trigger label when nothing is selected</comment></data>
-  <data name="CustomerFilterNoResults" xml:space="preserve"><value>No customers found</value><comment>IndexPage customer multi-select popup empty state</comment></data>
-  <data name="CustomerFilterSearchPlaceholder" xml:space="preserve"><value>Search customers</value><comment>IndexPage customer multi-select popup search box placeholder</comment></data>
-  <data name="CustomerFilterSelectedCountFormat" xml:space="preserve"><value>{0} selected</value><comment>IndexPage customer multi-select trigger label ({0}=selected count)</comment></data>
   <data name="CustomerLabel" xml:space="preserve"><value>Customer</value><comment>shared: customer filter label (IndexPage) + customer select label (CreatePage)</comment></data>
   <data name="CustomerNoBillingAddressFeedback" xml:space="preserve"><value>Customer '{0}' has no billing address — use the ad-hoc address form.</value><comment>CreatePage prefill warning</comment></data>
   <data name="DateBasisCreated" xml:space="preserve"><value>Created</value><comment>IndexPage date-range filter basis toggle pill</comment></data>

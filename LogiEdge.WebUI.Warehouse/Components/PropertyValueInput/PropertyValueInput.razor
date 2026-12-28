@@ -1,4 +1,4 @@
-﻿@using LogiEdge.CustomerService.Data
+@using LogiEdge.CustomerService.Data
 @using LogiEdge.CustomerService.Dto
 @using LogiEdge.WarehouseService.Data
 @using LogiEdge.WarehouseService.Dto
@@ -48,12 +48,6 @@
     private DateTime? ValueAsDateTime
     {
         get => (Value as DateTime?) ?? DateTime.MinValue;
-        set => Value = value;
-    }
-
-    private CustomerDto? ValueAsCustomer
-    {
-        get => Value as CustomerDto;
         set => Value = value;
     }
 
@@ -107,14 +101,7 @@ else if (ValueType == typeof(DateTime?) || ValueType == typeof(DateTime))
 }
 else if (ValueType == typeof(Customer))
 {
-    if (UseIdForEntities)
-    {
-        <CustomerIdPropertyValueInput @bind-Value="ValueAsGuid" />
-    }
-    else
-    {
-        <CustomerPropertyValueInput @bind-Value="ValueAsCustomer" />
-    }
+    <CustomerIdPropertyValueInput @bind-Value="ValueAsGuid" />
 }
 else if (ValueType == typeof(Warehouse))
 {

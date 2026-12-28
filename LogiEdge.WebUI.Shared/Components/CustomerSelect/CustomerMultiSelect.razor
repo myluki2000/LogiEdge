@@ -1,0 +1,63 @@
+@namespace LogiEdge.WebUI.Shared.Components
+@inherits CustomerSelectBase
+
+@using LogiEdge.CustomerService.Dto
+
+<div class="custsel-multi">
+    <div class="custsel-multi-control">
+        <PillBadge OnClick="TogglePopup"
+                   CssClass="custsel-multi-trigger"
+                   aria-haspopup="listbox"
+                   aria-expanded="@(Open ? "true" : "false")">
+            <span class="custsel-multi-trigger-text">
+                @if (SelectedCount == 0)
+                {
+                    @Localizer["CustomerMultiSelectAllPlaceholder"]
+                }
+                else
+                {
+                    @Localizer["CustomerMultiSelectSelectedCountFormat", SelectedCount]
+                }
+            </span>
+            <span class="material-symbols-rounded custsel-multi-arrow" aria-hidden="true">arrow_drop_down</span>
+        </PillBadge>
+        @if (Open)
+        {
+            @CustomerPickerPopup
+        }
+    </div>
+</div>
+
+@code {
+    /// <summary>Selected customer ids; empty/null shows the "all customers" placeholder.</summary>
+    [Parameter]
+    public IReadOnlyList<Guid>? Value { get; set; }
+
+    [Parameter]
+    public EventCallback<IReadOnlyList<Guid>> ValueChanged { get; set; }
+
+    private IReadOnlyCollection<Guid> SelectedIds => Value ?? [];
+
+    private int SelectedCount => SelectedIds.Count;
+
+    protected override bool ShowSelectionCheckboxes => true;
+
+    protected override bool IsRowSelected(CustomerDto customer) => Value?.Contains(customer.Id) == true;
+
+    // toggling a customer keeps the popup open so several customers can be picked in a row
+    protected override Task OnRowClickedAsync(CustomerDto customer) => ToggleCustomerAsync(customer);
+
+    protected override Task OnSelectionToggledAsync(CustomerDto customer) => ToggleCustomerAsync(customer);
+
+    private Task ToggleCustomerAsync(CustomerDto customer)
+    {
+        HashSet<Guid> ids = [.. SelectedIds];
+        if (!ids.Add(customer.Id))
+        {
+            ids.Remove(customer.Id);
+        }
+
+        Value = ids.ToList();
+        return ValueChanged.InvokeAsync(Value);
+    }
+}

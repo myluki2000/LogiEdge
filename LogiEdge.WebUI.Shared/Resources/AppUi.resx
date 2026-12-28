@@ -36,6 +36,15 @@
   <data name="CustomerSelectSearchPlaceholder" xml:space="preserve">
     <value>Search customers...</value>
   </data>
+  <data name="CustomerSelectPlaceholder" xml:space="preserve">
+    <value>Select...</value>
+  </data>
+  <data name="CustomerMultiSelectAllPlaceholder" xml:space="preserve">
+    <value>All customers</value>
+  </data>
+  <data name="CustomerMultiSelectSelectedCountFormat" xml:space="preserve">
+    <value>{0} selected</value>
+  </data>
   <data name="InvoiceBuildingBlocksNavItem" xml:space="preserve">
     <value>Invoice building blocks</value>
   </data>
